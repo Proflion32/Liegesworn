@@ -177,7 +177,7 @@ func apply_command(peer: int, cmd: Dictionary) -> void:
 
 
 func hero_for_peer(peer: int) -> Ent:
-	for e in ents.values():
+	for e: Ent in ents.values():
 		if e.kind == Kind.HERO and e.peer == peer and peer != 0:
 			return e
 	return null
@@ -198,7 +198,7 @@ func step() -> void:
 		_spawn_waves()
 		next_wave += Cfg.AUTO_WAVE_INTERVAL
 
-	for e in ents.values():
+	for e: Ent in ents.values():
 		e.attacked_this_tick = false
 		if e.kind == Kind.HERO:
 			_hero_upkeep(e, dt)
@@ -222,7 +222,7 @@ func step() -> void:
 	_update_projectiles(dt)
 
 	if time >= Cfg.SUDDEN_DEATH_AT:
-		for e in ents.values():
+		for e: Ent in ents.values():
 			if e.kind == Kind.KEEP and e.alive:
 				_damage(e, Cfg.SUDDEN_DEATH_DPS * dt, -1, false)
 
@@ -280,7 +280,7 @@ func _tower_ai(e: Ent) -> void:
 	if t == null:
 		var best: Ent = null
 		var best_d := INF
-		for o in ents.values():
+		for o: Ent in ents.values():
 			if not o.alive or o.team == e.team or o.kind == Kind.TOWER or o.kind == Kind.KEEP:
 				continue
 			var d := e.pos.distance_to(o.pos) - o.radius
@@ -374,7 +374,7 @@ func _hero_bot(e: Ent) -> void:
 	var tower := _nearest_enemy_tower(e, 8.5)
 	if tower != null:
 		var cover := 0
-		for o in ents.values():
+		for o: Ent in ents.values():
 			if o.alive and o.kind == Kind.LEVY and o.team == e.team and o.pos.distance_to(tower.pos) < tower.atk_range + 0.5:
 				cover += 1
 		if cover < 2:
@@ -392,7 +392,7 @@ func _hero_bot(e: Ent) -> void:
 func _lane_front(e: Ent) -> Vector2:
 	var wps := map.lane_waypoints_for(e.lane, e.team)
 	var best_i := 0
-	for o in ents.values():
+	for o: Ent in ents.values():
 		if o.alive and o.kind == Kind.LEVY and o.team == e.team and o.lane == e.lane:
 			best_i = maxi(best_i, o.wp_i - 1)
 	var idx := clampi(best_i, int(wps.size() * 0.2), wps.size() - 1)
@@ -409,7 +409,7 @@ func _try_cast(e: Ent, target_id: int) -> void:
 	var power: float = ab["dmg"] + ab["dmg_grow"] * (e.level - 1)
 	if key == "slam":
 		var hit := 0
-		for o in ents.values():
+		for o: Ent in ents.values():
 			if o.alive and o.team != e.team and o.kind != Kind.KEEP and o.pos.distance_to(e.pos) < ab["radius"] + o.radius:
 				_damage(o, power, e.id, true)
 				if o.alive and o.kind != Kind.TOWER:
@@ -430,7 +430,7 @@ func _try_cast(e: Ent, target_id: int) -> void:
 
 
 func _keep(team: int) -> Ent:
-	for e in ents.values():
+	for e: Ent in ents.values():
 		if e.kind == Kind.KEEP and e.team == team:
 			return e
 	return null
@@ -449,7 +449,7 @@ func _valid_target(e: Ent) -> Ent:
 func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only: bool = false) -> Ent:
 	var best: Ent = null
 	var best_d := within
-	for o in ents.values():
+	for o: Ent in ents.values():
 		if not o.alive or o.team == e.team:
 			continue
 		if heroes_only and o.kind != Kind.HERO:
@@ -466,7 +466,7 @@ func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only:
 func _nearest_enemy_tower(e: Ent, within: float) -> Ent:
 	var best: Ent = null
 	var best_d := within
-	for o in ents.values():
+	for o: Ent in ents.values():
 		if o.alive and o.kind == Kind.TOWER and o.team != e.team:
 			var d := e.pos.distance_to(o.pos)
 			if d < best_d:
@@ -527,7 +527,7 @@ func _kill(t: Ent) -> void:
 				killer.gold += Cfg.hero_kill_bounty(t.level)
 			_share_xp(t.pos, enemy_team, Cfg.hero_kill_xp(t.level))
 		Kind.TOWER:
-			for h in ents.values():
+			for h: Ent in ents.values():
 				if h.kind == Kind.HERO and h.team == enemy_team:
 					h.gold += Cfg.BUILDINGS["tower"]["team_bounty"]
 			_share_xp(t.pos, enemy_team, t.xp_reward)
@@ -539,7 +539,7 @@ func _kill(t: Ent) -> void:
 
 func _share_xp(at: Vector2, team: int, amount: float) -> void:
 	var near := []
-	for h in ents.values():
+	for h: Ent in ents.values():
 		if h.kind == Kind.HERO and h.team == team and h.alive and h.pos.distance_to(at) < Cfg.XP_RANGE:
 			near.append(h)
 	if near.is_empty():
@@ -608,11 +608,11 @@ func _move_toward(e: Ent, goal: Vector2, dt: float, _exact: bool) -> void:
 
 func _separate() -> void:
 	var mobiles := []
-	for e in ents.values():
+	for e: Ent in ents.values():
 		if e.alive and (e.kind == Kind.LEVY or e.kind == Kind.HERO):
 			mobiles.append(e)
 	var statics := []
-	for e in ents.values():
+	for e: Ent in ents.values():
 		if e.alive and (e.kind == Kind.TOWER or e.kind == Kind.KEEP):
 			statics.append(e)
 	var n := mobiles.size()
@@ -658,11 +658,11 @@ const PROJ_KINDS := ["arrow", "tower", "bolt"]
 func snapshot() -> Dictionary:
 	# id, kind, team, x, y, facing, hp, max_hp, alive, stunned, radius
 	var list := PackedFloat32Array()
-	for e in ents.values():
+	for e: Ent in ents.values():
 		list.append_array([e.id, e.kind, e.team, e.pos.x, e.pos.y, e.facing, e.hp, e.max_hp,
 			1.0 if e.alive else 0.0, 1.0 if e.stun > 0.0 else 0.0, e.radius])
 	var heroes := []
-	for e in ents.values():
+	for e: Ent in ents.values():
 		if e.kind == Kind.HERO:
 			heroes.append([e.id, e.slot, e.peer, e.hero_name, e.cls, e.level, e.xp, Cfg.xp_to_next(e.level),
 				e.gold, e.mana, e.max_mana, e.q_cd, e.respawn, e.kills, e.deaths, e.team])
