@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches-ignore: [assets-inbox]   # generated assets land there; don't build the game for them
+    branches-ignore: [assets-inbox]
   workflow_dispatch:
 
 env:
@@ -41,26 +41,26 @@ jobs:
           mkdir -p "$tdir" && cp ~/godot/templates/* "$tdir/"
 
       - name: Import project
-        run: godot --headless --import 2>&1 | tail -20 || true
+        run: timeout 300 godot --headless --import 2>&1 | grep -iE 'error|warning' | head -60 || true
 
       - name: Simulation tests
         run: |
           set -o pipefail
-          godot --headless --script res://tests/run_tests.gd 2>&1 | tee test-log.txt
+          timeout 480 godot --headless --script res://tests/run_tests.gd 2>&1 | tee test-log.txt
 
       - name: Screenshots (software rendering)
         if: always()
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
           mkdir -p shots
-          xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 \
+          timeout 300 xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 \
             --resolution 1600x900 -- --screenshot-dir="$PWD/shots" 2>&1 | tee shots/run-log.txt | tail -40
 
       - name: Export Windows build
         if: always()
         run: |
           mkdir -p build
-          godot --headless --export-release "Windows Desktop" build/Liegesworn.exe 2>&1 | tail -20
+          timeout 300 godot --headless --export-release "Windows Desktop" build/Liegesworn.exe 2>&1 | tail -20
           ls -la build
 
       - uses: actions/upload-artifact@v4
