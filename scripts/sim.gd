@@ -383,6 +383,10 @@ func _hero_bot(e: Ent) -> void:
 			e.order_pos = tower.pos + away * (tower.atk_range + 2.5)
 			e.target_id = -1
 			return
+		if _nearest_enemy(e, 6.0, false) == null:
+			e.order = "attack"
+			e.target_id = tower.id
+			return
 
 	if e.order != "attack":
 		e.order = "amove"
