@@ -1,0 +1,262 @@
+extends CanvasLayer
+
+const Cfg = preload("res://scripts/config.gd")
+const Sim = preload("res://scripts/sim.gd")
+
+signal ability_pressed
+signal minimap_clicked(tile: Vector2, right: bool)
+signal leave_pressed
+
+var game
+var bars: Control
+var minimap: Control
+var lbl_top: Label
+var lbl_name: Label
+var lbl_stats: Label
+var hp_bar: ProgressBar
+var mana_bar: ProgressBar
+var xp_bar: ProgressBar
+var btn_q: Button
+var lbl_center: Label
+var end_panel: PanelContainer
+var lbl_end: Label
+var lbl_help: Label
+
+
+class Bars extends Control:
+	var hud
+
+	func _draw() -> void:
+		var game = hud.game
+		if game == null or game.world == null:
+			return
+		var cam: Camera3D = game.rig.cam
+		var font := ThemeDB.fallback_font
+		for v in game.world.visuals.values():
+			if not v["alive"]:
+				continue
+			var node: Node3D = v["node"]
+			var top: Vector3 = node.position + Vector3(0, v["height"], 0)
+			if cam.is_position_behind(top):
+				continue
+			var sp := cam.unproject_position(top)
+			if sp.x < -50 or sp.y < -50 or sp.x > size.x + 50 or sp.y > size.y + 50:
+				continue
+			var kind: int = v["kind"]
+			var w := 34.0
+			var h := 4.0
+			if kind == Sim.Kind.HERO:
+				w = 64.0
+				h = 7.0
+			elif kind == Sim.Kind.TOWER or kind == Sim.Kind.KEEP:
+				w = 90.0
+				h = 7.0
+			var frac := clampf(float(v["hp"]) / maxf(1.0, float(v["max_hp"])), 0.0, 1.0)
+			if kind == Sim.Kind.LEVY and frac >= 0.999:
+				continue
+			var mine: bool = v["team"] == game.my_team
+			var col := Color("#4ade80") if mine else Color("#f87171")
+			if v["id"] == game.my_hero_id:
+				col = Color("#facc15")
+			var r := Rect2(sp - Vector2(w / 2, 0), Vector2(w, h))
+			draw_rect(r.grow(1), Color(0, 0, 0, 0.75))
+			draw_rect(Rect2(r.position, Vector2(w * frac, h)), col)
+			if kind == Sim.Kind.HERO:
+				var info: Array = game.hero_info.get(v["id"], [])
+				if info.size() > 5:
+					var txt := "%s  %d" % [info[3], info[5]]
+					draw_string(font, sp + Vector2(-w / 2, -4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.92))
+
+
+class Minimap extends Control:
+	var hud
+	var tex: Texture2D
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT:
+				var tile := mb.position / size * Vector2(Cfg.MAP_W, Cfg.MAP_H)
+				hud.minimap_clicked.emit(tile, mb.button_index == MOUSE_BUTTON_RIGHT)
+				accept_event()
+
+	func _draw() -> void:
+		var game = hud.game
+		if game == null or game.world == null:
+			return
+		if tex == null and game.world.terrain_image != null:
+			tex = ImageTexture.create_from_image(game.world.terrain_image)
+		draw_rect(Rect2(Vector2.ZERO, size).grow(2), Color(0, 0, 0, 0.8))
+		if tex:
+			draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
+		var s := size / Vector2(Cfg.MAP_W, Cfg.MAP_H)
+		for v in game.world.visuals.values():
+			if not v["alive"]:
+				continue
+			var p: Vector3 = v["target"]
+			var pt := Vector2(p.x, p.z) * s
+			var col: Color = Cfg.TEAM_COLORS[v["team"]]
+			match int(v["kind"]):
+				Sim.Kind.HERO:
+					var c2 := Color("#facc15") if v["id"] == game.my_hero_id else col.lightened(0.3)
+					draw_circle(pt, 4.0, Color.BLACK)
+					draw_circle(pt, 3.0, c2)
+				Sim.Kind.LEVY:
+					draw_rect(Rect2(pt - Vector2(1.5, 1.5), Vector2(3, 3)), col)
+				Sim.Kind.TOWER:
+					draw_rect(Rect2(pt - Vector2(3.5, 3.5), Vector2(7, 7)), Color.BLACK)
+					draw_rect(Rect2(pt - Vector2(2.5, 2.5), Vector2(5, 5)), col)
+				Sim.Kind.KEEP:
+					draw_rect(Rect2(pt - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
+					draw_rect(Rect2(pt - Vector2(5, 5), Vector2(10, 10)), col)
+		var f: Vector3 = game.rig.focus
+		var half := Vector2(game.rig.zoom * 0.75, game.rig.zoom * 0.45)
+		draw_rect(Rect2((Vector2(f.x, f.z) - half) * s, half * 2.0 * s), Color(1, 1, 1, 0.8), false, 1.0)
+
+
+func _ready() -> void:
+	layer = 10
+	bars = Bars.new()
+	bars.hud = self
+	bars.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bars)
+
+	var top := PanelContainer.new()
+	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	top.position = Vector2(-220, 6)
+	top.custom_minimum_size = Vector2(440, 0)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+	lbl_top = Label.new()
+	lbl_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_top.add_theme_font_size_override("font_size", 18)
+	top.add_child(lbl_top)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	panel.position = Vector2(12, -150)
+	panel.custom_minimum_size = Vector2(330, 138)
+	add_child(panel)
+	var vb := VBoxContainer.new()
+	panel.add_child(vb)
+	lbl_name = Label.new()
+	lbl_name.add_theme_font_size_override("font_size", 18)
+	vb.add_child(lbl_name)
+	hp_bar = _bar(vb, Color("#22c55e"))
+	mana_bar = _bar(vb, Color("#3b82f6"))
+	xp_bar = _bar(vb, Color("#a855f7"))
+	xp_bar.custom_minimum_size.y = 8
+	lbl_stats = Label.new()
+	vb.add_child(lbl_stats)
+
+	btn_q = Button.new()
+	btn_q.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	btn_q.position = Vector2(-80, -98)
+	btn_q.custom_minimum_size = Vector2(160, 84)
+	btn_q.focus_mode = Control.FOCUS_NONE
+	btn_q.pressed.connect(func(): ability_pressed.emit())
+	add_child(btn_q)
+
+	minimap = Minimap.new()
+	minimap.hud = self
+	minimap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	minimap.custom_minimum_size = Vector2(230, 230)
+	minimap.size = Vector2(230, 230)
+	minimap.position = Vector2(-242, -242)
+	add_child(minimap)
+
+	lbl_center = Label.new()
+	lbl_center.set_anchors_preset(Control.PRESET_CENTER)
+	lbl_center.position = Vector2(-300, -120)
+	lbl_center.custom_minimum_size = Vector2(600, 40)
+	lbl_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_center.add_theme_font_size_override("font_size", 28)
+	lbl_center.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl_center.add_theme_constant_override("outline_size", 6)
+	lbl_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(lbl_center)
+
+	lbl_help = Label.new()
+	lbl_help.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	lbl_help.position = Vector2(12, 8)
+	lbl_help.text = "Right-click: move / attack   F + click: attack-move   H: stop   Q: ability\nWASD / arrows / edge: pan   Wheel: zoom   C: follow hero   Space: centre   Esc: menu"
+	lbl_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+	lbl_help.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl_help.add_theme_constant_override("outline_size", 4)
+	lbl_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(lbl_help)
+
+	end_panel = PanelContainer.new()
+	end_panel.set_anchors_preset(Control.PRESET_CENTER)
+	end_panel.position = Vector2(-210, -90)
+	end_panel.custom_minimum_size = Vector2(420, 180)
+	end_panel.visible = false
+	add_child(end_panel)
+	var evb := VBoxContainer.new()
+	evb.alignment = BoxContainer.ALIGNMENT_CENTER
+	end_panel.add_child(evb)
+	lbl_end = Label.new()
+	lbl_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_end.add_theme_font_size_override("font_size", 34)
+	evb.add_child(lbl_end)
+	var back := Button.new()
+	back.text = "Back to menu"
+	back.pressed.connect(func(): leave_pressed.emit())
+	evb.add_child(back)
+
+
+func _bar(parent: Control, col: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.custom_minimum_size = Vector2(300, 16)
+	b.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.6)
+	b.add_theme_stylebox_override("fill", fill)
+	b.add_theme_stylebox_override("background", bg)
+	parent.add_child(b)
+	return b
+
+
+func refresh(snap: Dictionary) -> void:
+	var t := int(snap["time"])
+	var kills: Array = snap["kills"]
+	var to_wave := maxi(0, int(ceil(float(snap["next_wave"]) - float(snap["time"]))))
+	lbl_top.text = "%02d:%02d     Blue %d  -  %d Red     next wave %ds" % [t / 60, t % 60, kills[0], kills[1], to_wave]
+	var me: Array = game.hero_info.get(game.my_hero_id, [])
+	if me.size() > 14:
+		var cls: String = me[4]
+		var ab: Dictionary = Cfg.ABILITIES[Cfg.ability_for_class(cls)]
+		var v: Dictionary = game.world.visuals.get(game.my_hero_id, {})
+		var hp: float = v.get("hp", 0.0)
+		var max_hp: float = v.get("max_hp", 1.0)
+		lbl_name.text = "%s  -  %s  -  Lv %d" % [me[3], Cfg.HERO_CLASSES[cls]["name"], me[5]]
+		hp_bar.max_value = max_hp
+		hp_bar.value = hp
+		hp_bar.tooltip_text = "%d / %d HP" % [hp, max_hp]
+		mana_bar.max_value = maxf(1.0, me[10])
+		mana_bar.value = me[9]
+		xp_bar.max_value = maxf(1.0, me[7])
+		xp_bar.value = me[6]
+		lbl_stats.text = "HP %d/%d   Mana %d/%d   Gold %d   K/D %d/%d" % [hp, max_hp, me[9], me[10], me[8], me[13], me[14]]
+		var cd: float = me[11]
+		var ready_now: bool = cd <= 0.0 and float(me[9]) >= float(ab["mana"])
+		btn_q.text = "[Q] %s\n%s" % [ab["name"], ("%.1fs" % cd) if cd > 0.0 else ("%d mana" % int(ab["mana"]))]
+		btn_q.disabled = not ready_now
+		var respawn: float = me[12]
+		if not v.get("alive", true):
+			lbl_center.text = "You have fallen. Respawning in %ds" % int(ceil(respawn))
+		else:
+			lbl_center.text = ""
+	var winner := int(snap["winner"])
+	if winner >= 0 and not end_panel.visible:
+		end_panel.visible = true
+		lbl_end.text = "VICTORY" if winner == game.my_team else "DEFEAT"
+		lbl_end.add_theme_color_override("font_color", Color("#facc15") if winner == game.my_team else Color("#f87171"))
+	minimap.queue_redraw()
+
+
+func _process(_d: float) -> void:
+	bars.queue_redraw()

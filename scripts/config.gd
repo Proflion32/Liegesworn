@@ -1,0 +1,106 @@
+extends RefCounted
+
+const TICK_RATE := 20
+const TICK_DT := 1.0 / 20.0
+const SNAPSHOT_EVERY := 2
+
+const MAP_W := 104
+const MAP_H := 104
+
+const TEAM_NAMES := ["Blue", "Red"]
+const TEAM_COLORS := [Color("#3b82f6"), Color("#ef4444")]
+const TEAM_DARK := [Color("#1d4ed8"), Color("#b91c1c")]
+
+const BASE_POS := [Vector2(17, 87), Vector2(87, 17)]
+
+const LANES := ["top", "mid", "bot"]
+const LANE_PATHS := {
+	"top": [Vector2(20, 82), Vector2(17, 39), Vector2(17, 17), Vector2(39, 17), Vector2(82, 20)],
+	"mid": [Vector2(22, 82), Vector2(52, 52), Vector2(82, 22)],
+	"bot": [Vector2(22, 85), Vector2(65, 87), Vector2(87, 87), Vector2(87, 65), Vector2(85, 22)],
+}
+const TOWER_FRACTIONS := [[0.24, 0.44], [0.76, 0.56]]
+
+const AUTO_WAVE_FIRST := 12.0
+const AUTO_WAVE_INTERVAL := 28.0
+const AUTO_WAVE_PER_LANE := 5
+
+const FOUNTAIN_RADIUS := 6.5
+const FOUNTAIN_HEAL_FRAC := 0.06
+const XP_RANGE := 9.0
+const PASSIVE_GOLD := 1.5
+const SUDDEN_DEATH_AT := 1800.0
+const SUDDEN_DEATH_DPS := 6.0
+
+const HEROES_PER_TEAM := 5
+const HERO_LANES := ["top", "top", "mid", "bot", "bot"]
+const MAX_LEVEL := 18
+
+const UNITS := {
+	"levy": {"name": "Levy", "hp": 60.0, "dmg": 6.0, "range": 1.2, "atk_cd": 1.0, "speed": 2.7,
+		"armor": 0.0, "sight": 6.0, "bounty": 14.0, "xp": 22.0, "radius": 0.3},
+}
+
+const BUILDINGS := {
+	"keep": {"name": "Keep", "hp": 2000.0, "armor": 3.0, "radius": 2.2, "sight": 9.0},
+	"tower": {"name": "Watchtower", "hp": 2600.0, "armor": 6.0, "dmg": 92.0, "range": 6.8,
+		"atk_cd": 0.85, "radius": 1.0, "sight": 9.0, "xp": 120.0, "team_bounty": 120.0, "proj_speed": 16.0},
+}
+
+const HERO_CLASSES := {
+	"tank": {"name": "Tank", "ranged": false, "radius": 0.42, "hp": 710.0, "hp_grow": 95.0,
+		"mana": 255.0, "mana_grow": 29.0, "dmg": 56.0, "dmg_grow": 5.7, "range": 1.2,
+		"atk_cd": 1.25, "speed": 3.0, "armor": 4.0, "armor_grow": 0.9, "hp_regen": 2.2, "mana_regen": 0.9},
+	"melee": {"name": "Melee DPS", "ranged": false, "radius": 0.38, "hp": 560.0, "hp_grow": 70.0,
+		"mana": 275.0, "mana_grow": 31.0, "dmg": 64.0, "dmg_grow": 7.5, "range": 1.2,
+		"atk_cd": 1.0, "speed": 3.25, "armor": 2.0, "armor_grow": 0.6, "hp_regen": 1.8, "mana_regen": 1.0},
+	"ranged": {"name": "Ranged DPS", "ranged": true, "proj_speed": 13.0, "radius": 0.36, "hp": 540.0,
+		"hp_grow": 67.0, "mana": 300.0, "mana_grow": 34.0, "dmg": 56.0, "dmg_grow": 7.0, "range": 5.4,
+		"atk_cd": 1.05, "speed": 3.05, "armor": 2.0, "armor_grow": 0.6, "hp_regen": 1.8, "mana_regen": 1.1},
+	"bruiser": {"name": "Bruiser", "ranged": false, "radius": 0.44, "hp": 675.0, "hp_grow": 91.0,
+		"mana": 250.0, "mana_grow": 28.0, "dmg": 60.0, "dmg_grow": 6.5, "range": 1.3,
+		"atk_cd": 1.2, "speed": 3.0, "armor": 3.0, "armor_grow": 0.85, "hp_regen": 2.4, "mana_regen": 0.8},
+	"mage": {"name": "Mage", "ranged": true, "proj_speed": 11.0, "radius": 0.36, "hp": 525.0,
+		"hp_grow": 63.0, "mana": 400.0, "mana_grow": 50.0, "dmg": 46.0, "dmg_grow": 4.4, "range": 4.8,
+		"atk_cd": 1.3, "speed": 2.95, "armor": 1.0, "armor_grow": 0.5, "hp_regen": 1.6, "mana_regen": 1.6},
+}
+const CLASS_KEYS := ["tank", "melee", "ranged", "bruiser", "mage"]
+
+const ABILITIES := {
+	"slam": {"name": "Shockwave Slam", "mana": 70.0, "cd": 9.0, "radius": 2.6, "dmg": 90.0, "dmg_grow": 14.0, "stun": 1.1},
+	"bolt": {"name": "Arcane Bolt", "mana": 65.0, "cd": 7.0, "range": 7.0, "dmg": 120.0, "dmg_grow": 18.0, "speed": 18.0},
+}
+
+const HERO_NAMES := {
+	"tank": ["Vanguard", "Greywall", "Ironvow"],
+	"melee": ["Stormblade", "Swiftfang", "Razorwind"],
+	"ranged": ["Sylvan Archer", "Skyfletch", "Galeshot"],
+	"bruiser": ["Stonefist", "Ironjaw", "Boulderbrow"],
+	"mage": ["Pyromancer", "Frostweaver", "Stormsinger"],
+}
+
+const MAGIC_RESIST_HERO := 0.22
+
+
+static func ability_for_class(cls: String) -> String:
+	return "bolt" if HERO_CLASSES[cls]["ranged"] else "slam"
+
+
+static func armor_reduction(armor: float) -> float:
+	return (armor * 0.06) / (1.0 + absf(armor) * 0.06)
+
+
+static func xp_to_next(level: int) -> float:
+	return 180.0 + 110.0 * level
+
+
+static func hero_kill_bounty(level: int) -> float:
+	return 150.0 + 30.0 * level
+
+
+static func hero_kill_xp(level: int) -> float:
+	return 120.0 + 50.0 * level
+
+
+static func respawn_time(level: int) -> float:
+	return 6.0 + 2.2 * level

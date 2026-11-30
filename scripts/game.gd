@@ -1,0 +1,186 @@
+extends Node3D
+
+const Cfg = preload("res://scripts/config.gd")
+const Sim = preload("res://scripts/sim.gd")
+const MapData = preload("res://scripts/map_data.gd")
+const WorldView = preload("res://scripts/world_view.gd")
+const CameraRig = preload("res://scripts/camera_rig.gd")
+const Hud = preload("res://scripts/hud.gd")
+
+signal exit_to_menu
+
+var sim: Sim = null
+var world: WorldView
+var rig: CameraRig
+var hud: Hud
+var my_peer := 1
+var my_team := 0
+var my_hero_id := -1
+var hero_info := {}
+var authority := true
+var _acc := 0.0
+var _attack_mode := false
+var last_snap := {}
+
+
+func setup(params: Dictionary) -> void:
+	my_peer = int(params["me"])
+	authority = bool(params["host"])
+	var map_seed := int(params["seed"])
+	for s in params["slots"]:
+		if int(s["peer"]) == my_peer:
+			my_team = int(s["team"])
+	var map := MapData.new(map_seed)
+	if authority:
+		sim = Sim.new(map_seed, params["slots"])
+		map = sim.map
+	world = WorldView.new()
+	add_child(world)
+	world.build(map)
+	rig = CameraRig.new()
+	add_child(rig)
+	var base: Vector2 = Cfg.BASE_POS[my_team]
+	rig.center_on(Vector3(base.x, 0, base.y))
+	rig.follow_target = Vector3(base.x, 0, base.y)
+	hud = Hud.new()
+	hud.game = self
+	add_child(hud)
+	hud.ability_pressed.connect(_cast_at_cursor)
+	hud.minimap_clicked.connect(_on_minimap)
+	hud.leave_pressed.connect(func(): exit_to_menu.emit())
+	Net.game = self
+	if not authority:
+		Net.snapshot_received.connect(_on_snapshot)
+	if authority:
+		_publish(sim.snapshot())
+
+
+func apply_command(peer: int, cmd: Dictionary) -> void:
+	if sim != null:
+		sim.apply_command(peer, cmd)
+
+
+func on_peer_left(peer: int) -> void:
+	if sim != null:
+		var h := sim.hero_for_peer(peer)
+		if h != null:
+			h.peer = 0
+
+
+func _physics_process(delta: float) -> void:
+	if not authority or sim == null:
+		return
+	_acc += delta
+	var steps := 0
+	while _acc >= Cfg.TICK_DT and steps < 4:
+		_acc -= Cfg.TICK_DT
+		steps += 1
+		sim.step()
+		if sim.tick % Cfg.SNAPSHOT_EVERY == 0:
+			_publish(sim.snapshot())
+
+
+func fast_forward(seconds: float) -> void:
+	if sim == null:
+		return
+	for i in int(seconds * Cfg.TICK_RATE):
+		sim.step()
+		if sim.tick % Cfg.SNAPSHOT_EVERY == 0:
+			var snap := sim.snapshot()
+			if i > int(seconds * Cfg.TICK_RATE) - 10:
+				_publish(snap)
+
+
+func _publish(snap: Dictionary) -> void:
+	Net.broadcast_snapshot(snap)
+	_on_snapshot(snap)
+
+
+func _on_snapshot(snap: Dictionary) -> void:
+	last_snap = snap
+	for row in snap["heroes"]:
+		hero_info[int(row[0])] = row
+		if int(row[2]) == my_peer:
+			my_hero_id = int(row[0])
+	world.my_hero_id = my_hero_id
+	world.apply_snapshot(snap, hero_info)
+	if world.visuals.has(my_hero_id):
+		rig.set_follow_target(world.visuals[my_hero_id]["target"])
+	hud.refresh(snap)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ability_q"):
+		_cast_at_cursor()
+	elif event.is_action_pressed("order_stop"):
+		Net.send_command({"t": "stop"})
+		_attack_mode = false
+	elif event.is_action_pressed("order_attack_move"):
+		_attack_mode = true
+		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
+	elif event.is_action_pressed("ui_cancel"):
+		if _attack_mode:
+			_cancel_attack_mode()
+		else:
+			exit_to_menu.emit()
+	elif event is InputEventMouseButton and event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			_cancel_attack_mode()
+			_order_at(mb.position, false)
+		elif mb.button_index == MOUSE_BUTTON_LEFT and _attack_mode:
+			_cancel_attack_mode()
+			_order_at(mb.position, true)
+
+
+func _cancel_attack_mode() -> void:
+	_attack_mode = false
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+
+
+func _order_at(screen: Vector2, attack_move: bool) -> void:
+	var enemy := _enemy_under(screen)
+	if enemy >= 0:
+		Net.send_command({"t": "attack", "target": enemy})
+		_ping(world.visuals[enemy]["target"], Color("#f87171"))
+		return
+	var g := rig.ground_point(screen)
+	Net.send_command({"t": "amove" if attack_move else "move", "x": g.x, "y": g.z})
+	_ping(g, Color("#f87171") if attack_move else Color("#4ade80"))
+
+
+func _ping(at: Vector3, col: Color) -> void:
+	world._spawn_ring_fx(at, col, 1.2, 0.35)
+
+
+func _cast_at_cursor() -> void:
+	var target := _enemy_under(get_viewport().get_mouse_position(), 70.0)
+	Net.send_command({"t": "cast", "target": target})
+
+
+func _enemy_under(screen: Vector2, max_px := 42.0) -> int:
+	var best := -1
+	var best_d := max_px
+	for v in world.visuals.values():
+		if not v["alive"] or v["team"] == my_team:
+			continue
+		var node: Node3D = v["node"]
+		var c: Vector3 = node.position + Vector3(0, float(v["height"]) * 0.5, 0)
+		if rig.cam.is_position_behind(c):
+			continue
+		var d := rig.cam.unproject_position(c).distance_to(screen)
+		var allowance := 18.0 if v["kind"] == Sim.Kind.LEVY else 0.0
+		if v["kind"] == Sim.Kind.TOWER or v["kind"] == Sim.Kind.KEEP:
+			allowance = -40.0
+		if d + allowance < best_d:
+			best_d = d + allowance
+			best = int(v["id"])
+	return best
+
+
+func _on_minimap(tile: Vector2, right: bool) -> void:
+	if right:
+		Net.send_command({"t": "move", "x": tile.x, "y": tile.y})
+	else:
+		rig.follow = false
+		rig.center_on(Vector3(tile.x, 0, tile.y))

@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+requests
+pillow
+trimesh
+moderngl
+huggingface_hub
+hf_transfer

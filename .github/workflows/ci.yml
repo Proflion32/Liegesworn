@@ -1,0 +1,78 @@
+name: ci
+
+on:
+  push:
+    branches-ignore: [assets-inbox]   # generated assets land there; don't build the game for them
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.5.1"
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-v2
+
+      - name: Download Godot + Windows export templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          curl -sSfL -o g.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q g.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot && rm g.zip
+          curl -sSfL -o t.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q t.tpz "templates/windows_release_x86_64.exe" "templates/windows_debug_x86_64.exe" "templates/version.txt"
+          rm t.tpz
+
+      - name: Install Godot
+        run: |
+          chmod +x ~/godot/godot
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+          tdir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir" && cp ~/godot/templates/* "$tdir/"
+
+      - name: Import project
+        run: godot --headless --import 2>&1 | tail -20 || true
+
+      - name: Simulation tests
+        run: |
+          set -o pipefail
+          godot --headless --script res://tests/run_tests.gd 2>&1 | tee test-log.txt
+
+      - name: Screenshots (software rendering)
+        if: always()
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+          mkdir -p shots
+          xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 \
+            --resolution 1600x900 -- --screenshot-dir="$PWD/shots" 2>&1 | tee shots/run-log.txt | tail -40
+
+      - name: Export Windows build
+        if: always()
+        run: |
+          mkdir -p build
+          godot --headless --export-release "Windows Desktop" build/Liegesworn.exe 2>&1 | tail -20
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-and-screenshots
+          path: |
+            test-log.txt
+            shots/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Liegesworn-windows
+          path: build/

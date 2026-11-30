@@ -1,0 +1,675 @@
+extends RefCounted
+
+const Cfg = preload("res://scripts/config.gd")
+const MapData = preload("res://scripts/map_data.gd")
+
+enum Kind { HERO, LEVY, TOWER, KEEP }
+
+
+class Ent:
+	var id := 0
+	var kind := 0
+	var team := 0
+	var pos := Vector2.ZERO
+	var facing := 0.0
+	var radius := 0.3
+	var hp := 1.0
+	var max_hp := 1.0
+	var armor := 0.0
+	var dmg := 0.0
+	var atk_range := 1.0
+	var atk_cd := 1.0
+	var atk_timer := 0.0
+	var speed := 0.0
+	var sight := 6.0
+	var ranged := false
+	var proj_speed := 12.0
+	var bounty := 0.0
+	var xp_reward := 0.0
+	var alive := true
+	var stun := 0.0
+	var target_id := -1
+	var lane := ""
+	var wp := PackedVector2Array()
+	var wp_i := 0
+	var path := PackedVector2Array()
+	var path_i := 0
+	var path_goal := Vector2.INF
+	var repath_timer := 0.0
+	var order := "idle"
+	var order_pos := Vector2.ZERO
+	var last_hitter := -1
+	var attacked_this_tick := false
+	var slot := -1
+	var peer := 0
+	var hero_name := ""
+	var cls := ""
+	var level := 1
+	var xp := 0.0
+	var gold := 0.0
+	var mana := 0.0
+	var max_mana := 0.0
+	var hp_regen := 0.0
+	var mana_regen := 0.0
+	var q_cd := 0.0
+	var respawn := 0.0
+	var kills := 0
+	var deaths := 0
+	var bot_retreat := false
+	var spawn := Vector2.ZERO
+
+
+var map: MapData
+var time := 0.0
+var tick := 0
+var ents := {}
+var next_id := 1
+var projectiles := []
+var next_wave := Cfg.AUTO_WAVE_FIRST
+var winner := -1
+var events := []
+var team_kills := [0, 0]
+var rng := RandomNumberGenerator.new()
+
+
+func _init(map_seed: int = 1, slots: Array = []) -> void:
+	map = MapData.new(map_seed)
+	rng.seed = map_seed * 7919 + 17
+	for team in 2:
+		var k := _add(Kind.KEEP, team, Cfg.BASE_POS[team])
+		var b: Dictionary = Cfg.BUILDINGS["keep"]
+		k.max_hp = b["hp"]; k.hp = k.max_hp; k.armor = b["armor"]; k.radius = b["radius"]; k.sight = b["sight"]
+	for t in map.towers:
+		var e := _add(Kind.TOWER, t["team"], t["pos"])
+		var b: Dictionary = Cfg.BUILDINGS["tower"]
+		e.max_hp = b["hp"]; e.hp = e.max_hp; e.armor = b["armor"]; e.dmg = b["dmg"]; e.atk_range = b["range"]
+		e.atk_cd = b["atk_cd"]; e.radius = b["radius"]; e.sight = b["sight"]; e.xp_reward = b["xp"]
+		e.ranged = true; e.proj_speed = b["proj_speed"]; e.lane = t["lane"]
+	var taken := {}
+	for s in slots:
+		taken[int(s["slot"])] = s
+	for slot in Cfg.HEROES_PER_TEAM * 2:
+		var team := slot % 2
+		var idx := slot / 2
+		var info: Dictionary = taken.get(slot, {})
+		var cls: String = info.get("cls", Cfg.CLASS_KEYS[idx % Cfg.CLASS_KEYS.size()])
+		var names: Array = Cfg.HERO_NAMES[cls]
+		var hname: String = info.get("name", names[team % names.size()])
+		_add_hero(slot, team, cls, hname, int(info.get("peer", 0)))
+
+
+func _add(kind: int, team: int, pos: Vector2) -> Ent:
+	var e := Ent.new()
+	e.id = next_id
+	next_id += 1
+	e.kind = kind
+	e.team = team
+	e.pos = pos
+	e.facing = 0.0 if team == 0 else PI
+	ents[e.id] = e
+	return e
+
+
+func _add_hero(slot: int, team: int, cls: String, hname: String, peer: int) -> Ent:
+	var base: Vector2 = Cfg.BASE_POS[team]
+	var off := Vector2(4.0, -4.0) if team == 0 else Vector2(-4.0, 4.0)
+	var spread := Vector2(float(slot / 2) - 2.0, float(slot / 2) - 2.0) * Vector2(1.1, 1.1)
+	var e := _add(Kind.HERO, team, base + off + Vector2(spread.x, -spread.y) * 0.6)
+	e.slot = slot
+	e.peer = peer
+	e.cls = cls
+	e.hero_name = hname
+	e.spawn = e.pos
+	e.lane = Cfg.HERO_LANES[slot / 2]
+	_apply_hero_stats(e, true)
+	return e
+
+
+func _apply_hero_stats(e: Ent, full: bool) -> void:
+	var c: Dictionary = Cfg.HERO_CLASSES[e.cls]
+	var lv := e.level - 1
+	var hp_frac := 1.0 if full else e.hp / e.max_hp
+	var mana_frac := 1.0 if full else (e.mana / e.max_mana if e.max_mana > 0 else 1.0)
+	e.max_hp = c["hp"] + c["hp_grow"] * lv
+	e.max_mana = c["mana"] + c["mana_grow"] * lv
+	e.hp = e.max_hp * hp_frac
+	e.mana = e.max_mana * mana_frac
+	e.dmg = c["dmg"] + c["dmg_grow"] * lv
+	e.armor = c["armor"] + c["armor_grow"] * lv
+	e.atk_range = c["range"]
+	e.atk_cd = c["atk_cd"]
+	e.speed = c["speed"]
+	e.radius = c["radius"]
+	e.ranged = c["ranged"]
+	e.proj_speed = c.get("proj_speed", 12.0)
+	e.hp_regen = c["hp_regen"]
+	e.mana_regen = c["mana_regen"]
+	e.sight = 9.0
+
+
+func apply_command(peer: int, cmd: Dictionary) -> void:
+	var hero := hero_for_peer(peer)
+	if hero == null or not hero.alive or winner >= 0:
+		return
+	match String(cmd.get("t", "")):
+		"move":
+			hero.order = "move"
+			hero.order_pos = _clamp_map(Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))))
+			hero.target_id = -1
+			hero.path = PackedVector2Array()
+		"amove":
+			hero.order = "amove"
+			hero.order_pos = _clamp_map(Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))))
+			hero.target_id = -1
+			hero.path = PackedVector2Array()
+		"attack":
+			var t: Ent = ents.get(int(cmd.get("target", -1)))
+			if t != null and t.alive and t.team != hero.team:
+				hero.order = "attack"
+				hero.target_id = t.id
+				hero.path = PackedVector2Array()
+		"stop":
+			hero.order = "idle"
+			hero.target_id = -1
+			hero.path = PackedVector2Array()
+		"cast":
+			_try_cast(hero, int(cmd.get("target", -1)))
+
+
+func hero_for_peer(peer: int) -> Ent:
+	for e in ents.values():
+		if e.kind == Kind.HERO and e.peer == peer and peer != 0:
+			return e
+	return null
+
+
+func _clamp_map(p: Vector2) -> Vector2:
+	return Vector2(clampf(p.x, 1.0, map.w - 1.0), clampf(p.y, 1.0, map.h - 1.0))
+
+
+func step() -> void:
+	if winner >= 0:
+		return
+	var dt := Cfg.TICK_DT
+	time += dt
+	tick += 1
+
+	if time >= next_wave:
+		_spawn_waves()
+		next_wave += Cfg.AUTO_WAVE_INTERVAL
+
+	for e in ents.values():
+		e.attacked_this_tick = false
+		if e.kind == Kind.HERO:
+			_hero_upkeep(e, dt)
+		if not e.alive:
+			continue
+		if e.stun > 0.0:
+			e.stun -= dt
+			continue
+		e.atk_timer = maxf(0.0, e.atk_timer - dt)
+		match e.kind:
+			Kind.LEVY:
+				_levy_ai(e, dt)
+			Kind.TOWER:
+				_tower_ai(e)
+			Kind.HERO:
+				if e.peer == 0:
+					_hero_bot(e)
+				_hero_act(e, dt)
+
+	_separate()
+	_update_projectiles(dt)
+
+	if time >= Cfg.SUDDEN_DEATH_AT:
+		for e in ents.values():
+			if e.kind == Kind.KEEP and e.alive:
+				_damage(e, Cfg.SUDDEN_DEATH_DPS * dt, -1, false)
+
+	for id in ents.keys():
+		var e: Ent = ents[id]
+		if not e.alive and e.kind == Kind.LEVY:
+			ents.erase(id)
+
+
+func _spawn_waves() -> void:
+	var u: Dictionary = Cfg.UNITS["levy"]
+	for team in 2:
+		for lane in Cfg.LANES:
+			var wps := map.lane_waypoints_for(lane, team)
+			for i in Cfg.AUTO_WAVE_PER_LANE:
+				var start := wps[0] + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8))
+				var e := _add(Kind.LEVY, team, start)
+				e.max_hp = u["hp"]; e.hp = e.max_hp; e.dmg = u["dmg"]; e.atk_range = u["range"]
+				e.atk_cd = u["atk_cd"]; e.speed = u["speed"]; e.armor = u["armor"]; e.sight = u["sight"]
+				e.bounty = u["bounty"]; e.xp_reward = u["xp"]; e.radius = u["radius"]
+				e.lane = lane
+				e.wp = wps
+				e.wp_i = 1
+				e.atk_timer = 0.0
+				e.pos -= (wps[1] - wps[0]).normalized() * i * 0.9
+
+
+func _levy_ai(e: Ent, dt: float) -> void:
+	var t := _valid_target(e)
+	if t == null:
+		t = _nearest_enemy(e, e.sight, true)
+		e.target_id = t.id if t != null else -1
+	if t != null:
+		if _in_range(e, t):
+			_attack(e, t)
+		else:
+			_move_toward(e, t.pos, dt, false)
+		return
+	if e.wp_i < e.wp.size():
+		var goal := e.wp[e.wp_i]
+		if e.pos.distance_to(goal) < 1.2:
+			e.wp_i += 1
+		else:
+			_move_toward(e, goal, dt, false)
+	else:
+		var keep := _keep(1 - e.team)
+		if keep != null:
+			_move_toward(e, keep.pos, dt, false)
+
+
+func _tower_ai(e: Ent) -> void:
+	var t := _valid_target(e)
+	if t != null and not _in_range(e, t):
+		t = null
+	if t == null:
+		var best: Ent = null
+		var best_d := INF
+		for o in ents.values():
+			if not o.alive or o.team == e.team or o.kind == Kind.TOWER or o.kind == Kind.KEEP:
+				continue
+			var d := e.pos.distance_to(o.pos) - o.radius
+			if d > e.atk_range:
+				continue
+			var score := d + (20.0 if o.kind == Kind.HERO else 0.0)
+			if score < best_d:
+				best_d = score
+				best = o
+		t = best
+		e.target_id = t.id if t != null else -1
+	if t != null:
+		_attack(e, t)
+
+
+func _hero_upkeep(e: Ent, dt: float) -> void:
+	if not e.alive:
+		e.respawn -= dt
+		if e.respawn <= 0.0:
+			e.alive = true
+			e.pos = e.spawn
+			e.hp = e.max_hp
+			e.mana = e.max_mana
+			e.order = "idle"
+			e.target_id = -1
+			e.path = PackedVector2Array()
+			e.stun = 0.0
+		return
+	e.q_cd = maxf(0.0, e.q_cd - dt)
+	e.gold += Cfg.PASSIVE_GOLD * dt
+	e.hp = minf(e.max_hp, e.hp + e.hp_regen * dt)
+	e.mana = minf(e.max_mana, e.mana + e.mana_regen * dt)
+	if e.pos.distance_to(Cfg.BASE_POS[e.team]) < Cfg.FOUNTAIN_RADIUS + 2.5:
+		e.hp = minf(e.max_hp, e.hp + e.max_hp * Cfg.FOUNTAIN_HEAL_FRAC * dt)
+		e.mana = minf(e.max_mana, e.mana + e.max_mana * Cfg.FOUNTAIN_HEAL_FRAC * dt)
+
+
+func _hero_act(e: Ent, dt: float) -> void:
+	match e.order:
+		"move":
+			if _follow_path(e, e.order_pos, dt):
+				e.order = "idle"
+		"attack":
+			var t := _valid_target(e)
+			if t == null:
+				e.order = "idle"
+				return
+			if _in_range(e, t):
+				_attack(e, t)
+			else:
+				_follow_path(e, t.pos, dt)
+		"amove", "idle":
+			var t := _valid_target(e)
+			if t == null:
+				t = _nearest_enemy(e, 5.5 if e.order == "idle" else 7.0, false)
+				e.target_id = t.id if t != null else -1
+			if t != null:
+				if e.order == "idle" and e.pos.distance_to(t.pos) > 7.5:
+					e.target_id = -1
+					return
+				if _in_range(e, t):
+					_attack(e, t)
+				else:
+					_follow_path(e, t.pos, dt)
+			elif e.order == "amove":
+				if _follow_path(e, e.order_pos, dt):
+					e.order = "idle"
+
+
+func _hero_bot(e: Ent) -> void:
+	if not e.alive:
+		return
+	var hp_frac := e.hp / e.max_hp
+	if hp_frac < 0.3:
+		e.bot_retreat = true
+	elif hp_frac > 0.92:
+		e.bot_retreat = false
+	if e.bot_retreat:
+		e.order = "move"
+		e.order_pos = Cfg.BASE_POS[e.team]
+		e.target_id = -1
+		return
+
+	if e.q_cd <= 0.0:
+		var foe := _nearest_enemy(e, 6.5, false, true)
+		if foe != null:
+			var ab: String = Cfg.ability_for_class(e.cls)
+			if ab == "bolt" or e.pos.distance_to(foe.pos) < Cfg.ABILITIES["slam"]["radius"]:
+				_try_cast(e, foe.id)
+
+	var tower := _nearest_enemy_tower(e, 8.5)
+	if tower != null:
+		var cover := 0
+		for o in ents.values():
+			if o.alive and o.kind == Kind.LEVY and o.team == e.team and o.pos.distance_to(tower.pos) < tower.atk_range + 0.5:
+				cover += 1
+		if cover < 2:
+			var away := (e.pos - tower.pos).normalized()
+			e.order = "move"
+			e.order_pos = tower.pos + away * (tower.atk_range + 2.5)
+			e.target_id = -1
+			return
+
+	if e.order != "attack":
+		e.order = "amove"
+		e.order_pos = _lane_front(e)
+
+
+func _lane_front(e: Ent) -> Vector2:
+	var wps := map.lane_waypoints_for(e.lane, e.team)
+	var best_i := 0
+	for o in ents.values():
+		if o.alive and o.kind == Kind.LEVY and o.team == e.team and o.lane == e.lane:
+			best_i = maxi(best_i, o.wp_i - 1)
+	var idx := clampi(best_i, int(wps.size() * 0.2), wps.size() - 1)
+	return wps[idx]
+
+
+func _try_cast(e: Ent, target_id: int) -> void:
+	if e.q_cd > 0.0 or not e.alive or e.stun > 0.0:
+		return
+	var key: String = Cfg.ability_for_class(e.cls)
+	var ab: Dictionary = Cfg.ABILITIES[key]
+	if e.mana < ab["mana"]:
+		return
+	var power: float = ab["dmg"] + ab["dmg_grow"] * (e.level - 1)
+	if key == "slam":
+		var hit := 0
+		for o in ents.values():
+			if o.alive and o.team != e.team and o.kind != Kind.KEEP and o.pos.distance_to(e.pos) < ab["radius"] + o.radius:
+				_damage(o, power, e.id, true)
+				if o.alive and o.kind != Kind.TOWER:
+					o.stun = maxf(o.stun, ab["stun"])
+				hit += 1
+		if hit == 0 and target_id < 0:
+			return
+	else:
+		var t: Ent = ents.get(target_id)
+		if t == null or not t.alive or t.team == e.team or e.pos.distance_to(t.pos) > ab["range"]:
+			return
+		projectiles.append({"pos": e.pos, "target": t.id, "dmg": power, "speed": ab["speed"],
+			"src": e.id, "magic": true, "kind": "bolt", "team": e.team})
+		e.facing = (t.pos - e.pos).angle()
+	e.mana -= ab["mana"]
+	e.q_cd = ab["cd"]
+	events.append(["cast", e.id, key])
+
+
+func _keep(team: int) -> Ent:
+	for e in ents.values():
+		if e.kind == Kind.KEEP and e.team == team:
+			return e
+	return null
+
+
+func _valid_target(e: Ent) -> Ent:
+	if e.target_id < 0:
+		return null
+	var t: Ent = ents.get(e.target_id)
+	if t == null or not t.alive or t.team == e.team:
+		e.target_id = -1
+		return null
+	return t
+
+
+func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only: bool = false) -> Ent:
+	var best: Ent = null
+	var best_d := within
+	for o in ents.values():
+		if not o.alive or o.team == e.team:
+			continue
+		if heroes_only and o.kind != Kind.HERO:
+			continue
+		if not include_buildings and (o.kind == Kind.TOWER or o.kind == Kind.KEEP) and e.kind == Kind.HERO:
+			continue
+		var d := e.pos.distance_to(o.pos) - o.radius
+		if d < best_d:
+			best_d = d
+			best = o
+	return best
+
+
+func _nearest_enemy_tower(e: Ent, within: float) -> Ent:
+	var best: Ent = null
+	var best_d := within
+	for o in ents.values():
+		if o.alive and o.kind == Kind.TOWER and o.team != e.team:
+			var d := e.pos.distance_to(o.pos)
+			if d < best_d:
+				best_d = d
+				best = o
+	return best
+
+
+func _in_range(e: Ent, t: Ent) -> bool:
+	return e.pos.distance_to(t.pos) <= e.atk_range + e.radius + t.radius + 0.1
+
+
+func _attack(e: Ent, t: Ent) -> void:
+	e.facing = (t.pos - e.pos).angle()
+	if e.atk_timer > 0.0:
+		return
+	e.atk_timer = e.atk_cd
+	e.attacked_this_tick = true
+	events.append(["atk", e.id, t.id])
+	if e.ranged:
+		projectiles.append({"pos": e.pos, "target": t.id, "dmg": e.dmg, "speed": e.proj_speed,
+			"src": e.id, "magic": false, "kind": "arrow" if e.kind != Kind.TOWER else "tower", "team": e.team})
+	else:
+		_damage(t, e.dmg, e.id, false)
+
+
+func _damage(t: Ent, amount: float, src_id: int, magic: bool) -> void:
+	if not t.alive:
+		return
+	var dealt := amount
+	if magic:
+		if t.kind == Kind.HERO:
+			dealt *= 1.0 - Cfg.MAGIC_RESIST_HERO
+	else:
+		dealt *= 1.0 - Cfg.armor_reduction(t.armor)
+	t.hp -= dealt
+	if src_id >= 0:
+		t.last_hitter = src_id
+	if t.hp <= 0.0:
+		_kill(t)
+
+
+func _kill(t: Ent) -> void:
+	t.hp = 0.0
+	t.alive = false
+	events.append(["die", t.id])
+	var killer: Ent = ents.get(t.last_hitter)
+	var enemy_team := 1 - t.team
+	match t.kind:
+		Kind.KEEP:
+			winner = enemy_team
+		Kind.HERO:
+			t.deaths += 1
+			t.respawn = Cfg.respawn_time(t.level)
+			team_kills[enemy_team] += 1
+			if killer != null and killer.kind == Kind.HERO:
+				killer.kills += 1
+				killer.gold += Cfg.hero_kill_bounty(t.level)
+			_share_xp(t.pos, enemy_team, Cfg.hero_kill_xp(t.level))
+		Kind.TOWER:
+			for h in ents.values():
+				if h.kind == Kind.HERO and h.team == enemy_team:
+					h.gold += Cfg.BUILDINGS["tower"]["team_bounty"]
+			_share_xp(t.pos, enemy_team, t.xp_reward)
+		Kind.LEVY:
+			if killer != null and killer.kind == Kind.HERO:
+				killer.gold += t.bounty
+			_share_xp(t.pos, enemy_team, t.xp_reward)
+
+
+func _share_xp(at: Vector2, team: int, amount: float) -> void:
+	var near := []
+	for h in ents.values():
+		if h.kind == Kind.HERO and h.team == team and h.alive and h.pos.distance_to(at) < Cfg.XP_RANGE:
+			near.append(h)
+	if near.is_empty():
+		return
+	var each := amount / near.size()
+	for h in near:
+		_give_xp(h, each)
+
+
+func _give_xp(h: Ent, amount: float) -> void:
+	if h.level >= Cfg.MAX_LEVEL:
+		return
+	h.xp += amount
+	while h.level < Cfg.MAX_LEVEL and h.xp >= Cfg.xp_to_next(h.level):
+		h.xp -= Cfg.xp_to_next(h.level)
+		h.level += 1
+		_apply_hero_stats(h, false)
+		events.append(["lvl", h.id])
+
+
+func _follow_path(e: Ent, goal: Vector2, dt: float) -> bool:
+	if e.pos.distance_to(goal) < 0.25:
+		return true
+	e.repath_timer -= dt
+	if e.path.is_empty() or e.path_goal.distance_to(goal) > 1.0 or e.repath_timer <= 0.0:
+		if map.line_clear(e.pos, goal):
+			e.path = PackedVector2Array([goal])
+		else:
+			e.path = map.find_path(e.pos, goal)
+		e.path_i = 0
+		e.path_goal = goal
+		e.repath_timer = 0.75
+		if e.path.is_empty():
+			return true
+	if e.path_i >= e.path.size():
+		return true
+	var wp := e.path[e.path_i]
+	if e.pos.distance_to(wp) < 0.3:
+		e.path_i += 1
+		if e.path_i >= e.path.size():
+			return true
+		wp = e.path[e.path_i]
+	_move_toward(e, wp, dt, true)
+	return false
+
+
+func _move_toward(e: Ent, goal: Vector2, dt: float, _exact: bool) -> void:
+	var d := goal - e.pos
+	var dist := d.length()
+	if dist < 0.01:
+		return
+	e.facing = d.angle()
+	var nxt := e.pos + d / dist * minf(dist, e.speed * dt)
+	if map.is_walkable(nxt):
+		e.pos = nxt
+		return
+	var sx := Vector2(nxt.x, e.pos.y)
+	var sy := Vector2(e.pos.x, nxt.y)
+	if map.is_walkable(sx):
+		e.pos = sx
+	elif map.is_walkable(sy):
+		e.pos = sy
+	elif not map.is_walkable(e.pos):
+		e.pos = nxt
+
+
+func _separate() -> void:
+	var mobiles := []
+	for e in ents.values():
+		if e.alive and (e.kind == Kind.LEVY or e.kind == Kind.HERO):
+			mobiles.append(e)
+	var statics := []
+	for e in ents.values():
+		if e.alive and (e.kind == Kind.TOWER or e.kind == Kind.KEEP):
+			statics.append(e)
+	var n := mobiles.size()
+	for i in n:
+		var a: Ent = mobiles[i]
+		for j in range(i + 1, n):
+			var b: Ent = mobiles[j]
+			var d := b.pos - a.pos
+			var min_d := a.radius + b.radius
+			var l := d.length()
+			if l < min_d and l > 0.0001:
+				var push := d / l * (min_d - l) * 0.5
+				a.pos -= push
+				b.pos += push
+		for s in statics:
+			var d2: Vector2 = a.pos - s.pos
+			var min2: float = a.radius + s.radius
+			var l2 := d2.length()
+			if l2 < min2 and l2 > 0.0001:
+				a.pos = s.pos + d2 / l2 * min2
+
+
+func _update_projectiles(dt: float) -> void:
+	var keep := []
+	for p in projectiles:
+		var t: Ent = ents.get(p["target"])
+		if t == null or not t.alive:
+			continue
+		var d: Vector2 = t.pos - p["pos"]
+		var step_len: float = p["speed"] * dt
+		if d.length() <= step_len + t.radius:
+			_damage(t, p["dmg"], p["src"], p["magic"])
+		else:
+			p["pos"] = p["pos"] + d.normalized() * step_len
+			keep.append(p)
+	projectiles = keep
+
+
+const ENT_STRIDE := 11
+const PROJ_KINDS := ["arrow", "tower", "bolt"]
+
+
+func snapshot() -> Dictionary:
+	# id, kind, team, x, y, facing, hp, max_hp, alive, stunned, radius
+	var list := PackedFloat32Array()
+	for e in ents.values():
+		list.append_array([e.id, e.kind, e.team, e.pos.x, e.pos.y, e.facing, e.hp, e.max_hp,
+			1.0 if e.alive else 0.0, 1.0 if e.stun > 0.0 else 0.0, e.radius])
+	var heroes := []
+	for e in ents.values():
+		if e.kind == Kind.HERO:
+			heroes.append([e.id, e.slot, e.peer, e.hero_name, e.cls, e.level, e.xp, Cfg.xp_to_next(e.level),
+				e.gold, e.mana, e.max_mana, e.q_cd, e.respawn, e.kills, e.deaths, e.team])
+	var projs := PackedFloat32Array()
+	for p in projectiles:
+		projs.append_array([p["pos"].x, p["pos"].y, PROJ_KINDS.find(p["kind"]), p["team"]])
+	var snap := {"time": time, "tick": tick, "ents": list, "heroes": heroes, "projs": projs,
+		"events": events, "winner": winner, "kills": team_kills.duplicate(), "next_wave": next_wave}
+	events = []
+	return snap
