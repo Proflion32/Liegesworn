@@ -2,11 +2,14 @@ name: ci
 
 on:
   push:
-    branches-ignore: [assets-inbox]
+    branches-ignore: [assets-inbox, ci-screens]
   workflow_dispatch:
 
 env:
   GODOT_VERSION: "4.5.1"
+
+permissions:
+  contents: write
 
 jobs:
   test-and-build:
@@ -62,6 +65,15 @@ jobs:
           mkdir -p build
           timeout 300 godot --headless --export-release "Windows Desktop" build/Liegesworn.exe 2>&1 | tail -20
           ls -la build
+
+      - name: Publish screenshots
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          cd shots
+          git init -q -b ci-screens
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots for ${GITHUB_SHA::7}"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens
 
       - uses: actions/upload-artifact@v4
         if: always()
