@@ -1,0 +1,50 @@
+{
+  "id": "1201-083024-9413",
+  "kind": "3d",
+  "name": "bastion-warden-shield",
+  "status": "done",
+  "created": 1796113824.0287108,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-warden-shield"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796114638.539628,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 215.2,
+    "raw": {
+      "file_mb": 5.08,
+      "faces": 148684,
+      "vertices": 93367,
+      "extents": [
+        0.79,
+        1.004,
+        0.116
+      ],
+      "textures": [
+        "1024x1024"
+      ]
+    },
+    "game": {
+      "file_mb": 0.88,
+      "faces": 15002,
+      "vertices": 14864,
+      "extents": [
+        0.79,
+        1.004,
+        0.116
+      ],
+      "textures": [
+        "1024x1024"
+      ]
+    },
+    "res": 512,
+    "seed": 42,
+    "face_budget": 15000
+  },
+  "seconds": 216.4
+}
