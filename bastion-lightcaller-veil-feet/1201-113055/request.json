@@ -1,0 +1,17 @@
+{
+  "name": "bastion-lightcaller-veil-feet",
+  "count": 2,
+  "seed": 31,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "padded/lightcaller-veil.png"
+  ],
+  "prompt": "Image 1 is a character drawing whose feet are cut off at the bottom edge of the drawing. Redraw image 1 exactly as it is, same character, same size and position in the frame, same hood, silver mask, robes, colours and ink and soft watercolour anime style, and complete the bottom of the figure: the robe hem ends just above the ankles and two plain soft grey slippers stand on the ground, whole figure fully inside the frame with white space below the feet. Plain white background.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    31,
+    32
+  ],
+  "errors": []
+}
