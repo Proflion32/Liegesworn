@@ -12,6 +12,10 @@ from PIL import Image, ImageDraw
 API = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/@cf/black-forest-labs/{model}"
 
 
+class Rejected(Exception):
+    pass
+
+
 def account_for(token):
     r = requests.get("https://api.cloudflare.com/client/v4/accounts", headers={"Authorization": f"Bearer {token}"}, timeout=30)
     accounts = r.json().get("result") or []
@@ -49,7 +53,7 @@ class Accounts:
                 self.i = (self.i + 1) % len(self.pairs)
                 tried += 1
                 continue
-            raise RuntimeError(f"{r.status_code}: {r.text[:400]}")
+            raise Rejected(f"{r.status_code}: {r.text[:300]}")
         raise RuntimeError("every Cloudflare account is out of quota or rejected the request")
 
 
@@ -89,17 +93,22 @@ def main():
         os.makedirs(folder, exist_ok=True)
         prompt = req["prompt"]
         base_seed = int(req.get("seed", random.randrange(2_000_000_000)))
-        images, seeds = [], []
+        images, seeds, errors = [], [], []
         for k in range(int(req.get("count", 1))):
             seed = base_seed + k
-            im = accounts.generate(args.model, prompt, int(req.get("width", 1024)), int(req.get("height", 1024)), seed)
-            im.save(os.path.join(folder, f"image_{k}.png"))
+            try:
+                im = accounts.generate(args.model, prompt, int(req.get("width", 1024)), int(req.get("height", 1024)), seed)
+            except Rejected as e:
+                errors.append(f"seed {seed}: {e}")
+                continue
+            im.save(os.path.join(folder, f"image_{len(images)}.png"))
             images.append(im)
             seeds.append(seed)
-        contact_sheet(images, f"{name}  -  {req['prompt'][:90]}").save(os.path.join(folder, "sheet.png"))
+        if images:
+            contact_sheet(images, f"{name}  -  {req['prompt'][:90]}").save(os.path.join(folder, "sheet.png"))
         with open(os.path.join(folder, "request.json"), "w") as f:
-            json.dump({**req, "model": args.model, "seeds": seeds}, f, indent=2)
-        print(f"{name}: {len(images)} image(s) -> {folder}")
+            json.dump({**req, "model": args.model, "seeds": seeds, "errors": errors}, f, indent=2)
+        print(f"{name}: {len(images)} image(s), {len(errors)} rejected -> {folder}")
 
 
 if __name__ == "__main__":
