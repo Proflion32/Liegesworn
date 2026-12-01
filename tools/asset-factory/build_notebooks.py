@@ -16,17 +16,21 @@ META = {"kernelspec": {"name": "python3", "display_name": "Python 3", "language"
         "kaggle": {"accelerator": "nvidiaTeslaT4", "isInternetEnabled": True, "isGpuEnabled": True}}
 
 NOTEBOOKS = {
-    "asset_factory.ipynb": {
-        "title": "Liegesworn Asset Factory",
-        "settings": "ENABLE_IMAGE = True\nENABLE_3D = True\nENABLE_RIG = True\nQUANT = \"q8\"\nDEFAULT_RES = 512\n"
-                    "FACE_BUDGET = 15000\nIDLE_STOP_MIN = 30\nMAX_HOURS = 6",
-        "modules": ["common", "jobboard", "factory_api", "image_worker", "trellis_worker", "rig_worker", "mia_runner",
-                    "render_preview"],
+    "model_factory.ipynb": {
+        "title": "Liegesworn 3D Model Factory",
+        "settings": "QUANT = \"q8\"\nDEFAULT_RES = 512\nFACE_BUDGET = 15000\nIDLE_STOP_MIN = 30\nMAX_HOURS = 6",
+        "modules": ["common", "jobboard", "factory_api", "trellis_worker", "render_preview"],
         "packages": "fastapi uvicorn python-multipart trimesh moderngl",
-        "extra": "\nif ENABLE_IMAGE:\n    %pip -q install git+https://github.com/huggingface/diffusers.git transformers accelerate",
         "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
-               "factory = factory_api.launch(rt, ENABLE_IMAGE, ENABLE_3D, ENABLE_RIG, QUANT, DEFAULT_RES, FACE_BUDGET,\n"
-               "                             hf_token=common.hf_token())",
+               "factory = factory_api.launch(rt, quant=QUANT, default_res=DEFAULT_RES, faces=FACE_BUDGET)",
+    },
+    "rig_factory.ipynb": {
+        "title": "Liegesworn Rig Factory",
+        "settings": "IDLE_STOP_MIN = 30\nMAX_HOURS = 6",
+        "modules": ["common", "jobboard", "factory_api", "rig_worker", "mia_runner", "render_preview"],
+        "packages": "fastapi uvicorn python-multipart trimesh moderngl",
+        "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
+               "factory = factory_api.launch(rt, enable_3d=False, enable_rig=True, hf_token=common.hf_token())",
     },
     "music_factory.ipynb": {
         "title": "Liegesworn Music Factory",
@@ -34,7 +38,6 @@ NOTEBOOKS = {
                     "IDLE_STOP_MIN = 30\nMAX_HOURS = 6",
         "modules": ["common", "jobboard", "music_api"],
         "packages": "fastapi uvicorn python-multipart",
-        "extra": "",
         "run": "import common, music_api\n\nrt = common.Runtime.detect()\n"
                "factory = music_api.launch(rt, DIT_MODEL, LM_MODEL, LM_BACKEND)",
     },
@@ -59,7 +62,7 @@ def build(out_dir):
                         "The page link is printed under the cell that starts the factory. Setup: `tools/asset-factory/SETUP.md`."),
                     nbf.v4.new_code_cell(nb_def["settings"]),
                     *source_cells(nb_def["modules"]),
-                    nbf.v4.new_code_cell(SETUP.format(code=CODE_DIR, packages=nb_def["packages"]) + nb_def["extra"]),
+                    nbf.v4.new_code_cell(SETUP.format(code=CODE_DIR, packages=nb_def["packages"])),
                     nbf.v4.new_code_cell(nb_def["run"]),
                     nbf.v4.new_code_cell("common.keep_alive(factory.board, IDLE_STOP_MIN, MAX_HOURS, rt.colab)")]
         for i, cell in enumerate(nb.cells):

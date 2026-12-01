@@ -1,0 +1,53 @@
+name: art
+
+on:
+  workflow_dispatch:
+    inputs:
+      requests:
+        description: JSON list of image requests
+        required: true
+      model:
+        description: Workers AI model
+        default: flux-2-klein-4b
+
+permissions:
+  contents: write
+
+concurrency:
+  group: art
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          ref: art
+          path: out
+        continue-on-error: true
+
+      - name: Prepare art branch
+        run: |
+          if [ ! -d out/.git ]; then
+            rm -rf out && mkdir out && cd out
+            git init -q -b art
+            git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          fi
+
+      - name: Generate
+        env:
+          CF_ACCOUNTS: ${{ secrets.CF_ACCOUNTS }}
+          REQUESTS: ${{ inputs.requests }}
+        run: |
+          pip install -q requests pillow
+          python tools/art/generate.py --requests "$REQUESTS" --model "${{ inputs.model }}" --out out
+
+      - name: Commit images
+        run: |
+          cd out
+          git add -A
+          git -c user.name=art-bot -c user.email=art-bot@users.noreply.github.com commit -qm "Art run ${{ github.run_number }}"
+          git push -q origin HEAD:art

@@ -29,7 +29,7 @@ Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scrip
 `scripts/menu.gd`, `tests/run_tests.gd`.
 
 ## Asset pipeline
-`tools/asset-factory/` holds the Colab/Kaggle notebooks that generate concept art, 3D models, rigged characters and music
+`tools/art/` generates concept art through GitHub Actions; `tools/asset-factory/` holds the Colab/Kaggle notebooks for 3D models, rigging and music
 (see `tools/asset-factory/SETUP.md`).
 
 Music plays from `audio/music/`: `menu`, `battle`, `battle_intense`, `victory` and `defeat` (`.ogg`, `.mp3` or `.wav`).

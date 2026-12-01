@@ -1,3 +1,4 @@
+import base64
 import io
 import os
 import queue
@@ -7,27 +8,21 @@ import traceback
 
 from fastapi import File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
-from PIL import Image, ImageDraw
+from PIL import Image
 
 import common
 import render_preview
-from image_worker import FACTION_STYLES, PRESETS, ImageWorker
 from jobboard import JobBoard, parse_form
-from rig_worker import RigWorker
-from trellis_worker import TrellisWorker
 
 PORT = 7860
-HUMANOID_PRESETS = ("character", "unit")
 
 
 class AssetFactory:
-    def __init__(self, work, image=None, trellis=None, rig=None, default_res=512, faces=15000):
-        self.image, self.trellis, self.rig = image, trellis, rig
+    def __init__(self, work, trellis=None, rig=None, default_res=512, faces=15000):
+        self.trellis, self.rig = trellis, rig
         self.default_res, self.faces = default_res, faces
         self.board = JobBoard("Asset Factory", work)
-        self.image_q, self.trellis_q, self.rig_q = queue.Queue(), queue.Queue(), queue.Queue()
-        if image:
-            threading.Thread(target=self._loop, args=(self.image_q, image, self._make_images), daemon=True).start()
+        self.trellis_q, self.rig_q = queue.Queue(), queue.Queue()
         if trellis:
             for _ in trellis.gpus:
                 threading.Thread(target=self._loop, args=(self.trellis_q, trellis, self._make_model), daemon=True).start()
@@ -37,29 +32,25 @@ class AssetFactory:
 
     def submit(self, req, source="api", upload=None):
         kind = req.get("kind", "3d")
-        if kind in ("image", "pipeline") and not self.image:
-            raise ValueError("image generation is off in this session")
-        if kind in ("3d", "pipeline") and not self.trellis:
+        if kind == "3d" and not self.trellis:
             raise ValueError("3D generation is off in this session")
         if kind == "rig" and not self.rig:
             raise ValueError("rigging is off in this session")
-        if kind == "3d":
-            data = _input(req, upload, "image")
-        elif kind == "rig":
-            data = _input(req, upload, "model")
+        if kind not in ("3d", "rig"):
+            raise ValueError(f"unknown job kind {kind!r}")
+        data = _input(req, upload, "image" if kind == "3d" else "model")
         job = self.board.create(req, source, kind, children=[])
         if kind == "3d":
             im = Image.open(io.BytesIO(data))
             im = im.convert("RGBA" if "A" in im.getbands() or im.mode == "P" else "RGB")
             im.save(os.path.join(job["dir"], "input.png"))
             self.trellis_q.put(job)
-        elif kind == "rig":
-            open(os.path.join(job["dir"], "input.glb"), "wb").write(data)
+        else:
+            with open(os.path.join(job["dir"], "input.glb"), "wb") as f:
+                f.write(data)
             if req.get("image_path"):
                 Image.open(req["image_path"]).save(os.path.join(job["dir"], "input.png"))
             self.rig_q.put(job)
-        else:
-            self.image_q.put(job)
         return job
 
     def _loop(self, q, worker, make):
@@ -68,24 +59,6 @@ class AssetFactory:
             while not worker.ready and not getattr(worker, "error", None):
                 time.sleep(2)
             self.board.execute(job, make if worker.ready else _failed(worker.error))
-
-    def _make_images(self, job):
-        r = job["req"]
-        imgs, job["prompt_full"], job["info"] = self.image.run(
-            r.get("prompt", ""), preset=r.get("preset", "character"), count=int(r.get("count", 1)), seed=r.get("seed"),
-            width=int(r.get("width", 1024)), height=int(r.get("height", 1024)), steps=int(r.get("steps", 4)),
-            refs=r.get("refs") or [], style=bool(r.get("style", True)), faction=r.get("faction", ""))
-        for i, im in enumerate(imgs):
-            im.save(os.path.join(job["dir"], f"image_{i}.png"))
-        _contact_sheet(imgs, f"{job['name']}  -  {r.get('prompt', '')[:90]}").save(os.path.join(job["dir"], "sheet.png"))
-        job["images"] = [f"image_{i}.png" for i in range(len(imgs))]
-        if job["kind"] == "pipeline" or r.get("then_3d"):
-            for name in job["images"] if r.get("all_3d", True) else job["images"][:1]:
-                child = self.submit({"kind": "3d", "name": job["name"], "image_path": os.path.join(job["dir"], name),
-                                     "res": r.get("res"), "faces": r.get("faces"), "seed": r.get("seed3d", 42),
-                                     "rig": r.get("rig", r.get("preset", "character") in HUMANOID_PRESETS),
-                                     "parent": job["id"]}, source=job["source"])
-                job["children"].append(child["id"])
 
     def _make_model(self, job):
         r, d = job["req"], job["dir"]
@@ -116,7 +89,7 @@ class AssetFactory:
                                     title=f"{job['name']} rigged  ({job['id']})", stats=stats, segments=out["segments"])
 
     def health(self):
-        return {"ok": True, **{k: bool(w and w.ready) for k, w in (("image", self.image), ("3d", self.trellis), ("rig", self.rig))}}
+        return {"ok": True, "3d": bool(self.trellis and self.trellis.ready), "rig": bool(self.rig and self.rig.ready)}
 
     def _routes(self):
         app, board = self.board.app, self.board
@@ -130,10 +103,7 @@ class AssetFactory:
             if request.headers.get("content-type", "").startswith("application/json"):
                 req, upload = await request.json(), None
             else:
-                req = parse_form(await request.form(), ints=("count", "res", "faces", "width", "height", "steps"),
-                                 bools=("then_3d", "style", "redirect", "rig", "fingers"))
-                if req.get("refs"):
-                    req["refs"] = [u.strip() for u in req["refs"].split(",") if u.strip()]
+                req = parse_form(await request.form(), ints=("res", "faces"), bools=("redirect", "rig", "fingers"))
                 upload = await image.read() if image is not None and image.filename else None
             try:
                 job = self.submit(req, upload=upload)
@@ -145,21 +115,16 @@ class AssetFactory:
 
         @app.get("/", response_class=HTMLResponse)
         def index():
-            presets = "".join(f"<option>{p}</option>" for p in PRESETS)
-            factions = "<option value=''>none</option>" + "".join(f"<option>{f}</option>" for f in FACTION_STYLES)
             form = f"""<form class=card action="/jobs" method="post" enctype="multipart/form-data">
 <input type=hidden name=redirect value=true>
-<b>Kind</b> <select name=kind><option value=pipeline>prompt -> art -> 3D</option><option value=image>image only</option><option value=3d>3D from image</option><option value=rig>rig a model</option></select>
-<b>Name</b> <input name=name><br><b>Prompt</b><br><textarea name=prompt rows=3 cols=90></textarea><br>
-<b>Preset</b> <select name=preset>{presets}</select> <b>Faction</b> <select name=faction>{factions}</select>
-<b>Count</b> <input name=count value=1 size=2> <b>Seed</b> <input name=seed size=8>
-<b>Reference URLs</b> <input name=refs size=40><br>
-<b>Image for 3D</b> <input type=file name=image accept="image/*"> or URL <input name=image_url size=40>
-<b>Model to rig (URL)</b> <input name=model_url size=40> <label><input type=checkbox name=rig value=true checked> rig humanoids</label><br>
+<b>Kind</b> <select name=kind><option value=3d>3D from image</option><option value=rig>rig a model</option></select>
+<b>Name</b> <input name=name> <b>Seed</b> <input name=seed size=8><br>
+<b>Image</b> <input type=file name=image accept="image/*"> or URL <input name=image_url size=40>
+<label><input type=checkbox name=rig value=true checked> rig after 3D</label><br>
+<b>Model to rig (URL)</b> <input name=model_url size=40>
 <b>Res</b> <select name=res><option>512</option><option>1024</option></select>
 <b>Faces</b> <input name=faces value={self.faces} size=6> <button>Submit</button></form>"""
-            caps = " &nbsp; ".join(f"{k}: {'on' if v else 'off'}" for k, v in
-                                   (("image", self.image), ("3D", self.trellis), ("rig", self.rig)))
+            caps = " &nbsp; ".join(f"{k}: {'on' if v else 'off'}" for k, v in (("3D", self.trellis), ("rig", self.rig)))
             return board.page("Asset Factory", f"<h2>Asset Factory</h2><p>{caps}</p>{form}{board.job_table()}")
 
         @app.get("/jobs/{jid}/view", response_class=HTMLResponse)
@@ -180,23 +145,13 @@ class AssetFactory:
 def _input(req, upload, what):
     if upload is not None:
         return upload
+    if req.get(f"{what}_b64"):
+        return base64.b64decode(req[f"{what}_b64"].split(",")[-1])
     if req.get(f"{what}_url"):
         return common.fetch(req[f"{what}_url"])
     if req.get(f"{what}_path"):
         return open(req[f"{what}_path"], "rb").read()
-    raise ValueError(f"this job needs a {what} (upload, {what}_url or {what}_path)")
-
-
-def _contact_sheet(imgs, title, tile=384):
-    cols = min(4, len(imgs))
-    rows = -(-len(imgs) // cols)
-    sheet = Image.new("RGB", (cols * tile, rows * tile + 30), (24, 24, 28))
-    ImageDraw.Draw(sheet).text((8, 8), title, fill=(140, 200, 255))
-    for i, im in enumerate(imgs):
-        t = im.copy()
-        t.thumbnail((tile, tile))
-        sheet.paste(t, ((i % cols) * tile, (i // cols) * tile + 30))
-    return sheet
+    raise ValueError(f"this job needs a {what} (upload, {what}_b64, {what}_url or {what}_path)")
 
 
 def _failed(error):
@@ -217,37 +172,24 @@ def _background(worker, fn, label):
     return t
 
 
-def launch(rt, enable_image=True, enable_3d=True, enable_rig=True, quant="q8", default_res=512, faces=15000,
-           use_server=True, hf_token=None):
+def launch(rt, enable_3d=True, enable_rig=False, quant="q8", default_res=512, faces=15000, use_server=True,
+           hf_token=None):
     os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
-    ram_gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
-    if enable_image and ram_gb < 20:
-        raise SystemExit(f"The image model needs about 20 GB of RAM and this machine has {ram_gb:.0f} GB. "
-                         "Run the asset factory on Kaggle, or set ENABLE_IMAGE = False.")
-    n = len(rt.gpus)
-    if enable_image and enable_3d and n >= 2:
-        image_gpu, trellis_gpus = 0, list(range(1, n))
-    else:
-        image_gpu, trellis_gpus = 0, [0]
-        use_server = use_server and not (enable_image or enable_rig)
-    image = ImageWorker(gpu=image_gpu) if enable_image else None
-    trellis = TrellisWorker(rt.base, quant=quant, gpus=trellis_gpus, use_server=use_server,
-                            default_res=default_res) if enable_3d else None
-    rig = RigWorker(rt.base, gpu=image_gpu) if enable_rig else None
-    shared = image.lock if image else rig.lock if rig else None
-    if rig and image:
-        rig.lock = shared
-    if trellis and shared and image_gpu in trellis_gpus:
-        trellis.gpu_locks[image_gpu] = shared
+    trellis = rig = None
+    if enable_3d:
+        from trellis_worker import TrellisWorker
+        trellis = TrellisWorker(rt.base, quant=quant, gpus=list(range(len(rt.gpus))), use_server=use_server,
+                                default_res=default_res)
+    if enable_rig:
+        from rig_worker import RigWorker
+        rig = RigWorker(rt.base, gpu=len(rt.gpus) - 1)
     loaders = []
     if trellis:
         trellis.start_weight_download()
         loaders.append(_background(trellis, lambda: trellis.setup(rt.caps), "3D setup"))
-    if image:
-        loaders.append(_background(image, lambda: image.setup(hf_token=hf_token), "image model"))
     if rig:
         loaders.append(_background(rig, lambda: rig.setup(hf_token=hf_token), "rigging"))
-    factory = AssetFactory(os.path.join(rt.work, "jobs"), image, trellis, rig, default_res, faces)
+    factory = AssetFactory(os.path.join(rt.work, "jobs"), trellis, rig, default_res, faces)
     link = factory.board.serve(PORT, rt.base)
     print("Asset Factory:", link, "\n(jobs wait until the models finish loading)")
     for t in loaders:
