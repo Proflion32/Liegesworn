@@ -1,0 +1,12 @@
+{
+  "bastion": {
+    "emblem": "bastion-emblem-flame-ring/1201-073901/image_1.png",
+    "banner": "bastion-banner/1201-074146/image_1.png",
+    "captain": "bastion-captain/1201-074146/image_1.png",
+    "warden": "bastion-warden/1201-074146/image_0.png",
+    "lightcaller": "bastion-lightcaller/1201-074146/image_1.png",
+    "captain-sword": "bastion-captain-sword/1201-065901/image_0.png",
+    "warden-spear": "bastion-warden-spear/1201-065901/image_0.png",
+    "warden-shield": "bastion-warden-shield/1201-074425/image_2.png"
+  }
+}
