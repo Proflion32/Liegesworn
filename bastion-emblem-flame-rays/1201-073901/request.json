@@ -1,0 +1,12 @@
+{
+  "name": "bastion-emblem-flame-rays",
+  "seed": 8201,
+  "count": 2,
+  "prompt": "Simple heraldic emblem for a fantasy faction, bold flat shapes, at most two colours: pale sky-blue and warm brass gold on white, clean ink outline, readable when tiny, symmetrical, centred on a plain white background, no text, no letters. A single lantern flame with four short straight rays around it, like a small guiding star.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    8201,
+    8202
+  ],
+  "errors": []
+}

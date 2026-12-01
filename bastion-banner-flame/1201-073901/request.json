@@ -1,0 +1,12 @@
+{
+  "name": "bastion-banner-flame",
+  "seed": 8501,
+  "count": 2,
+  "prompt": "Art style: semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash, mostly off-white and steel grey with pale sky-blue and brass accents. Shown straight from the front, isolated and centred on a plain white background, no text, no letters. A tall hanging cloth war banner on a short brass crossbar, pale sky-blue cloth with a white border and a single simple brass lantern flame symbol in the middle, swallow-tailed bottom edge with slightly torn wispy ends.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    8501,
+    8502
+  ],
+  "errors": []
+}

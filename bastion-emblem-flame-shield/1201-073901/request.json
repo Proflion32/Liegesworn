@@ -1,0 +1,12 @@
+{
+  "name": "bastion-emblem-flame-shield",
+  "seed": 8401,
+  "count": 2,
+  "prompt": "Simple heraldic emblem for a fantasy faction, bold flat shapes, at most two colours: pale sky-blue and warm brass gold on white, clean ink outline, readable when tiny, symmetrical, centred on a plain white background, no text, no letters. A single flame centred on a small plain heater shield shape.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    8401,
+    8402
+  ],
+  "errors": []
+}
