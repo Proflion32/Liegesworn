@@ -54,10 +54,11 @@ def build_prompt(req):
 
 
 class Accounts:
-    def __init__(self, raw):
-        self.pairs = [tuple(line.strip().split(":", 1)) for line in raw.splitlines() if ":" in line]
+    def __init__(self, env, slots=5):
+        self.pairs = [(env[f"CF_ACCOUNT_ID_{i}"], env[f"CF_API_TOKEN_{i}"]) for i in range(1, slots + 1)
+                      if env.get(f"CF_ACCOUNT_ID_{i}") and env.get(f"CF_API_TOKEN_{i}")]
         if not self.pairs:
-            raise SystemExit("CF_ACCOUNTS secret is empty: one ACCOUNT_ID:API_TOKEN per line")
+            raise SystemExit("Add CF_ACCOUNT_ID_1 and CF_API_TOKEN_1 repository secrets")
         self.i = 0
 
     def generate(self, model, prompt, width, height, seed):
@@ -107,7 +108,7 @@ def main():
     parser.add_argument("--out", required=True)
     parser.add_argument("--model", default="flux-2-klein-4b")
     args = parser.parse_args()
-    accounts = Accounts(os.environ.get("CF_ACCOUNTS", ""))
+    accounts = Accounts(os.environ)
     stamp = time.strftime("%m%d-%H%M%S")
     for req in json.loads(args.requests):
         name = req["name"]

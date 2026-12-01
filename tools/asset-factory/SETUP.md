@@ -22,7 +22,7 @@ which Godot retargets animations onto.
 
 ## Concept art
 Images come from the `art` GitHub Actions workflow (FLUX.2 klein on Cloudflare Workers AI), which commits them
-to the `art` branch. It needs a `CF_ACCOUNTS` repository secret with one `ACCOUNT_ID:API_TOKEN` per line;
-accounts are used in turn as their daily allowance runs out.
+to the `art` branch. It needs repository secrets `CF_ACCOUNT_ID_1` and `CF_API_TOKEN_1`, and optionally `_2` to `_5`
+for more Cloudflare accounts, which are used in turn as their daily allowance runs out.
 
     gh workflow run art.yml -f requests='[{"name": "knight", "prompt": "...", "preset": "character", "faction": "bastion", "count": 4}]'
