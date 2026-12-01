@@ -1,0 +1,18 @@
+{
+  "name": "bastion-warden-wrap",
+  "count": 3,
+  "seed": 41,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-warden/1201-075546/image_0.png"
+  ],
+  "prompt": "Image 1 is the character. Redraw image 1 exactly: same character, same full-body T-pose, same framing, same size in the frame, same clothing, armour, colours and boots, same ink and soft watercolour anime illustration style, plain white background, whole body with both feet fully inside the frame. Change only the head: keep his plain steel kettle hat with its wide round brim, pulled low over the eyes. Below the brim his whole face and neck are wrapped in a thick plain off-white cloth scarf that covers everything from the brim down to the collar. No eyes, no skin, no hair visible at all; under the brim there is only soft shadow and the cloth wrap. Simple solid shapes, no straps, no buckles, no stitching, no emblem.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    41,
+    42,
+    43
+  ],
+  "errors": []
+}

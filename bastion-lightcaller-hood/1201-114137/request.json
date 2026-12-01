@@ -1,0 +1,18 @@
+{
+  "name": "bastion-lightcaller-hood",
+  "count": 3,
+  "seed": 42,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-lightcaller-veil-feet/1201-113055/image_1.png"
+  ],
+  "prompt": "Image 1 is the character. Redraw image 1 exactly: same character, same full-body T-pose, same framing, same size in the frame, same clothing, armour, colours and boots, same ink and soft watercolour anime illustration style, plain white background, whole body with both feet fully inside the frame. Change only the head: remove the silver mask. She wears the same deep white cloth hood pulled low, and her whole face is covered by a thick opaque white cloth veil that hangs from the hood's edge down to her collarbone in one smooth soft drape. No eyes, no mask, no skin, no hair visible on the head; inside the hood there is only soft shadow above the veil. The veil is solid cloth, not see-through. Simple soft folds, no jewels, no symbols, no embroidery.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "errors": []
+}
