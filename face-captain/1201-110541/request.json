@@ -1,0 +1,18 @@
+{
+  "name": "face-captain",
+  "count": 2,
+  "seed": 11,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "refs/faces/captain_render.png",
+    "refs/faces/captain_drawing.png"
+  ],
+  "prompt": "Image 1 is a front-view render of a 3D character's head. Repaint image 1 as a clean finished anime illustration in hand-drawn ink and soft watercolour, exactly like the face in image 2. Keep image 1's framing, head position, head size, face outline, jawline, hairline, hair shape and clothing silhouette exactly where they are, pixel for pixel; only redraw the surface paint. Face looking straight at the viewer, symmetrical, neutral calm expression, mouth closed. Crisp thin dark ink lines for the eyelids, irises and brows, a tiny nose drawn with one small stroke, a small closed mouth line, smooth even skin with soft light shading, no smudges, no dark stains, no beard, no stubble. Plain white background. A young adult man with fair skin, sharp grey eyes under straight dark brows, short layered black hair with locks over the forehead, white plate collar over a dark grey shirt.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    11,
+    12
+  ],
+  "errors": []
+}

@@ -1,0 +1,18 @@
+{
+  "name": "face-lightcaller",
+  "count": 2,
+  "seed": 13,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "refs/faces/lightcaller_render.png",
+    "refs/faces/lightcaller_drawing.png"
+  ],
+  "prompt": "Image 1 is a front-view render of a 3D character's head. Repaint image 1 as a clean finished anime illustration in hand-drawn ink and soft watercolour, exactly like the face in image 2. Keep image 1's framing, head position, head size, face outline, jawline, hairline, hair shape and clothing silhouette exactly where they are, pixel for pixel; only redraw the surface paint. Face looking straight at the viewer, symmetrical, neutral calm expression, mouth closed. Crisp thin dark ink lines for the eyelids, irises and brows, a tiny nose drawn with one small stroke, a small closed mouth line, smooth even skin with soft light shading, no smudges, no dark stains, no beard, no stubble. Plain white background. An adult woman with pale skin and a light pink blush, gentle half-lidded dark grey eyes with fine lashes, thin soft brows, long straight silver-white hair, a plain silver circlet band across the forehead.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    13,
+    14
+  ],
+  "errors": []
+}
