@@ -1,0 +1,16 @@
+{
+  "name": "bastion-captain",
+  "seed": 10101,
+  "count": 3,
+  "refs": [
+    "bastion-captain/1201-074620/image_2.png"
+  ],
+  "prompt": "Redraw this character with the same face, hair and overall outfit. Simplify the design for a 3D game model: large smooth plain armour plates with clean edges, no engravings, no filigree, no symbols or emblems anywhere, no small dangling charms or lanterns, few big readable shapes, solid cloth with clean hems instead of torn wispy edges. Keep a knee-length cape with a plain straight hem. T-pose with both arms horizontal, empty open hands, symmetrical front view, whole body visible. Plain pure white background, no weapons, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash, desaturated steel grey, off-white and charcoal with pale sky-blue accents. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    10101,
+    10102,
+    10103
+  ],
+  "errors": []
+}

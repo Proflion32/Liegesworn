@@ -1,0 +1,15 @@
+{
+  "name": "bastion-warden-spear",
+  "seed": 10601,
+  "count": 2,
+  "refs": [
+    "bastion-warden-spear/1201-065901/image_0.png"
+  ],
+  "prompt": "Redraw this spear simplified for a 3D game model: thick straight plain wooden shaft, simple leaf-shaped steel head, plain brass collar, no ribbon or pennant. Front view, upright, isolated on a plain pure white background, no hands, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash, desaturated steel grey, off-white and charcoal with pale sky-blue accents. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    10601,
+    10602
+  ],
+  "errors": []
+}
