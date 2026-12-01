@@ -1,0 +1,15 @@
+{
+  "name": "bastion-warden",
+  "seed": 11201,
+  "count": 2,
+  "refs": [
+    "padded/bastion-warden.png"
+  ],
+  "prompt": "Image 1 shows a character whose boots are cut off by a white gap near the bottom. Redraw image 1 exactly at the same size and position, keeping the face, outfit, colours, line style and T-pose unchanged, and complete the lower legs and boots naturally so both feet stand fully visible on the plain pure white background with empty space below them. No ground, no shadow, no text. Semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    11201,
+    11202
+  ],
+  "errors": []
+}
