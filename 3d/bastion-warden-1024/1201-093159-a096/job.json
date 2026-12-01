@@ -1,0 +1,52 @@
+{
+  "id": "1201-093159-a096",
+  "kind": "3d",
+  "name": "bastion-warden-1024",
+  "status": "done",
+  "created": 1796117519.2048733,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-warden-1024",
+    "res": 1024,
+    "faces": 5000000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796117519.3711083,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 396.2,
+    "raw": {
+      "file_mb": 10.86,
+      "faces": 278226,
+      "vertices": 203680,
+      "extents": [
+        0.94,
+        1.0,
+        0.304
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 10.86,
+      "faces": 278226,
+      "vertices": 203680,
+      "extents": [
+        0.94,
+        1.0,
+        0.304
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 5000000
+  },
+  "seconds": 398.0
+}
