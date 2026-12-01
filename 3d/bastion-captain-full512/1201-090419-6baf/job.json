@@ -1,0 +1,52 @@
+{
+  "id": "1201-090419-6baf",
+  "kind": "3d",
+  "name": "bastion-captain-full512",
+  "status": "done",
+  "created": 1796115859.946399,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-captain-full512",
+    "res": 512,
+    "faces": 5000000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796116267.9124389,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 160.7,
+    "raw": {
+      "file_mb": 6.19,
+      "faces": 149326,
+      "vertices": 129518,
+      "extents": [
+        0.815,
+        1.003,
+        0.317
+      ],
+      "textures": [
+        "1024x1024"
+      ]
+    },
+    "game": {
+      "file_mb": 6.19,
+      "faces": 149326,
+      "vertices": 129518,
+      "extents": [
+        0.815,
+        1.003,
+        0.317
+      ],
+      "textures": [
+        "1024x1024"
+      ]
+    },
+    "res": 512,
+    "seed": 42,
+    "face_budget": 5000000
+  },
+  "seconds": 161.8
+}
