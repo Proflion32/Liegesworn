@@ -18,9 +18,9 @@ META = {"kernelspec": {"name": "python3", "display_name": "Python 3", "language"
 NOTEBOOKS = {
     "model_factory.ipynb": {
         "title": "Liegesworn 3D Model Factory",
-        "settings": "QUANT = \"q8\"\nDEFAULT_RES = 512\nFACE_BUDGET = 15000\nIDLE_STOP_MIN = 30\nMAX_HOURS = 6",
-        "modules": ["common", "jobboard", "factory_api", "trellis_worker", "render_preview"],
-        "packages": "fastapi uvicorn python-multipart trimesh moderngl",
+        "settings": "QUANT = \"q8\"\nDEFAULT_RES = 1024\nFACE_BUDGET = 50000\nIDLE_STOP_MIN = 30\nMAX_HOURS = 6",
+        "modules": ["common", "jobboard", "factory_api", "trellis_worker", "rebake", "render_preview"],
+        "packages": "fastapi uvicorn python-multipart trimesh moderngl xatlas fast-simplification scipy",
         "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
                "factory = factory_api.launch(rt, quant=QUANT, default_res=DEFAULT_RES, faces=FACE_BUDGET)",
     },

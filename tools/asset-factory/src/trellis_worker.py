@@ -4,16 +4,17 @@ import subprocess
 import tarfile
 import threading
 import time
-import urllib.request
 
 import requests
+
+from rebake import rebake
 
 FILES_512 = ["birefnet", "dinov3", "ss_flow", "ss_dec", "shape_flow_512", "shape_dec", "tex_flow_512", "tex_dec"]
 FILES_1024 = ["shape_flow_1024", "tex_flow_1024"]
 
 
 class TrellisWorker:
-    def __init__(self, base, quant="q8", gpus=(0,), use_server=True, default_res=512, log=print):
+    def __init__(self, base, quant="q8", gpus=(0,), use_server=True, default_res=1024, log=print):
         self.base, self.quant, self.gpus, self.use_server = base, quant, list(gpus), use_server
         self.default_res, self.log = default_res, log
         self.prefix = "" if quant == "f16" else f"{quant}/"
@@ -23,7 +24,6 @@ class TrellisWorker:
         self.procs = []
         self.cli = self.server_bin = None
         self.run_env = dict(os.environ)
-        self.gltfpack = None
         self.ready = False
         self.slots = threading.Semaphore(len(self.gpus))
         self.free_gpus = list(self.gpus)
@@ -41,7 +41,6 @@ class TrellisWorker:
 
     def setup(self, caps):
         os.makedirs(self.base, exist_ok=True)
-        self._get_gltfpack()
         self._get_binary(caps)
         self.log("trellis: waiting for weights...")
         if self.dl.wait() != 0:
@@ -53,25 +52,6 @@ class TrellisWorker:
                     self.servers[g] = url
         self.log(f"trellis: mode = {'server' if self.servers else 'cli'} on GPU(s) {self.gpus}")
         self.ready = True
-
-    def _get_gltfpack(self):
-        exe = shutil.which("gltfpack")
-        if exe is None and shutil.which("npm"):
-            subprocess.run(["npm", "install", "-g", "--silent", "gltfpack"], capture_output=True)
-            exe = shutil.which("gltfpack")
-        if exe is None:
-            nd = os.path.join(self.base, "node")
-            if not os.path.exists(nd):
-                ver = "v22.11.0"
-                tgz = os.path.join(self.base, "node.tar.xz")
-                urllib.request.urlretrieve(f"https://nodejs.org/dist/{ver}/node-{ver}-linux-x64.tar.xz", tgz)
-                subprocess.run(["tar", "-xf", tgz, "-C", self.base], check=True)
-                os.rename(os.path.join(self.base, f"node-{ver}-linux-x64"), nd)
-            subprocess.run([os.path.join(nd, "bin", "npm"), "install", "-g", "--silent", "gltfpack"],
-                           env=dict(os.environ, PATH=os.path.join(nd, "bin") + ":" + os.environ["PATH"]), capture_output=True)
-            exe = os.path.join(nd, "bin", "gltfpack")
-        self.gltfpack = exe
-        self.log(f"gltfpack: {exe}")
 
     @staticmethod
     def _find_bin_dir(root):
@@ -177,7 +157,7 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
             self.log(f"trellis-server on GPU {gpu} didn't start with {' '.join(cmd[1:])}:\n{open(log_path).read()[-600:]}")
         return None
 
-    def run(self, job_dir, image_path, res=None, seed=42, faces=15000):
+    def run(self, job_dir, image_path, res=None, seed=42, faces=50000):
         res = int(res or self.default_res)
         self.slots.acquire()
         with self.lock:
@@ -209,11 +189,7 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
             game = os.path.join(job_dir, "model_game.glb")
             target = int(faces or 0)
             if target and raw_stats.get("faces", 0) > target:
-                ratio = max(0.005, min(1.0, target / raw_stats["faces"]))
-                r2 = subprocess.run([self.gltfpack, "-i", raw, "-o", game, "-si", f"{ratio:.4f}", "-noq"],
-                                    capture_output=True, text=True)
-                if r2.returncode != 0 or not os.path.exists(game):
-                    raise RuntimeError("gltfpack failed: " + (r2.stdout + r2.stderr)[-800:])
+                rebake(raw, game, target, reference=image_path)
             else:
                 shutil.copy(raw, game)
             return {"gpu": gpu, "mode": "server" if gpu in self.servers else "cli", "generate_s": round(gen_s, 1),

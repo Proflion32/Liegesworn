@@ -18,7 +18,7 @@ PORT = 7860
 
 
 class AssetFactory:
-    def __init__(self, work, trellis=None, rig=None, default_res=512, faces=15000):
+    def __init__(self, work, trellis=None, rig=None, default_res=1024, faces=50000):
         self.trellis, self.rig = trellis, rig
         self.default_res, self.faces = default_res, faces
         self.board = JobBoard("Asset Factory", work)
@@ -64,7 +64,7 @@ class AssetFactory:
         r, d = job["req"], job["dir"]
         res = int(r.get("res") or self.default_res)
         seed = int(r.get("seed", 42))
-        out = self.trellis.run(d, os.path.join(d, "input.png"), res=res, seed=seed, faces=int(r.get("faces") or self.faces))
+        out = self.trellis.run(d, os.path.join(d, "input.png"), res=res, seed=seed, faces=int(r["faces"] if r.get("faces") is not None else self.faces))
         job["result"] = out
         stats = {"raw faces": out["raw"].get("faces"), "game faces": out["game"].get("faces"),
                  "game glb": f"{out['game'].get('file_mb')} MB", "textures": ",".join(out["game"].get("textures", [])),
@@ -122,7 +122,7 @@ class AssetFactory:
 <b>Image</b> <input type=file name=image accept="image/*"> or URL <input name=image_url size=40>
 <label><input type=checkbox name=rig value=true checked> rig after 3D</label><br>
 <b>Model to rig (URL)</b> <input name=model_url size=40>
-<b>Res</b> <select name=res><option>512</option><option>1024</option></select>
+<b>Res</b> <select name=res><option>1024</option><option>512</option></select>
 <b>Faces</b> <input name=faces value={self.faces} size=6> <button>Submit</button></form>"""
             caps = " &nbsp; ".join(f"{k}: {'on' if v else 'off'}" for k, v in (("3D", self.trellis), ("rig", self.rig)))
             return board.page("Asset Factory", f"<h2>Asset Factory</h2><p>{caps}</p>{form}{board.job_table()}")
@@ -172,7 +172,7 @@ def _background(worker, fn, label):
     return t
 
 
-def launch(rt, enable_3d=True, enable_rig=False, quant="q8", default_res=512, faces=15000, use_server=True,
+def launch(rt, enable_3d=True, enable_rig=False, quant="q8", default_res=1024, faces=50000, use_server=True,
            hf_token=None):
     os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
     trellis = rig = None
