@@ -1,0 +1,16 @@
+{
+  "name": "bastion-captain-chunky",
+  "count": 4,
+  "seed": 71,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Hand-drawn anime fantasy illustration in clean ink outline and soft watercolour on white paper, character design sheet. A young adult knight captain with stylised heroic game proportions: about four heads tall, a large head, broad shoulders, noticeably longer arms and legs than a chibi, big gauntleted hands and big sturdy boots. He stands in a strict T-pose facing the viewer: both arms held straight out horizontally to the sides at shoulder height, elbows straight, palms facing down, fingers together, legs straight and slightly apart, feet flat. Big simple face: two solid dark oval eyes each with one white highlight, short thick dark eyebrows, a small calm smile, no nose line, no eyelashes. Short layered black hair, fair skin. Rounded silver-white shoulder pauldrons, a smooth breastplate, plain gauntlets and greaves, a dark grey undershirt, a dark belt, a white tabard panel at the front, and a plain white cape hanging behind him to his knees. Armour made of a few large smooth plates with clean edges, no engraving, no emblem, no small details. No weapon, nothing in his hands, whole figure fully inside the frame with white space around it, plain white background.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    71,
+    72,
+    73,
+    74
+  ],
+  "errors": []
+}
