@@ -1,0 +1,52 @@
+{
+  "id": "1201-090052-3eef",
+  "kind": "3d",
+  "name": "bastion-captain-raw1024",
+  "status": "done",
+  "created": 1796115652.3398855,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-captain-raw1024",
+    "res": 1024,
+    "faces": 0
+  },
+  "error": null,
+  "children": [],
+  "started": 1796115815.5630896,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 450.4,
+    "raw": {
+      "file_mb": 11.74,
+      "faces": 287078,
+      "vertices": 234038,
+      "extents": [
+        0.811,
+        1.003,
+        0.318
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.27,
+      "faces": 63046,
+      "vertices": 84765,
+      "extents": [
+        0.81,
+        1.001,
+        0.317
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 15000
+  },
+  "seconds": 452.3
+}
