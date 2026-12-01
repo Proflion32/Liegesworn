@@ -8,7 +8,6 @@ import time
 import requests
 
 import common
-
 from rebake import rebake
 
 FILES_512 = ["birefnet", "dinov3", "ss_flow", "ss_dec", "shape_flow_512", "shape_dec", "tex_flow_512", "tex_dec"]
