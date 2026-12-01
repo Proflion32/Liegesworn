@@ -1,0 +1,16 @@
+{
+  "name": "bastion-warden-spear",
+  "seed": 7501,
+  "count": 3,
+  "refs": [
+    "bastion-warden/1201-065623/image_0.png"
+  ],
+  "prompt": "The spear that belongs to the soldier in the reference image, matching his silver armour, brown leather and pale sky-blue cloth: a sturdy ash-wood shaft taller than a man, a broad leaf-shaped steel head, a brass collar and a short pale sky-blue pennant tied below the head. Shown whole and upright, flat front view as a game asset, isolated and centred on a plain white background, no hands, no character, no text. Art style: semi-realistic anime-inspired fantasy illustration, confident clean ink linework with loose sketchy strokes, mostly desaturated palette of steel grey, off-white and charcoal black with soft watercolour wash shading, one restrained accent colour, subtle rim light, high-key bright look. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7501,
+    7502,
+    7503
+  ],
+  "errors": []
+}

@@ -1,0 +1,16 @@
+{
+  "name": "bastion-captain-sword",
+  "seed": 7401,
+  "count": 3,
+  "refs": [
+    "bastion-captain/1201-065623/image_0.png"
+  ],
+  "prompt": "The longsword that belongs to the knight in the reference image, designed to match his engraved silver armour and brass fittings: a long straight double-edged blade about as long as his leg, an engraved silver crossguard with a small brass lantern motif, a dark leather grip and a round silver pommel. Shown whole and upright, flat front view as a game asset, isolated and centred on a plain white background, no hands, no character, no text. Art style: semi-realistic anime-inspired fantasy illustration, confident clean ink linework with loose sketchy strokes, mostly desaturated palette of steel grey, off-white and charcoal black with soft watercolour wash shading, one restrained accent colour, subtle rim light, high-key bright look. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7401,
+    7402,
+    7403
+  ],
+  "errors": []
+}

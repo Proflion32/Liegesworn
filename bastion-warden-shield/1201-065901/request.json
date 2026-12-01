@@ -1,0 +1,16 @@
+{
+  "name": "bastion-warden-shield",
+  "seed": 7601,
+  "count": 3,
+  "refs": [
+    "bastion-warden/1201-065623/image_0.png"
+  ],
+  "prompt": "The round shield that belongs to the soldier in the reference image, matching his silver armour and pale sky-blue cloth: a round steel-rimmed shield painted pale sky-blue with the small lantern-tower emblem in white, a polished silver boss. Viewed straight from the front, isolated and centred on a plain white background, no hands, no character, no text. Art style: semi-realistic anime-inspired fantasy illustration, confident clean ink linework with loose sketchy strokes, mostly desaturated palette of steel grey, off-white and charcoal black with soft watercolour wash shading, one restrained accent colour, subtle rim light, high-key bright look. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7601,
+    7602,
+    7603
+  ],
+  "errors": []
+}
