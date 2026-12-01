@@ -32,7 +32,7 @@ class TrellisWorker:
 
     def start_weight_download(self):
         code = (
-            "import os, time\nos.environ['HF_HUB_ENABLE_HF_TRANSFER']='1'\nos.environ['HF_HUB_DISABLE_PROGRESS_BARS']='1'\n"
+            "import os, time\nos.environ['HF_XET_HIGH_PERFORMANCE']='1'\nos.environ['HF_HUB_DISABLE_PROGRESS_BARS']='1'\n"
             "from huggingface_hub import snapshot_download\n"
             f"for marker, names in (({self.base + '/.w512'!r}, {FILES_512!r}), ({self.base + '/.wall'!r}, {FILES_1024!r})):\n"
             f"    snapshot_download('ilintar/trellis2-gguf', local_dir={self.model_root!r}, allow_patterns=[{self.prefix!r} + n + '.gguf' for n in names])\n"
