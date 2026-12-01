@@ -1,0 +1,16 @@
+{
+  "name": "bastion-lightcaller-chunky",
+  "count": 4,
+  "seed": 82,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Hand-drawn anime fantasy illustration in clean ink outline and soft watercolour on white paper, character design sheet. Stylised heroic game proportions: about four heads tall, a large head, noticeably longer arms and legs than a chibi, big hands and big sturdy boots. Strict T-pose facing the viewer: both arms held straight out horizontally to the sides at shoulder height, elbows straight, palms facing down, fingers together, legs straight and slightly apart, feet flat. Big simple face: two solid dark oval eyes each with one white highlight, short thick eyebrows, a small calm mouth, no nose line, no eyelashes. Clothing and armour made of a few large simple shapes with clean edges, no engraving, no emblem, no small details, nothing dangling. No weapon, nothing in the hands, whole figure fully inside the frame with white space around it, plain white background. An adult woman, a gentle healer priestess of a white-and-steel holy order: long straight silver-white hair falling behind her shoulders, pale skin with a light pink blush, a kind soft smile. A plain white hood resting back on her shoulders, her head uncovered. A long plain white robe with wide sleeves, a simple grey sash at the waist, a pale grey under-robe showing at the front, the robe hem ending just above her ankles, plain soft grey slippers. No jewellery, no symbols.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    82,
+    83,
+    84,
+    85
+  ],
+  "errors": []
+}

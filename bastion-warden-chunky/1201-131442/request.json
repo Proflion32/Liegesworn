@@ -1,0 +1,16 @@
+{
+  "name": "bastion-warden-chunky",
+  "count": 4,
+  "seed": 81,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Hand-drawn anime fantasy illustration in clean ink outline and soft watercolour on white paper, character design sheet. Stylised heroic game proportions: about four heads tall, a large head, noticeably longer arms and legs than a chibi, big hands and big sturdy boots. Strict T-pose facing the viewer: both arms held straight out horizontally to the sides at shoulder height, elbows straight, palms facing down, fingers together, legs straight and slightly apart, feet flat. Big simple face: two solid dark oval eyes each with one white highlight, short thick eyebrows, a small calm mouth, no nose line, no eyelashes. Clothing and armour made of a few large simple shapes with clean edges, no engraving, no emblem, no small details, nothing dangling. No weapon, nothing in the hands, whole figure fully inside the frame with white space around it, plain white background. A young adult man, a rank-and-file spearman of a white-and-steel holy order: short brown hair, warm fair skin, a steady friendly expression. A plain steel kettle helmet with a wide round brim sitting on top of his head, his face fully visible under it. Rounded plain steel shoulder plates, a pale blue-white padded tunic to mid-thigh, a brown leather belt with one plain buckle, one brown leather strap across the chest, dark green-grey sleeves and trousers, plain steel knee plates and greaves, dark brown boots. No cape.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    81,
+    82,
+    83,
+    84
+  ],
+  "errors": []
+}
