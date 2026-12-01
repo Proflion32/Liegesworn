@@ -44,7 +44,10 @@ jobs:
           mkdir -p "$tdir" && cp ~/godot/templates/* "$tdir/"
 
       - name: Import project
-        run: timeout 300 godot --headless --import 2>&1 | grep -iE 'error|warning' | head -60 || true
+        run: |
+          timeout 300 godot --headless --import > import-log.txt 2>&1 || true
+          grep -iE 'error|warning' import-log.txt | head -60 || true
+          ! grep -q 'SCRIPT ERROR' import-log.txt
 
       - name: Simulation tests
         run: |

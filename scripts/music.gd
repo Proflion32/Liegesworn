@@ -52,7 +52,7 @@ func _fade(p: AudioStreamPlayer, to_db: float, stop_after: bool) -> void:
 
 
 func _load(track: String) -> AudioStream:
-	for ext in [".ogg", ".mp3", ".wav"]:
+	for ext: String in [".ogg", ".mp3", ".wav"]:
 		var path := DIR + track + ext
 		if ResourceLoader.exists(path):
 			var stream: AudioStream = load(path)
