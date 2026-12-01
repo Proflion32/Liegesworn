@@ -1,0 +1,52 @@
+{
+  "id": "1201-093205-cf4e",
+  "kind": "3d",
+  "name": "bastion-lightcaller-1024",
+  "status": "done",
+  "created": 1796117525.8579726,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-lightcaller-1024",
+    "res": 1024,
+    "faces": 5000000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796117917.3450158,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 604.3,
+    "raw": {
+      "file_mb": 13.39,
+      "faces": 291486,
+      "vertices": 289011,
+      "extents": [
+        0.852,
+        1.004,
+        0.327
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 13.39,
+      "faces": 291486,
+      "vertices": 289011,
+      "extents": [
+        0.852,
+        1.004,
+        0.327
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 5000000
+  },
+  "seconds": 607.2
+}
