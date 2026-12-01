@@ -1,0 +1,18 @@
+{
+  "name": "bastion-warden-chunky",
+  "count": 3,
+  "seed": 91,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "refs/bastion-style.png"
+  ],
+  "prompt": "Image 1 is the style and proportion reference. Draw a different character in exactly the same art style and exactly the same body proportions as image 1: same overall height in the frame, same large head size relative to the body, same width of shoulders, same arm and leg length, same big hands and boots, same clean ink outline and soft watercolour, same simple face style with solid dark oval eyes with one white highlight, thick short eyebrows, small mouth, no nose line, no eyelashes. Same strict T-pose as image 1: arms straight out horizontally at shoulder height, palms down, legs straight and slightly apart. Simple large shapes, no engraving, no emblem, nothing dangling, no weapon, nothing in the hands, whole figure inside the frame, plain white background. Do not copy image 1's clothing, hair or armour. The new character: a young adult man, a rank-and-file spearman: short brown hair, warm fair skin, a steady friendly expression, a plain steel kettle helmet with a wide round brim on his head with his face fully visible, rounded plain steel shoulder plates, a pale blue-white padded tunic to mid-thigh, a brown leather belt with one plain buckle, one brown leather strap across the chest, dark green-grey sleeves and trousers, plain steel knee plates, tall dark brown boots. No cape.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    91,
+    92,
+    93
+  ],
+  "errors": []
+}

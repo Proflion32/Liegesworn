@@ -1,0 +1,18 @@
+{
+  "name": "bastion-lightcaller-chunky",
+  "count": 3,
+  "seed": 92,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "refs/bastion-style.png"
+  ],
+  "prompt": "Image 1 is the style and proportion reference. Draw a different character in exactly the same art style and exactly the same body proportions as image 1: same overall height in the frame, same large head size relative to the body, same width of shoulders, same arm and leg length, same big hands and boots, same clean ink outline and soft watercolour, same simple face style with solid dark oval eyes with one white highlight, thick short eyebrows, small mouth, no nose line, no eyelashes. Same strict T-pose as image 1: arms straight out horizontally at shoulder height, palms down, legs straight and slightly apart. Simple large shapes, no engraving, no emblem, nothing dangling, no weapon, nothing in the hands, whole figure inside the frame, plain white background. Do not copy image 1's clothing, hair or armour. The new character: an adult woman, a gentle healer priestess: long straight silver-white hair, pale skin with a light pink blush, a kind soft smile, a plain white hood resting back behind her head so her hair and face are uncovered, a long plain white robe with wide sleeves, a simple grey sash at the waist, the robe hem just above her ankles, plain soft grey slippers. No jewellery, no symbols.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    92,
+    93,
+    94
+  ],
+  "errors": []
+}
