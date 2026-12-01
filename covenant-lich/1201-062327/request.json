@@ -1,0 +1,13 @@
+{
+  "name": "covenant-lich",
+  "count": 3,
+  "seed": 3301,
+  "prompt": "Full body concept of an undead lich sorcerer for an original high-fantasy strategy game, standing in a relaxed A-pose with arms slightly away from the body, facing the viewer, whole figure visible from crown to feet. Gaunt skeletal face, pale bone and tarnished silver armour pieces, tattered dark violet robes, a tall staff topped with a glowing green crystal held in the right hand, faint sickly green spectral glow. Stylised hand-painted 3D game character, elongated proportions, bold readable silhouette, crisp painted highlights. Single character centred on a plain white background, soft even studio lighting, no shadow, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    3301,
+    3302,
+    3303
+  ],
+  "errors": []
+}

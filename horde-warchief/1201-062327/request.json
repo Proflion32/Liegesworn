@@ -1,0 +1,14 @@
+{
+  "name": "horde-warchief",
+  "count": 3,
+  "seed": 2201,
+  "prompt": "Full body concept of a large orc warrior chieftain for an original high-fantasy strategy game, standing in a wide A-pose with arms slightly away from the body, facing the viewer, whole figure visible from head to feet. Grey-green skin, dark iron shoulder plates with rust, leather straps, a fur mantle, orange tribal face markings, a heavy axe in each hand held low and pointed down. Stylised hand-painted 3D game character, heroic proportions with big hands, bold readable silhouette, crisp painted highlights. Single character centred on a plain white background, soft even studio lighting, no shadow, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2202,
+    2203
+  ],
+  "errors": [
+    "seed 2201: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (f1f7bbfe-de31-4aae-a87b-383363834291)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}
