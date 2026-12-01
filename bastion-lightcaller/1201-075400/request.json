@@ -1,0 +1,16 @@
+{
+  "name": "bastion-lightcaller",
+  "seed": 10901,
+  "count": 2,
+  "refs": [
+    "bastion-lightcaller/1201-075124/image_1.png"
+  ],
+  "prompt": "Redraw this exact character with the same face, hair, outfit, minimal plain armour and T-pose, nothing added. Her forehead is bare apart from a thin plain silver circlet with no gem. Zoomed out: the whole figure including both feet and soles fits inside the image with a wide empty white margin on every side, feet well above the bottom edge and fingertips well inside the left and right edges. Plain pure white background, no emblems, no weapons, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    10902
+  ],
+  "errors": [
+    "seed 10901: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (1e8aceeb-8240-4042-8429-06a5bcd9b2f9)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}

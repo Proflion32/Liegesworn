@@ -1,0 +1,15 @@
+{
+  "name": "bastion-captain",
+  "seed": 10701,
+  "count": 2,
+  "refs": [
+    "bastion-captain/1201-075124/image_0.png"
+  ],
+  "prompt": "Redraw this exact character with the same face, hair, outfit, minimal plain armour and T-pose, nothing added. Zoomed out: the whole figure including both feet and soles fits inside the image with a wide empty white margin on every side, feet well above the bottom edge and fingertips well inside the left and right edges. Plain pure white background, no emblems, no weapons, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    10701,
+    10702
+  ],
+  "errors": []
+}
