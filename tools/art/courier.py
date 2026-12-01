@@ -1,0 +1,70 @@
+import argparse
+import json
+import os
+from urllib.parse import parse_qs, urlsplit
+
+import requests
+
+FILES = {"3d": ["input.png", "sheet.png", "model_game.glb"], "rig": ["sheet.png", "model_rigged.glb"]}
+
+
+class Factory:
+    def __init__(self, link):
+        parts = urlsplit(link)
+        self.base = f"{parts.scheme}://{parts.netloc}"
+        self.headers = {"x-token": parse_qs(parts.query)["token"][0]}
+
+    def get(self, path, **kw):
+        r = requests.get(self.base + path, headers=self.headers, timeout=300, **kw)
+        r.raise_for_status()
+        return r
+
+    def submit(self, path, fields):
+        with open(path, "rb") as f:
+            r = requests.post(self.base + "/jobs", headers=self.headers, data=fields,
+                              files={"image": (os.path.basename(path), f)}, timeout=120)
+        r.raise_for_status()
+        return r.json()["id"]
+
+
+def send(factory, items, root):
+    for item in items:
+        fields = {k: str(v) for k, v in item.items() if k != "file"}
+        print(item["file"], "->", factory.submit(os.path.join(root, item["file"]), fields))
+
+
+def collect(factory, job_ids, out):
+    for jid in job_ids:
+        job = factory.get(f"/jobs/{jid}").json()
+        if job["status"] != "done":
+            print(jid, job["status"], (job.get("error") or "")[:300])
+            continue
+        names = FILES.get(job["kind"]) or [t["file"] for t in job.get("tracks", [])]
+        folder = os.path.join(out, job["kind"], job["name"], jid)
+        os.makedirs(folder, exist_ok=True)
+        for name in names:
+            with open(os.path.join(folder, name), "wb") as f:
+                f.write(factory.get(f"/jobs/{jid}/files/{name}").content)
+        with open(os.path.join(folder, "job.json"), "w") as f:
+            json.dump(job, f, indent=2)
+        print(jid, "->", folder)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["send", "collect"])
+    parser.add_argument("--factory", required=True)
+    parser.add_argument("--payload", required=True)
+    parser.add_argument("--root", default="art")
+    parser.add_argument("--out", default="assets")
+    args = parser.parse_args()
+    factory = Factory(args.factory)
+    payload = json.loads(args.payload)
+    if args.action == "send":
+        send(factory, payload, args.root)
+    else:
+        collect(factory, payload, args.out)
+
+
+if __name__ == "__main__":
+    main()

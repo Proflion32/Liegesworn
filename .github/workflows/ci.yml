@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches-ignore: [ci-screens, art]
+    branches-ignore: [ci-screens, art, assets]
   workflow_dispatch:
 
 env:

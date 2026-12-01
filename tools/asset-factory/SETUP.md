@@ -29,3 +29,10 @@ cannot look up their own account, so set the account ID next to each token.
     gh workflow run art.yml -f requests='[{"name": "knight", "prompt": "...", "count": 4}]'
 
 Each prompt is sent as written.
+
+## Moving files
+The `courier` workflow carries files between the repo and a running factory, using the factory link:
+
+    send     art branch images -> factory jobs    payload: [{"file": "<name>/<run>/image_0.png", "kind": "3d", "name": "<name>"}]
+    collect  finished jobs -> assets branch       payload: ["<job id>", ...]
+

@@ -1,0 +1,69 @@
+name: courier
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: send (art to a factory) or collect (factory results to the assets branch)
+        required: true
+        type: choice
+        options: [send, collect]
+      factory:
+        description: Factory link including its token
+        required: true
+      payload:
+        description: "send: JSON list of {file, kind, name, ...}; collect: JSON list of job ids"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: courier-${{ inputs.action }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        if: inputs.action == 'send'
+        with:
+          ref: art
+          path: art
+
+      - uses: actions/checkout@v4
+        if: inputs.action == 'collect'
+        with:
+          ref: assets
+          path: assets
+        continue-on-error: true
+
+      - name: Prepare assets branch
+        if: inputs.action == 'collect'
+        run: |
+          if [ ! -d assets/.git ]; then
+            rm -rf assets && mkdir assets && cd assets
+            git init -q -b assets
+            git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          fi
+
+      - name: Run courier
+        env:
+          FACTORY: ${{ inputs.factory }}
+          PAYLOAD: ${{ inputs.payload }}
+        run: |
+          echo "::add-mask::$FACTORY"
+          pip install -q requests
+          python tools/art/courier.py ${{ inputs.action }} --factory "$FACTORY" --payload "$PAYLOAD"
+
+      - name: Commit results
+        if: inputs.action == 'collect'
+        run: |
+          cd assets
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name=courier -c user.email=courier@users.noreply.github.com commit -qm "Collect run ${{ github.run_number }}"
+          git push -q origin HEAD:assets
