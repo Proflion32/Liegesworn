@@ -1,0 +1,17 @@
+{
+  "name": "bastion-lightcaller",
+  "seed": 9401,
+  "count": 3,
+  "refs": [
+    "bastion-emblem-flame-ring/1201-073901/image_1.png",
+    "bastion-lightcaller/1201-065901/image_1.png"
+  ],
+  "prompt": "Use image 1 as the faction symbol: a brass flame inside a pale sky-blue ring. Redraw the character from image 2 with the same face, hair, armour and clothing, but every emblem on the chest, tabard or cloth is now this flame-in-ring symbol, and there are no tower or building symbols anywhere. She wears only robes and soft cloth shoes: no steel shin guards or leg armour under the robe. T-pose with both arms horizontal straight out sideways, empty open hands, legs slightly apart, facing the viewer, symmetrical front view, whole body visible from head to feet. Plain pure white background with nothing else, no weapons, no text. Keep the same art style as the character reference: semi-realistic anime-inspired fantasy illustration, clean ink linework with loose sketchy strokes, desaturated steel grey, off-white and charcoal with soft watercolour wash, pale sky-blue and brass accents. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    9401,
+    9402,
+    9403
+  ],
+  "errors": []
+}

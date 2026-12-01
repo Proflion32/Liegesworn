@@ -1,0 +1,17 @@
+{
+  "name": "bastion-banner",
+  "seed": 9101,
+  "count": 3,
+  "refs": [
+    "bastion-emblem-flame-ring/1201-073901/image_1.png",
+    "bastion-banner-flame/1201-073901/image_1.png"
+  ],
+  "prompt": "Redraw the hanging war banner from image 2 in the same style, pale cloth with a white border, brass crossbar and torn swallow-tail edge, but replace the symbol in the middle with the flame-in-ring symbol from image 1, drawn large and flat so it reads clearly. Front view, isolated on a plain pure white background, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    9101,
+    9102,
+    9103
+  ],
+  "errors": []
+}
