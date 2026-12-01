@@ -38,12 +38,13 @@ class Accounts:
             raise SystemExit("No usable Cloudflare account: add CF_ACCOUNT_ID_<n> next to each CF_API_TOKEN_<n>")
         self.i = 0
 
-    def generate(self, model, prompt, width, height, seed):
+    def generate(self, model, prompt, width, height, seed, refs=()):
         tried = 0
         while tried < len(self.pairs):
             account, token = self.pairs[self.i]
             fields = {"prompt": (None, prompt), "width": (None, str(width)), "height": (None, str(height)),
                       "seed": (None, str(seed))}
+            fields.update({f"input_image_{i}": (f"ref{i}.png", ref, "image/png") for i, ref in enumerate(refs)})
             r = requests.post(API.format(account=account, model=model), files=fields,
                               headers={"Authorization": f"Bearer {token}"}, timeout=180)
             if r.status_code == 200:
@@ -65,6 +66,14 @@ def _decode(r):
         result = body.get("result", body)
         data = base64.b64decode(result["image"])
     return Image.open(io.BytesIO(data)).convert("RGB")
+
+
+def load_ref(path, limit=511):
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((limit, limit))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
 
 
 def contact_sheet(images, title, tile=384):
@@ -93,11 +102,13 @@ def main():
         os.makedirs(folder, exist_ok=True)
         prompt = req["prompt"]
         base_seed = int(req.get("seed", random.randrange(2_000_000_000)))
+        refs = [load_ref(os.path.join(args.out, r)) for r in req.get("refs", [])][:4]
         images, seeds, errors = [], [], []
         for k in range(int(req.get("count", 1))):
             seed = base_seed + k
             try:
-                im = accounts.generate(args.model, prompt, int(req.get("width", 1024)), int(req.get("height", 1024)), seed)
+                im = accounts.generate(args.model, prompt, int(req.get("width", 1024)), int(req.get("height", 1024)), seed,
+                                        refs)
             except Rejected as e:
                 errors.append(f"seed {seed}: {e}")
                 continue
