@@ -22,6 +22,7 @@ func _ready() -> void:
 func _show_menu() -> void:
 	menu = Menu.new()
 	menu_layer.add_child(menu)
+	Music.play("menu")
 
 
 func _start_match(params: Dictionary) -> void:

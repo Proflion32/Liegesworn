@@ -11,7 +11,7 @@ Original 3D fantasy strategy game, evolved from [Commanders' Arena](https://gith
 - Host-authoritative simulation at 20 Hz with 10 Hz snapshots; Solo vs bots, Host and Join (direct IP, port 7777)
 - Placeholder 3D figures (team-coloured), ready to be swapped for generated models
 
-Next: commander gameplay (economy, buildings, unit training), Steam lobbies, generated models, music.
+Next: commander gameplay (economy, buildings, unit training), Steam lobbies, generated models.
 
 ## Controls
 Right-click move/attack, F + left-click attack-move, H stop, Q ability, WASD/arrows/screen edge pan,
@@ -29,6 +29,9 @@ Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scrip
 `scripts/menu.gd`, `tests/run_tests.gd`.
 
 ## Asset pipeline
-`tools/asset-factory/` holds the Colab/Kaggle notebooks that generate concept art, 3D models and music
+`tools/asset-factory/` holds the Colab/Kaggle notebooks that generate concept art, 3D models, rigged characters and music
 (see `tools/asset-factory/SETUP.md`). Results land on the `assets-inbox` branch under `assets/`.
+
+Music plays from `audio/music/`: `menu`, `battle`, `battle_intense`, `victory` and `defeat` (`.ogg`, `.mp3` or `.wav`).
+Missing tracks are skipped.
 The notebooks clone this repo and load their code from `src/`.

@@ -12,6 +12,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Net="*res://scripts/net.gd"
+Music="*res://scripts/music.gd"
 
 [display]
 

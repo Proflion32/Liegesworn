@@ -86,7 +86,7 @@ def _load_parts(glb_path):
     return parts, bounds
 
 
-def render_views(glb_path, size=420, views=VIEWS, background=(42, 42, 46)):
+def render_views(glb_path, size=420, views=VIEWS, background=(42, 42, 46), segments=()):
     parts, bounds = _load_parts(glb_path)
     ctx = moderngl.create_standalone_context(backend="egl")
     try:
@@ -128,14 +128,31 @@ def render_views(glb_path, size=420, views=VIEWS, background=(42, 42, 46)):
                     prog["has_tex"].value = 0
                 vao.render(moderngl.TRIANGLES)
             img = Image.frombytes("RGBA", fbo.size, fbo.read(components=4)).transpose(Image.FLIP_TOP_BOTTOM)
-            images.append((label, img.convert("RGB").resize((size, size), Image.LANCZOS)))
+            img = img.convert("RGB").resize((size, size), Image.LANCZOS)
+            if segments:
+                _draw_segments(img, mvp, segments)
+            images.append((label, img))
         return images
     finally:
         ctx.release()
 
 
-def render_sheet(glb_path, out_png, input_image=None, title="", stats=None, size=420):
-    views = render_views(glb_path, size=size)
+def _draw_segments(img, mvp, segments):
+    draw = ImageDraw.Draw(img)
+    w, h = img.size
+
+    def to_px(p):
+        c = mvp @ np.array([*p, 1.0])
+        return ((c[0] / c[3] + 1) * w / 2, (1 - c[1] / c[3]) * h / 2)
+
+    for a, b in segments:
+        pa, pb = to_px(a), to_px(b)
+        draw.line([pa, pb], fill=(255, 210, 40), width=2)
+        draw.ellipse([pb[0] - 2.5, pb[1] - 2.5, pb[0] + 2.5, pb[1] + 2.5], fill=(255, 90, 40))
+
+
+def render_sheet(glb_path, out_png, input_image=None, title="", stats=None, size=420, segments=()):
+    views = render_views(glb_path, size=size, segments=segments)
     cols = 4
     tiles = ([("input", input_image)] if input_image is not None else []) + views
     rows = math.ceil((len(tiles) + 1) / cols)

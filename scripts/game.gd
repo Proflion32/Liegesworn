@@ -107,6 +107,20 @@ func _on_snapshot(snap: Dictionary) -> void:
 	if world.visuals.has(my_hero_id):
 		rig.set_follow_target(world.visuals[my_hero_id]["target"])
 	hud.refresh(snap)
+	_update_music(snap)
+
+
+func _update_music(snap: Dictionary) -> void:
+	var winner := int(snap["winner"])
+	if winner >= 0:
+		Music.play("victory" if winner == my_team else "defeat")
+		return
+	var ents: PackedFloat32Array = snap["ents"]
+	var towers := 0
+	for i in range(0, ents.size(), Sim.ENT_STRIDE):
+		if int(ents[i + 1]) == Sim.Kind.TOWER and ents[i + 8] > 0.5:
+			towers += 1
+	Music.play("battle_intense" if towers < 10 or float(snap["time"]) > 900.0 else "battle")
 
 
 func _unhandled_input(event: InputEvent) -> void:

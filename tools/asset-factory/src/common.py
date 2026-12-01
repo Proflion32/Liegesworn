@@ -43,6 +43,12 @@ def fetch(url, timeout=60):
         return r.read()
 
 
+def ensure_uv():
+    if shutil.which("uv") is None:
+        subprocess.run("curl -LsSf https://astral.sh/uv/install.sh | sh", shell=True, check=True, capture_output=True)
+        os.environ["PATH"] = os.path.expanduser("~/.local/bin") + ":" + os.environ["PATH"]
+
+
 def safe_name(s, default="asset"):
     s = re.sub(r"[^a-zA-Z0-9_-]+", "-", str(s or "")).strip("-").lower()
     return s[:48] or default

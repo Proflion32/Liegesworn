@@ -2,7 +2,6 @@ import json
 import os
 import queue
 import secrets
-import shutil
 import subprocess
 import threading
 import time
@@ -11,6 +10,7 @@ import requests
 from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+import common
 from jobboard import JobBoard, parse_form
 
 PORT = 7861
@@ -117,9 +117,7 @@ class MusicFactory:
 
 
 def start_ace(base, dit_model, lm_model, lm_backend="pt", timeout_min=40):
-    if shutil.which("uv") is None:
-        subprocess.run("curl -LsSf https://astral.sh/uv/install.sh | sh", shell=True, check=True, capture_output=True)
-        os.environ["PATH"] = os.path.expanduser("~/.local/bin") + ":" + os.environ["PATH"]
+    common.ensure_uv()
     repo = os.path.join(base, "ACE-Step-1.5")
     if not os.path.exists(repo):
         subprocess.run(["git", "clone", "-q", "--depth", "1", ACE_REPO, repo], check=True)
