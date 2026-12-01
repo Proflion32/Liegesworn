@@ -33,8 +33,7 @@ class RigWorker:
 
     def setup(self, hf_token=None):
         t0 = time.time()
-        _run("apt-get -qq update && apt-get -qq install -y libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libxxf86vm1 "
-             "libxfixes3 > /dev/null", shell=True)
+        common.apt_install("libxrender1", "libxi6", "libxkbcommon0", "libsm6", "libgl1", "libxxf86vm1", "libxfixes3")
         common.ensure_uv()
         if not os.path.exists(self.repo):
             _run(["git", "clone", "-q", "--depth", "1", MIA_REPO, self.repo])

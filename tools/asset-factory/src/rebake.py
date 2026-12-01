@@ -1,6 +1,6 @@
-import fast_simplification
 import moderngl
 import numpy as np
+import pymeshlab
 import trimesh
 import xatlas
 from PIL import Image, ImageFilter
@@ -19,7 +19,7 @@ void main() { o = vec4(p, 1.0); }
 def rebake(src, dst, faces, size=2048, reference=None, samples=4_000_000):
     hi, tex = _load(src)
     low = _simplify(hi, faces)
-    vmap, idx, uv = xatlas.parametrize(low.vertices, low.faces)
+    vmap, idx, uv = xatlas.parametrize(_head_enlarged(low.vertices), low.faces)
     verts = low.vertices[vmap]
     positions, mask = _raster_positions(verts, idx, uv, size)
     pts, cols = _surface_colours(hi, tex, samples)
@@ -52,14 +52,28 @@ def _load(path):
     return geom, np.asarray(geom.visual.material.baseColorTexture.convert("RGB"))
 
 
-def _simplify(mesh, faces):
+def _simplify(mesh, faces, head_from=0.84, head_weight=12.0):
     welded = trimesh.Trimesh(mesh.vertices, mesh.faces, process=True)
     welded.merge_vertices(merge_tex=True, merge_norm=True)
     if len(welded.faces) <= faces:
         return welded
-    v, f = fast_simplification.simplify(welded.vertices.astype(np.float32), welded.faces.astype(np.int32),
-                                        1 - faces / len(welded.faces))
-    return trimesh.Trimesh(v, f, process=True)
+    y = welded.vertices[:, 1]
+    height = np.clip(((y - y.min()) / np.ptp(y) - head_from + 0.03) / 0.06, 0, 1)
+    ms = pymeshlab.MeshSet()
+    ms.add_mesh(pymeshlab.Mesh(vertex_matrix=welded.vertices, face_matrix=welded.faces,
+                               v_scalar_array=1 + (head_weight - 1) * height))
+    ms.meshing_decimation_quadric_edge_collapse(targetfacenum=faces, qualityweight=True, preservenormal=True,
+                                                optimalplacement=True, planarquadric=True)
+    low = ms.current_mesh()
+    return trimesh.Trimesh(low.vertex_matrix(), low.face_matrix(), process=True)
+
+
+def _head_enlarged(verts, head_from=0.84, scale=2.2):
+    y = verts[:, 1]
+    t = np.clip(((y - y.min()) / np.ptp(y) - head_from + 0.04) / 0.04, 0, 1)[:, None]
+    head = verts[t[:, 0] > 0.99]
+    centre = head.mean(0) if len(head) else verts.mean(0)
+    return verts + t * (scale - 1) * (verts - centre)
 
 
 def _raster_positions(verts, idx, uv, size):

@@ -50,6 +50,13 @@ def fetch(url, timeout=60):
         return r.read()
 
 
+def apt_install(*packages):
+    r = subprocess.run(f"apt-get -qq update && apt-get -qq install -y {' '.join(packages)} > /dev/null", shell=True,
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("apt-get failed:\n" + r.stderr[-2000:])
+
+
 def ensure_uv():
     if shutil.which("uv") is None:
         subprocess.run("curl -LsSf https://astral.sh/uv/install.sh | sh", shell=True, check=True, capture_output=True)
