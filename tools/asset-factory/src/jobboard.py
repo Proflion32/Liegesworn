@@ -33,8 +33,8 @@ def parse_form(form, ints=(), bools=()):
 
 
 class JobBoard:
-    def __init__(self, title, work, sink):
-        self.title, self.work, self.sink = title, work, sink
+    def __init__(self, title, work):
+        self.title, self.work = title, work
         self.jobs = {}
         self.token = secrets.token_urlsafe(12)
         self.last_activity = time.time()
@@ -52,23 +52,16 @@ class JobBoard:
         self.jobs[jid] = job
         return job
 
-    def execute(self, job, folder, work):
+    def execute(self, job, work):
         job["status"], job["started"] = "running", time.time()
         try:
-            files = work(job)
+            work(job)
             job["status"] = "done"
         except Exception as e:
             job["status"], job["error"] = "failed", f"{e!r}\n{traceback.format_exc()[-1500:]}"
-            files = {}
         job["seconds"] = round(time.time() - job["started"], 1)
-        files["job.json"] = json.dumps(self.public(job), indent=2, default=str).encode()
-        label = "" if job["status"] == "done" else " FAILED"
-        self.sink.push({f"{folder}/{job['name']}/{job['id']}/{k}": v for k, v in files.items()},
-                       f"{folder}{label}: {job['name']} ({job['id']})")
-
-    def listen(self, kinds, submit):
-        for kind in kinds:
-            common.GitHubQueue(self.sink, kind, lambda r, k=kind: submit(dict(r, kind=k), source="github"))
+        with open(os.path.join(job["dir"], "job.json"), "w") as f:
+            json.dump(self.public(job), f, indent=2, default=str)
 
     def busy(self):
         return sum(j["status"] in ACTIVE for j in self.jobs.values())
@@ -134,7 +127,3 @@ class JobBoard:
             if os.path.basename(fname) != fname or not os.path.exists(p):
                 raise HTTPException(404)
             return FileResponse(p)
-
-        @app.get("/github-log")
-        def github_log():
-            return {"enabled": self.sink.enabled, "log": self.sink.log[-50:]}

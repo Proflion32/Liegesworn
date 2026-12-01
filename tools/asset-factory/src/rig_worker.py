@@ -31,7 +31,7 @@ class RigWorker:
         self.lock = threading.Lock()
         self.ready = False
 
-    def setup(self, hf_token=None):
+    def setup(self):
         t0 = time.time()
         common.ensure_uv()
         if not os.path.exists(self.repo):
@@ -44,16 +44,16 @@ class RigWorker:
         if not os.path.exists(tool):
             _run(["curl", "-sSLo", tool, FBX2GLTF])
             os.chmod(tool, 0o755)
-        self._download(hf_token)
+        self._download()
         self.ready = True
         print(f"Rigging ready in {time.time() - t0:.0f}s")
 
-    def _download(self, hf_token):
+    def _download(self):
         script = f"""
 import os, shutil
 from huggingface_hub import hf_hub_download, snapshot_download
-repo, token = {self.repo!r}, {hf_token or None!r}
-snapshot_download("jasongzy/Make-It-Animatable", allow_patterns=["output/best/new/*"], local_dir=repo, token=token)
+repo = {self.repo!r}
+snapshot_download("jasongzy/Make-It-Animatable", allow_patterns=["output/best/new/*"], local_dir=repo)
 dest = os.path.join(repo, "data", "Mixamo")
 os.makedirs(dest, exist_ok=True)
 for name in {TEMPLATES!r}:
@@ -61,13 +61,12 @@ for name in {TEMPLATES!r}:
         continue
     for repo_id, kind, path in (("jasongzy/Make-It-Animatable", "space", "data/Mixamo/" + name), ("jasongzy/Mixamo", "dataset", name)):
         try:
-            shutil.copy(hf_hub_download(repo_id, path, repo_type=kind, token=token), os.path.join(dest, name))
+            shutil.copy(hf_hub_download(repo_id, path, repo_type=kind), os.path.join(dest, name))
             break
         except Exception as e:
             last = e
     else:
-        raise SystemExit("Cannot download the skeleton template " + name + ". Accept the terms at "
-                         "https://huggingface.co/datasets/jasongzy/Mixamo and add an HF_TOKEN secret. " + repr(last))
+        raise SystemExit("Cannot download the skeleton template " + name + ": " + repr(last))
 """
         _run([self.python, "-c", script], env=common.child_env())
 

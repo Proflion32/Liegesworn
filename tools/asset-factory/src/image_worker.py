@@ -41,7 +41,7 @@ class ImageWorker:
         self.lock = threading.Lock()
         self.ready = False
 
-    def setup(self, model_id="black-forest-labs/FLUX.2-klein-4B", hf_token=None):
+    def setup(self, model_id="black-forest-labs/FLUX.2-klein-4B"):
         import torch
         from diffusers import Flux2KleinPipeline
         t0 = time.time()
@@ -51,7 +51,7 @@ class ImageWorker:
         last = None
         for mid in (model_id, "unsloth/FLUX.2-klein-4B"):
             try:
-                self.pipe = Flux2KleinPipeline.from_pretrained(mid, torch_dtype=dtype, token=hf_token or None)
+                self.pipe = Flux2KleinPipeline.from_pretrained(mid, torch_dtype=dtype)
                 self.model_id = mid
                 break
             except Exception as e:

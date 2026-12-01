@@ -18,14 +18,13 @@ from trellis_worker import TrellisWorker
 
 PORT = 7860
 HUMANOID_PRESETS = ("character", "unit")
-FOLDERS = {"image": "images", "pipeline": "images", "3d": "3d", "rig": "rigged"}
 
 
 class AssetFactory:
-    def __init__(self, work, sink, image=None, trellis=None, rig=None, default_res=512, faces=15000, keep_raw=False):
+    def __init__(self, work, image=None, trellis=None, rig=None, default_res=512, faces=15000):
         self.image, self.trellis, self.rig = image, trellis, rig
-        self.default_res, self.faces, self.keep_raw = default_res, faces, keep_raw
-        self.board = JobBoard("Asset Factory", work, sink)
+        self.default_res, self.faces = default_res, faces
+        self.board = JobBoard("Asset Factory", work)
         self.image_q, self.trellis_q, self.rig_q = queue.Queue(), queue.Queue(), queue.Queue()
         if image:
             threading.Thread(target=self._loop, args=(self.image_q, image, self._make_images), daemon=True).start()
@@ -34,7 +33,6 @@ class AssetFactory:
                 threading.Thread(target=self._loop, args=(self.trellis_q, trellis, self._make_model), daemon=True).start()
         if rig:
             threading.Thread(target=self._loop, args=(self.rig_q, rig, self._make_rig), daemon=True).start()
-        self.board.listen(("image", "3d", "pipeline", "rig"), self.submit)
         self._routes()
 
     def submit(self, req, source="api", upload=None):
@@ -69,7 +67,7 @@ class AssetFactory:
             job = q.get()
             while not worker.ready and not getattr(worker, "error", None):
                 time.sleep(2)
-            self.board.execute(job, FOLDERS[job["kind"]], make if worker.ready else _failed(worker.error))
+            self.board.execute(job, make if worker.ready else _failed(worker.error))
 
     def _make_images(self, job):
         r = job["req"]
@@ -77,13 +75,10 @@ class AssetFactory:
             r.get("prompt", ""), preset=r.get("preset", "character"), count=int(r.get("count", 1)), seed=r.get("seed"),
             width=int(r.get("width", 1024)), height=int(r.get("height", 1024)), steps=int(r.get("steps", 4)),
             refs=r.get("refs") or [], style=bool(r.get("style", True)), faction=r.get("faction", ""))
-        files = {}
         for i, im in enumerate(imgs):
             im.save(os.path.join(job["dir"], f"image_{i}.png"))
         _contact_sheet(imgs, f"{job['name']}  -  {r.get('prompt', '')[:90]}").save(os.path.join(job["dir"], "sheet.png"))
         job["images"] = [f"image_{i}.png" for i in range(len(imgs))]
-        for name in job["images"] + ["sheet.png"]:
-            files[name] = open(os.path.join(job["dir"], name), "rb").read()
         if job["kind"] == "pipeline" or r.get("then_3d"):
             for name in job["images"] if r.get("all_3d", True) else job["images"][:1]:
                 child = self.submit({"kind": "3d", "name": job["name"], "image_path": os.path.join(job["dir"], name),
@@ -91,7 +86,6 @@ class AssetFactory:
                                      "rig": r.get("rig", r.get("preset", "character") in HUMANOID_PRESETS),
                                      "parent": job["id"]}, source=job["source"])
                 job["children"].append(child["id"])
-        return files
 
     def _make_model(self, job):
         r, d = job["req"], job["dir"]
@@ -105,15 +99,10 @@ class AssetFactory:
         render_preview.render_sheet(os.path.join(d, "model_game.glb"), os.path.join(d, "sheet.png"),
                                     input_image=Image.open(os.path.join(d, "input.png")),
                                     title=f"{job['name']}  ({job['id']})", stats=stats)
-        names = ["input.png", "sheet.png", "model_game.glb"]
-        raw = os.path.join(d, "model_raw.glb")
-        if self.keep_raw and os.path.exists(raw) and os.path.getsize(raw) < 40e6:
-            names.append("model_raw.glb")
         if r.get("rig") and self.rig:
             child = self.submit({"kind": "rig", "name": job["name"], "model_path": os.path.join(d, "model_game.glb"),
                                  "image_path": os.path.join(d, "input.png"), "parent": job["id"]}, source=job["source"])
             job["children"].append(child["id"])
-        return {n: open(os.path.join(d, n), "rb").read() for n in names}
 
     def _make_rig(self, job):
         d = job["dir"]
@@ -125,7 +114,6 @@ class AssetFactory:
         render_preview.render_sheet(os.path.join(d, "model_rigged.glb"), os.path.join(d, "sheet.png"),
                                     input_image=Image.open(image) if os.path.exists(image) else None,
                                     title=f"{job['name']} rigged  ({job['id']})", stats=stats, segments=out["segments"])
-        return {n: open(os.path.join(d, n), "rb").read() for n in ("sheet.png", "model_rigged.glb")}
 
     def health(self):
         return {"ok": True, **{k: bool(w and w.ready) for k, w in (("image", self.image), ("3d", self.trellis), ("rig", self.rig))}}
@@ -171,9 +159,8 @@ class AssetFactory:
 <b>Res</b> <select name=res><option>512</option><option>1024</option></select>
 <b>Faces</b> <input name=faces value={self.faces} size=6> <button>Submit</button></form>"""
             caps = " &nbsp; ".join(f"{k}: {'on' if v else 'off'}" for k, v in
-                                   (("image", self.image), ("3D", self.trellis), ("rig", self.rig), ("GitHub", board.sink.enabled)))
-            return board.page("Asset Factory", f"<h2>Asset Factory</h2><p>{caps}</p>{form}{board.job_table()}"
-                                               "<p><a href='/github-log'>GitHub log</a></p>")
+                                   (("image", self.image), ("3D", self.trellis), ("rig", self.rig)))
+            return board.page("Asset Factory", f"<h2>Asset Factory</h2><p>{caps}</p>{form}{board.job_table()}")
 
         @app.get("/jobs/{jid}/view", response_class=HTMLResponse)
         def view(jid: str):
@@ -230,8 +217,8 @@ def _background(worker, fn, label):
     return t
 
 
-def launch(rt, sink, enable_image=True, enable_3d=True, enable_rig=True, quant="q8", default_res=512, faces=15000,
-           use_server=True, keep_raw=False, hf_token=None):
+def launch(rt, enable_image=True, enable_3d=True, enable_rig=True, quant="q8", default_res=512, faces=15000,
+           use_server=True):
     os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
     n = len(rt.gpus)
     if enable_image and enable_3d and n >= 2:
@@ -253,12 +240,12 @@ def launch(rt, sink, enable_image=True, enable_3d=True, enable_rig=True, quant="
         trellis.start_weight_download()
         loaders.append(_background(trellis, lambda: trellis.setup(rt.caps), "3D setup"))
     if image:
-        loaders.append(_background(image, lambda: image.setup(hf_token=hf_token), "image model"))
+        loaders.append(_background(image, image.setup, "image model"))
     if rig:
-        loaders.append(_background(rig, lambda: rig.setup(hf_token=hf_token), "rigging"))
-    factory = AssetFactory(os.path.join(rt.work, "jobs"), sink, image, trellis, rig, default_res, faces, keep_raw)
+        loaders.append(_background(rig, rig.setup, "rigging"))
+    factory = AssetFactory(os.path.join(rt.work, "jobs"), image, trellis, rig, default_res, faces)
     link = factory.board.serve(PORT, rt.base)
-    print(sink.check(), "\n\nAsset Factory:", link, "\n(jobs wait until the models finish loading)")
+    print("Asset Factory:", link, "\n(jobs wait until the models finish loading)")
     for t in loaders:
         t.join()
     print("Ready:", factory.health())

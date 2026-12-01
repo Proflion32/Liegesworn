@@ -20,12 +20,11 @@ HOUSE_STYLE = "epic orchestral fantasy video game soundtrack, cinematic, full sy
 
 
 class MusicFactory:
-    def __init__(self, work, sink, ace_key):
+    def __init__(self, work, ace_key):
         self.ace_key = ace_key
-        self.board = JobBoard("Music Factory", work, sink)
+        self.board = JobBoard("Music Factory", work)
         self.q = queue.Queue()
         threading.Thread(target=self._loop, daemon=True).start()
-        self.board.listen(("music",), self.submit)
         self._routes()
 
     def submit(self, req, source="api"):
@@ -40,7 +39,7 @@ class MusicFactory:
 
     def _loop(self):
         while True:
-            self.board.execute(self.q.get(), "music", self._make_tracks)
+            self.board.execute(self.q.get(), self._make_tracks)
 
     def _make_tracks(self, job):
         r = job["req"]
@@ -66,14 +65,12 @@ class MusicFactory:
             if row["status"] == 2:
                 raise RuntimeError(f"ACE-Step failed: {row.get('result')}")
         results = json.loads(row["result"]) if isinstance(row["result"], str) else row["result"]
-        files = {}
         for i, res in enumerate(results):
             ext = os.path.splitext(res["file"].split("path=")[-1])[1] or "." + body["audio_format"]
             name = f"track_{i}{ext}"
-            files[name] = self._ace("GET", res["file"], timeout=300).content
-            open(os.path.join(job["dir"], name), "wb").write(files[name])
+            with open(os.path.join(job["dir"], name), "wb") as f:
+                f.write(self._ace("GET", res["file"], timeout=300).content)
             job["tracks"].append({"file": name, "metas": res.get("metas"), "seed": res.get("seed_value")})
-        return files
 
     def _routes(self):
         app, board = self.board.app, self.board
@@ -141,9 +138,9 @@ def start_ace(base, dit_model, lm_model, lm_backend="pt", timeout_min=40):
     raise RuntimeError("ACE-Step did not start:\n" + open(log).read()[-4000:])
 
 
-def launch(rt, sink, dit_model="acestep-v15-turbo", lm_model="acestep-5Hz-lm-1.7B", lm_backend="pt"):
+def launch(rt, dit_model="acestep-v15-turbo", lm_model="acestep-5Hz-lm-1.7B", lm_backend="pt"):
     print("Starting ACE-Step (the first run downloads its models)...")
     key = start_ace(rt.base, dit_model, lm_model, lm_backend)
-    factory = MusicFactory(os.path.join(rt.work, "music_jobs"), sink, key)
-    print(sink.check(), "\n\nMusic Factory:", factory.board.serve(PORT, rt.base))
+    factory = MusicFactory(os.path.join(rt.work, "music_jobs"), key)
+    print("Music Factory:", factory.board.serve(PORT, rt.base))
     return factory
