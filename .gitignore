@@ -3,3 +3,4 @@ build/
 shots/
 *.tmp
 __pycache__/
+tools/asset-factory/dist/

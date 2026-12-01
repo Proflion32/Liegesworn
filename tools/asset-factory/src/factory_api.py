@@ -67,9 +67,9 @@ class AssetFactory:
     def _loop(self, q, worker, make):
         while True:
             job = q.get()
-            while not worker.ready:
+            while not worker.ready and not getattr(worker, "error", None):
                 time.sleep(2)
-            self.board.execute(job, FOLDERS[job["kind"]], make)
+            self.board.execute(job, FOLDERS[job["kind"]], make if worker.ready else _failed(worker.error))
 
     def _make_images(self, job):
         r = job["req"]
@@ -212,11 +212,18 @@ def _contact_sheet(imgs, title, tile=384):
     return sheet
 
 
-def _background(fn, label):
+def _failed(error):
+    def fail(job):
+        raise RuntimeError(f"model failed to load: {error}")
+    return fail
+
+
+def _background(worker, fn, label):
     def run():
         try:
             fn()
         except Exception as e:
+            worker.error = f"{label}: {e!r}"
             print(f"{label} failed: {e!r}\n{traceback.format_exc()[-1500:]}")
     t = threading.Thread(target=run, daemon=True)
     t.start()
@@ -244,11 +251,11 @@ def launch(rt, sink, enable_image=True, enable_3d=True, enable_rig=True, quant="
     loaders = []
     if trellis:
         trellis.start_weight_download()
-        loaders.append(_background(lambda: trellis.setup(rt.caps), "3D setup"))
+        loaders.append(_background(trellis, lambda: trellis.setup(rt.caps), "3D setup"))
     if image:
-        loaders.append(_background(lambda: image.setup(hf_token=hf_token), "image model"))
+        loaders.append(_background(image, lambda: image.setup(hf_token=hf_token), "image model"))
     if rig:
-        loaders.append(_background(lambda: rig.setup(hf_token=hf_token), "rigging"))
+        loaders.append(_background(rig, lambda: rig.setup(hf_token=hf_token), "rigging"))
     factory = AssetFactory(os.path.join(rt.work, "jobs"), sink, image, trellis, rig, default_res, faces, keep_raw)
     link = factory.board.serve(PORT, rt.base)
     print(sink.check(), "\n\nAsset Factory:", link, "\n(jobs wait until the models finish loading)")
