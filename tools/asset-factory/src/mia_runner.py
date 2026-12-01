@@ -19,6 +19,9 @@ sys.path.insert(0, args.repo)
 os.chdir(args.repo)
 import app
 
+for name in ("state", "output_joints_coarse", "output_normed_input", "output_sample", "output_joints", "output_bw",
+             "output_rest_vis", "output_rest_lbs", "output_anim_vis", "output_anim"):
+    setattr(app, name, name)
 app.init_models()
 db = app.DB()
 for _ in app._pipeline(source, no_fingers=not args.fingers, rest_pose_type="No", ignore_pose_parts=["Head"],
