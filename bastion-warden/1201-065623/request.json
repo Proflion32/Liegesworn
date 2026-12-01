@@ -1,0 +1,13 @@
+{
+  "name": "bastion-warden",
+  "seed": 7201,
+  "count": 3,
+  "prompt": "Faction: the Lantern Wardens of Bastion, a coastal lighthouse kingdom whose knights guard the light. Silver steel armour with small brass fittings, white and pale sky-blue cloth as the accent colour, and a small brass lantern charm worn on the belt. A warden foot soldier: an adult man in his thirties with short cropped hair and a stern face, an open-faced silver helmet. Practical silver breastplate and pauldrons over a pale sky-blue padded gambeson, leather belts, a short white tabard with the lantern-tower emblem, steel greaves over dark boots. Character sheet pose for a 3D model: standing in a T-pose with both arms held horizontal straight out sideways at shoulder height, empty open hands, legs slightly apart, facing the viewer, symmetrical front view, whole body visible from head to feet. Art style: semi-realistic anime-inspired fantasy illustration, confident clean ink linework with loose sketchy strokes, mostly desaturated palette of steel grey, off-white and charcoal black with soft watercolour wash shading, one restrained accent colour, subtle rim light, high-key bright look, elegant slender adult proportions with long legs, detailed engraved filigree on the armour, layered cloth with gently torn wispy edges. Single character centred on a plain white background with nothing else in the image, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7201,
+    7202,
+    7203
+  ],
+  "errors": []
+}

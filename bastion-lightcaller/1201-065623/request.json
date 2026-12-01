@@ -1,0 +1,13 @@
+{
+  "name": "bastion-lightcaller",
+  "seed": 7301,
+  "count": 3,
+  "prompt": "Faction: the Lantern Wardens of Bastion, a coastal lighthouse kingdom whose knights guard the light. Silver steel armour with small brass fittings, white and pale sky-blue cloth as the accent colour, and a small brass lantern charm worn on the belt. The lightcaller mage hero: an adult woman in her late twenties with long straight silver-white hair and a composed, focused face. Layered white and pale sky-blue robes with silver filigree trim, a fitted silver corset plate, a long flowing hooded mantle, a thin silver circlet, faint warm motes of light drifting around her hands. Character sheet pose for a 3D model: standing in a T-pose with both arms held horizontal straight out sideways at shoulder height, empty open hands, legs slightly apart, facing the viewer, symmetrical front view, whole body visible from head to feet. Art style: semi-realistic anime-inspired fantasy illustration, confident clean ink linework with loose sketchy strokes, mostly desaturated palette of steel grey, off-white and charcoal black with soft watercolour wash shading, one restrained accent colour, subtle rim light, high-key bright look, elegant slender adult proportions with long legs, detailed engraved filigree on the armour, layered cloth with gently torn wispy edges. Single character centred on a plain white background with nothing else in the image, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7301,
+    7302,
+    7303
+  ],
+  "errors": []
+}
