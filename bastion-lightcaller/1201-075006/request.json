@@ -1,0 +1,16 @@
+{
+  "name": "bastion-lightcaller",
+  "seed": 10301,
+  "count": 3,
+  "refs": [
+    "bastion-lightcaller/1201-074808/image_1.png"
+  ],
+  "prompt": "Redraw this exact character with the same face, hair, armour, clothing and pose, but remove every symbol, emblem, badge and crest: the chest, tabard, robe, circlet and armour are plain, with only the existing decorative filigree trim. Keep the T-pose with both arms horizontal, empty open hands, symmetrical front view, whole body visible. Plain pure white background with nothing else, no weapons, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework with loose sketchy strokes, soft watercolour wash. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    10301,
+    10302,
+    10303
+  ],
+  "errors": []
+}

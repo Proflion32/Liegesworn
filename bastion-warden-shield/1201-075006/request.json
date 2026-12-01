@@ -1,0 +1,16 @@
+{
+  "name": "bastion-warden-shield",
+  "seed": 10401,
+  "count": 3,
+  "refs": [
+    "bastion-warden-shield/1201-065901/image_2.png"
+  ],
+  "prompt": "Redraw the shield from the reference in the same style, shape, steel rim and rivets, but with a plain pale sky-blue face and no symbol, emblem or lantern on it. Front view, isolated on a plain pure white background, no hands, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework with loose sketchy strokes, soft watercolour wash. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    10401,
+    10402,
+    10403
+  ],
+  "errors": []
+}
