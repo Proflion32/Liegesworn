@@ -1,0 +1,19 @@
+{
+  "name": "bastion-captain-stylised",
+  "count": 4,
+  "seed": 51,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-captain/1201-075546/image_1.png"
+  ],
+  "prompt": "Image 1 is the character's design. Redraw this same character in a new style. Stylised cute game-fantasy hero in the spirit of chunky RTS hero units: the whole figure is about four heads tall, with a large head, big hands, big sturdy boots and broad rounded shoulder plates, short but clearly jointed arms and legs. Simple readable face built from solid shapes: two solid dark oval eyes each with one white highlight, short thick dark eyebrows, a small simple mouth, no nose line, no eyelashes, no fine lines on the face. Full-body T-pose facing the viewer, arms straight out to the sides at shoulder height, palms down, fingers together, legs straight and slightly apart, whole body with both feet fully inside the frame with white space around it. Hand-drawn ink outline and soft watercolour shading, plain white background. Minimal armour made of a few large smooth plates with clean edges, no engraving, no emblem, no small dangling details. He is a young adult man, the captain of a white-and-steel holy order: short layered black hair, fair skin, a calm confident expression, polished silver-white breastplate, round pauldrons, gauntlets and greaves as in image 1, a dark grey undershirt, a dark belt, a white tabard panel, and a long plain white cape hanging behind him. No weapon, no helmet, nothing in his hands.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    51,
+    52,
+    53,
+    54
+  ],
+  "errors": []
+}
