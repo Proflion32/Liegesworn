@@ -1,0 +1,14 @@
+{
+  "name": "bastion-warden",
+  "seed": 6211,
+  "count": 3,
+  "prompt": "Faction: the Lantern Wardens of Bastion, a cheerful cliffside lighthouse kingdom. Their gear is rounded brass and sky-blue enamel with cream cloth, and every member carries a small glowing lantern charm. Emblem: a little lantern inside a tower. A sturdy adult man, a lantern warden foot soldier with a thick moustache. Round brass helmet, quilted sky-blue padded coat with brass buttons and the lantern-tower emblem, cream sleeves, leather belt with a small glowing lantern, brown boots. Standing in a strict T-pose with both arms held perfectly horizontal straight out sideways at shoulder height, palms down, empty open hands, legs slightly apart, facing the viewer, symmetrical front view, whole body visible from head to feet. Stylised fantasy strategy game character with charming, slightly exaggerated adult proportions: a grown-up adult about five heads tall, broad chunky shoulders, big hands and boots, rounded simple shapes with a few large readable details instead of many small ones, matte hand-painted colours, soft cel-like shading, friendly and appealing, not realistic, not glossy. Single character centred on a plain white background with nothing else in the image, even studio light, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    6211
+  ],
+  "errors": [
+    "seed 6212: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (97e21f19-a785-496f-b1b1-171ac9964524)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}",
+    "seed 6213: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (cc3685b2-1b7c-4ba6-9e95-fa7c49cb0189)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}

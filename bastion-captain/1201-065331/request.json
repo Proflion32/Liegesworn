@@ -1,0 +1,13 @@
+{
+  "name": "bastion-captain",
+  "seed": 6111,
+  "count": 3,
+  "prompt": "Faction: the Lantern Wardens of Bastion, a cheerful cliffside lighthouse kingdom. Their gear is rounded brass and sky-blue enamel with cream cloth, and every member carries a small glowing lantern charm. Emblem: a little lantern inside a tower. A brave adult man, the lantern knight captain hero, with a short brown beard. Round brass helmet with a cheek guard and a tall sky-blue plume, big rounded brass shoulder plates shaped like lantern caps, sky-blue tabard with the lantern-tower emblem over brass armour, a small glowing lantern hanging from the belt, chunky brass boots. Standing in a strict T-pose with both arms held perfectly horizontal straight out sideways at shoulder height, palms down, empty open hands, legs slightly apart, facing the viewer, symmetrical front view, whole body visible from head to feet. Stylised fantasy strategy game character with charming, slightly exaggerated adult proportions: a grown-up adult about five heads tall, broad chunky shoulders, big hands and boots, rounded simple shapes with a few large readable details instead of many small ones, matte hand-painted colours, soft cel-like shading, friendly and appealing, not realistic, not glossy. Single character centred on a plain white background with nothing else in the image, even studio light, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    6111,
+    6112,
+    6113
+  ],
+  "errors": []
+}
