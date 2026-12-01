@@ -1,0 +1,16 @@
+{
+  "name": "bastion-lightcaller",
+  "seed": 9901,
+  "count": 3,
+  "refs": [
+    "bastion-lightcaller/1201-074146/image_1.png"
+  ],
+  "prompt": "Redraw this exact character with the same face, hair, robes and pose. On the chest of her white robe there is a small flame shape stitched in brass-coloured thread, about the size of a palm, sewn into the fabric and bending with its folds, with no circle around it, no glow and no other decorations or cords. Keep the T-pose with both arms horizontal, empty open hands, symmetrical front view, whole body visible. Plain pure white background with nothing else, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    9901,
+    9902,
+    9903
+  ],
+  "errors": []
+}
