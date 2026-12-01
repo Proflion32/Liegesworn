@@ -1,0 +1,17 @@
+{
+  "name": "bastion-lightcaller",
+  "seed": 9801,
+  "count": 3,
+  "refs": [
+    "bastion-lightcaller/1201-074146/image_1.png"
+  ],
+  "prompt": "Redraw this exact character with the same face, hair, armour, clothing and pose. Change only the flame symbol: it must not look like a flat sticker or glowing badge pasted on top. The flame symbol is embroidered in fine brass thread on the front of her robe, part of the cloth, following its folds, no glow. Keep the T-pose with both arms horizontal, empty open hands, symmetrical front view, whole body visible. Plain pure white background with nothing else, no weapons, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework with loose sketchy strokes, desaturated steel grey, off-white and charcoal with soft watercolour wash. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    9801,
+    9803
+  ],
+  "errors": [
+    "seed 9802: 500: {\"errors\":[{\"message\":\"AiError: AiError: Internal server error (44137174-ab32-4fed-916f-05f17abb641f)\",\"code\":3043}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}

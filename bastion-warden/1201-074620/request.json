@@ -1,0 +1,16 @@
+{
+  "name": "bastion-warden",
+  "seed": 9701,
+  "count": 3,
+  "refs": [
+    "bastion-warden/1201-074146/image_0.png"
+  ],
+  "prompt": "Redraw this exact character with the same face, hair, armour, clothing and pose. Change only the flame symbol: it must not look like a flat sticker or glowing badge pasted on top. The small flame symbol is embroidered in pale sky-blue and brass thread on the cloth of his tabard, slightly creased with the fabric, nothing on the metal armour. Keep the T-pose with both arms horizontal, empty open hands, symmetrical front view, whole body visible. Plain pure white background with nothing else, no weapons, no text. Same art style as the reference: semi-realistic anime-inspired fantasy illustration, clean ink linework with loose sketchy strokes, desaturated steel grey, off-white and charcoal with soft watercolour wash. ",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    9701,
+    9702,
+    9703
+  ],
+  "errors": []
+}
