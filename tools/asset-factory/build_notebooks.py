@@ -22,7 +22,7 @@ NOTEBOOKS = {
                     "FACE_BUDGET = 15000\nIDLE_STOP_MIN = 30\nMAX_HOURS = 6",
         "modules": ["common", "jobboard", "factory_api", "image_worker", "trellis_worker", "rig_worker", "mia_runner",
                     "render_preview"],
-        "packages": "fastapi uvicorn python-multipart trimesh moderngl hf_transfer",
+        "packages": "fastapi uvicorn python-multipart trimesh moderngl",
         "extra": "\nif ENABLE_IMAGE:\n    %pip -q install git+https://github.com/huggingface/diffusers.git transformers accelerate",
         "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
                "factory = factory_api.launch(rt, ENABLE_IMAGE, ENABLE_3D, ENABLE_RIG, QUANT, DEFAULT_RES, FACE_BUDGET,\n"

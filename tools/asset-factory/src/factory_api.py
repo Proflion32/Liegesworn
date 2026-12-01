@@ -219,7 +219,7 @@ def _background(worker, fn, label):
 
 def launch(rt, enable_image=True, enable_3d=True, enable_rig=True, quant="q8", default_res=512, faces=15000,
            use_server=True, hf_token=None):
-    os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
+    os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
     n = len(rt.gpus)
     if enable_image and enable_3d and n >= 2:
         image_gpu, trellis_gpus = 0, list(range(1, n))

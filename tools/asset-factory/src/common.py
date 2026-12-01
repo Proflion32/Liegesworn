@@ -19,8 +19,8 @@ class Runtime:
 
     @classmethod
     def detect(cls):
-        kaggle = os.path.exists("/kaggle")
         colab = "COLAB_RELEASE_TAG" in os.environ
+        kaggle = "KAGGLE_KERNEL_RUN_TYPE" in os.environ
         work = "/kaggle/working/factory" if kaggle else "/content/factory"
         base = "/tmp/factory" if shutil.disk_usage("/tmp").free > 25e9 else work + "/big"
         os.makedirs(base, exist_ok=True)
@@ -35,11 +35,11 @@ class Runtime:
 
 def hf_token():
     try:
-        if os.path.exists("/kaggle"):
-            from kaggle_secrets import UserSecretsClient
-            return UserSecretsClient().get_secret("HF_TOKEN")
-        from google.colab import userdata
-        return userdata.get("HF_TOKEN")
+        if "COLAB_RELEASE_TAG" in os.environ:
+            from google.colab import userdata
+            return userdata.get("HF_TOKEN")
+        from kaggle_secrets import UserSecretsClient
+        return UserSecretsClient().get_secret("HF_TOKEN")
     except Exception as e:
         print(f"No HF_TOKEN secret ({e!r}); rigging may fail")
         return None
