@@ -1,0 +1,13 @@
+{
+  "name": "horde-warchief",
+  "seed": 2211,
+  "count": 3,
+  "prompt": "Full body concept of a large orc warrior chieftain, standing in a strict T-pose: both arms stretched straight out sideways at shoulder height, palms facing down, fingers together, empty open hands holding nothing, legs straight and slightly apart, facing the viewer, symmetrical front view, whole figure visible from head to feet. Grey-green skin, dark iron shoulder plates with rust, leather straps across the chest, fur kilt, orange tribal face markings. Stylised hand-painted 3D game character for an original high-fantasy strategy game, heroic proportions, bold readable silhouette, crisp painted highlights. Single character centred on a plain white background, soft even studio lighting, no shadow, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2211,
+    2212,
+    2213
+  ],
+  "errors": []
+}

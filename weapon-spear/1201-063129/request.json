@@ -1,0 +1,12 @@
+{
+  "name": "weapon-spear",
+  "seed": 5511,
+  "count": 2,
+  "prompt": "A simple soldier's spear shown whole and upright, tip at the top, viewed from the side, straight ash-wood shaft, leaf-shaped steel spearhead, small iron butt cap. Single game prop for an original high-fantasy strategy game, stylised hand-painted 3D game asset, crisp painted highlights, isolated and centred on a plain white background, soft even studio lighting, no hands, no character, no shadow, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    5511,
+    5512
+  ],
+  "errors": []
+}

@@ -1,0 +1,12 @@
+{
+  "name": "weapon-orc-axe",
+  "seed": 5311,
+  "count": 2,
+  "prompt": "A heavy one-handed orc war axe shown whole and upright, head at the top, viewed from the side, dark rusted iron blade with jagged notches, thick wooden haft wrapped in leather. Single game prop for an original high-fantasy strategy game, stylised hand-painted 3D game asset, crisp painted highlights, isolated and centred on a plain white background, soft even studio lighting, no hands, no character, no shadow, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    5311,
+    5312
+  ],
+  "errors": []
+}

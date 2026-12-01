@@ -1,0 +1,12 @@
+{
+  "name": "weapon-longsword",
+  "seed": 5111,
+  "count": 2,
+  "prompt": "A knightly longsword shown whole and upright, blade pointing up, viewed from the front, polished steel blade, gold crossguard, blue leather grip, round gold pommel. Single game prop for an original high-fantasy strategy game, stylised hand-painted 3D game asset, crisp painted highlights, isolated and centred on a plain white background, soft even studio lighting, no hands, no character, no shadow, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    5111,
+    5112
+  ],
+  "errors": []
+}

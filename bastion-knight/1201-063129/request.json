@@ -1,0 +1,13 @@
+{
+  "name": "bastion-knight",
+  "seed": 1111,
+  "count": 3,
+  "prompt": "Full body concept of a human knight commander, standing in a strict T-pose: both arms stretched straight out sideways at shoulder height, palms facing down, fingers together, empty open hands holding nothing, legs straight and slightly apart, facing the viewer, symmetrical front view, whole figure visible from head to feet. Layered polished steel plate armour with gold trim, closed great helm, deep blue and white heraldic tabard to the knees, no cape. Stylised hand-painted 3D game character for an original high-fantasy strategy game, heroic proportions, bold readable silhouette, crisp painted highlights. Single character centred on a plain white background, soft even studio lighting, no shadow, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1111,
+    1112,
+    1113
+  ],
+  "errors": []
+}

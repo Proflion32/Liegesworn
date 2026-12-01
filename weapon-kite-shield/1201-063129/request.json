@@ -1,0 +1,12 @@
+{
+  "name": "weapon-kite-shield",
+  "seed": 5211,
+  "count": 2,
+  "prompt": "A kite shield viewed straight from the front, polished steel rim with gold trim, deep blue face with a white tower emblem. Single game prop for an original high-fantasy strategy game, stylised hand-painted 3D game asset, crisp painted highlights, isolated and centred on a plain white background, soft even studio lighting, no hands, no character, no shadow, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    5211,
+    5212
+  ],
+  "errors": []
+}
