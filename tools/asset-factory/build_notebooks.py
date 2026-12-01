@@ -25,7 +25,8 @@ NOTEBOOKS = {
         "packages": "fastapi uvicorn python-multipart trimesh moderngl hf_transfer",
         "extra": "\nif ENABLE_IMAGE:\n    %pip -q install git+https://github.com/huggingface/diffusers.git transformers accelerate",
         "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
-               "factory = factory_api.launch(rt, ENABLE_IMAGE, ENABLE_3D, ENABLE_RIG, QUANT, DEFAULT_RES, FACE_BUDGET)",
+               "factory = factory_api.launch(rt, ENABLE_IMAGE, ENABLE_3D, ENABLE_RIG, QUANT, DEFAULT_RES, FACE_BUDGET,\n"
+               "                             hf_token=common.hf_token())",
     },
     "music_factory.ipynb": {
         "title": "Liegesworn Music Factory",

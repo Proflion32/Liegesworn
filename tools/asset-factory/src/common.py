@@ -33,6 +33,18 @@ class Runtime:
         return cls(work, base, out, caps, colab)
 
 
+def hf_token():
+    try:
+        if os.path.exists("/kaggle"):
+            from kaggle_secrets import UserSecretsClient
+            return UserSecretsClient().get_secret("HF_TOKEN")
+        from google.colab import userdata
+        return userdata.get("HF_TOKEN")
+    except Exception as e:
+        print(f"No HF_TOKEN secret ({e!r}); rigging may fail")
+        return None
+
+
 def fetch(url, timeout=60):
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=timeout) as r:
         return r.read()

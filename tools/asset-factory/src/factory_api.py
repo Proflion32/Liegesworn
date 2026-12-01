@@ -218,7 +218,7 @@ def _background(worker, fn, label):
 
 
 def launch(rt, enable_image=True, enable_3d=True, enable_rig=True, quant="q8", default_res=512, faces=15000,
-           use_server=True):
+           use_server=True, hf_token=None):
     os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
     n = len(rt.gpus)
     if enable_image and enable_3d and n >= 2:
@@ -240,9 +240,9 @@ def launch(rt, enable_image=True, enable_3d=True, enable_rig=True, quant="q8", d
         trellis.start_weight_download()
         loaders.append(_background(trellis, lambda: trellis.setup(rt.caps), "3D setup"))
     if image:
-        loaders.append(_background(image, image.setup, "image model"))
+        loaders.append(_background(image, lambda: image.setup(hf_token=hf_token), "image model"))
     if rig:
-        loaders.append(_background(rig, rig.setup, "rigging"))
+        loaders.append(_background(rig, lambda: rig.setup(hf_token=hf_token), "rigging"))
     factory = AssetFactory(os.path.join(rt.work, "jobs"), image, trellis, rig, default_res, faces)
     link = factory.board.serve(PORT, rt.base)
     print("Asset Factory:", link, "\n(jobs wait until the models finish loading)")

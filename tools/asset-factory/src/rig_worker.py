@@ -31,7 +31,7 @@ class RigWorker:
         self.lock = threading.Lock()
         self.ready = False
 
-    def setup(self):
+    def setup(self, hf_token=None):
         t0 = time.time()
         common.ensure_uv()
         if not os.path.exists(self.repo):
@@ -44,16 +44,16 @@ class RigWorker:
         if not os.path.exists(tool):
             _run(["curl", "-sSLo", tool, FBX2GLTF])
             os.chmod(tool, 0o755)
-        self._download()
+        self._download(hf_token)
         self.ready = True
         print(f"Rigging ready in {time.time() - t0:.0f}s")
 
-    def _download(self):
+    def _download(self, hf_token):
         script = f"""
 import os, shutil
 from huggingface_hub import hf_hub_download, snapshot_download
-repo = {self.repo!r}
-snapshot_download("jasongzy/Make-It-Animatable", allow_patterns=["output/best/new/*"], local_dir=repo)
+repo, token = {self.repo!r}, {hf_token!r}
+snapshot_download("jasongzy/Make-It-Animatable", allow_patterns=["output/best/new/*"], local_dir=repo, token=token)
 dest = os.path.join(repo, "data", "Mixamo")
 os.makedirs(dest, exist_ok=True)
 for name in {TEMPLATES!r}:
@@ -61,7 +61,7 @@ for name in {TEMPLATES!r}:
         continue
     for repo_id, kind, path in (("jasongzy/Make-It-Animatable", "space", "data/Mixamo/" + name), ("jasongzy/Mixamo", "dataset", name)):
         try:
-            shutil.copy(hf_hub_download(repo_id, path, repo_type=kind), os.path.join(dest, name))
+            shutil.copy(hf_hub_download(repo_id, path, repo_type=kind, token=token), os.path.join(dest, name))
             break
         except Exception as e:
             last = e

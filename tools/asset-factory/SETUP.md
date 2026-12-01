@@ -15,5 +15,8 @@ and carry the code they need from `src/`.
 Run all. The cell that starts the factory prints the page link; jobs queue until the models finish loading.
 The last cell stops the session after `IDLE_STOP_MIN` idle minutes.
 
+Rigging needs an `HF_TOKEN` secret from an account that accepted the terms at
+huggingface.co/datasets/jasongzy/Mixamo.
+
 Character and unit pipelines rig automatically: the rigged model is a T-pose GLB with a Mixamo-standard skeleton,
 which Godot retargets animations onto. Set `ENABLE_RIG = False` to skip it.
