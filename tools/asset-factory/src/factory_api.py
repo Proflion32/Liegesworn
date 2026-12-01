@@ -220,6 +220,10 @@ def _background(worker, fn, label):
 def launch(rt, enable_image=True, enable_3d=True, enable_rig=True, quant="q8", default_res=512, faces=15000,
            use_server=True, hf_token=None):
     os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
+    ram_gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
+    if enable_image and ram_gb < 20:
+        raise SystemExit(f"The image model needs about 20 GB of RAM and this machine has {ram_gb:.0f} GB. "
+                         "Run the asset factory on Kaggle, or set ENABLE_IMAGE = False.")
     n = len(rt.gpus)
     if enable_image and enable_3d and n >= 2:
         image_gpu, trellis_gpus = 0, list(range(1, n))
