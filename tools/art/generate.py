@@ -15,17 +15,23 @@ API = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/@cf/black-
 def account_for(token):
     r = requests.get("https://api.cloudflare.com/client/v4/accounts", headers={"Authorization": f"Bearer {token}"}, timeout=30)
     accounts = r.json().get("result") or []
-    if not accounts:
-        raise SystemExit(f"Cannot find the account for a Cloudflare token ({r.status_code}); add its CF_ACCOUNT_ID secret")
-    return accounts[0]["id"]
+    return accounts[0]["id"] if accounts else None
 
 
 class Accounts:
     def __init__(self, env, slots=5):
-        self.pairs = [(env.get(f"CF_ACCOUNT_ID_{i}") or account_for(env[f"CF_API_TOKEN_{i}"]), env[f"CF_API_TOKEN_{i}"])
-                      for i in range(1, slots + 1) if env.get(f"CF_API_TOKEN_{i}")]
+        self.pairs = []
+        for i in range(1, slots + 1):
+            token = env.get(f"CF_API_TOKEN_{i}")
+            if not token:
+                continue
+            account = env.get(f"CF_ACCOUNT_ID_{i}") or account_for(token)
+            if account:
+                self.pairs.append((account, token))
+            else:
+                print(f"CF_API_TOKEN_{i}: cannot find its account, add CF_ACCOUNT_ID_{i}")
         if not self.pairs:
-            raise SystemExit("Add a CF_API_TOKEN_1 repository secret")
+            raise SystemExit("No usable Cloudflare account: add CF_ACCOUNT_ID_<n> next to each CF_API_TOKEN_<n>")
         self.i = 0
 
     def generate(self, model, prompt, width, height, seed):
