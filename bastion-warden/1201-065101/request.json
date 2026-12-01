@@ -1,0 +1,13 @@
+{
+  "name": "bastion-warden",
+  "seed": 6201,
+  "count": 3,
+  "prompt": "Faction: the Lantern Wardens of Bastion, a cheerful cliffside lighthouse kingdom. Their gear is rounded brass and sky-blue enamel with cream cloth, and every member carries a small glowing lantern charm. Emblem: a little lantern inside a tower. A sturdy lantern warden foot soldier. Round brass kettle helmet, quilted sky-blue padded jacket with brass buttons and the lantern-tower emblem, cream sleeves, leather belt with a small glowing lantern, brown boots, a determined friendly face. Standing in a strict T-pose with both arms straight out sideways at shoulder height, palms down, empty open hands, legs slightly apart, facing the viewer, symmetrical front view, whole body visible from head to feet. Cute stylised fantasy strategy game character, chunky toy-like proportions about four heads tall with a slightly large head, big hands and boots, rounded simple shapes with a few large details instead of many small ones, matte hand-painted colours, soft cel-like shading, warm and charming, not realistic, not glossy. Single character centred on a plain white background, even studio light, no ground shadow, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [],
+  "errors": [
+    "seed 6201: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (56149ffa-4918-45aa-808e-d8f1b2884ebd)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}",
+    "seed 6202: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (578e3ab2-80c0-4f42-9567-b5ffb131de91)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}",
+    "seed 6203: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (a386df15-ff2a-4de0-ba9a-e0528f976295)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}

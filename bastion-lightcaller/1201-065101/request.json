@@ -1,0 +1,13 @@
+{
+  "name": "bastion-lightcaller",
+  "seed": 6301,
+  "count": 3,
+  "prompt": "Faction: the Lantern Wardens of Bastion, a cheerful cliffside lighthouse kingdom. Their gear is rounded brass and sky-blue enamel with cream cloth, and every member carries a small glowing lantern charm. Emblem: a little lantern inside a tower. A young lightcaller mage hero. Cream and sky-blue layered robes with brass trim, a short cape, a brass circlet with a tiny lantern on the forehead, warm glowing light motes around the hands, rosy cheeks, braided hair. Standing in a strict T-pose with both arms straight out sideways at shoulder height, palms down, empty open hands, legs slightly apart, facing the viewer, symmetrical front view, whole body visible from head to feet. Cute stylised fantasy strategy game character, chunky toy-like proportions about four heads tall with a slightly large head, big hands and boots, rounded simple shapes with a few large details instead of many small ones, matte hand-painted colours, soft cel-like shading, warm and charming, not realistic, not glossy. Single character centred on a plain white background, even studio light, no ground shadow, no weapons, no shield, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    6301,
+    6302,
+    6303
+  ],
+  "errors": []
+}
