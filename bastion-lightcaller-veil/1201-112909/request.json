@@ -1,0 +1,18 @@
+{
+  "name": "bastion-lightcaller-veil",
+  "count": 3,
+  "seed": 23,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-lightcaller/1201-075400/image_0.png"
+  ],
+  "prompt": "Image 1 is the character. Redraw image 1 exactly: same character, same full-body T-pose, same framing, same size in the frame, same armour, cloth, colours, cape and boots, same ink and soft watercolour anime illustration style, plain white background, whole body with both feet fully inside the frame. Change only the head: she now wears a deep white cloth hood pulled forward over her head, and her face is completely covered by a smooth plain silver mask with no features except two small narrow dark eye slits, like a serene ceremonial priestess mask. No skin visible on the head, no hair visible, no circlet, no jewels, no symbols. The hood falls in soft simple folds onto her shoulders.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    23,
+    24,
+    25
+  ],
+  "errors": []
+}
