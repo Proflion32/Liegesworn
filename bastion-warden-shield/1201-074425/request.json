@@ -1,0 +1,17 @@
+{
+  "name": "bastion-warden-shield",
+  "seed": 9501,
+  "count": 3,
+  "refs": [
+    "bastion-emblem-flame-ring/1201-073901/image_1.png",
+    "bastion-warden-shield/1201-065901/image_2.png"
+  ],
+  "prompt": "Redraw the shield from image 2 in the same style and shape, with its steel rim and rivets, but the symbol in the middle is now the flame-in-ring symbol from image 1, drawn large and flat. No lantern, no tower. Front view, isolated on a plain pure white background, no hands, no text. Semi-realistic anime-inspired fantasy illustration, clean ink linework, soft watercolour wash.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    9501,
+    9502,
+    9503
+  ],
+  "errors": []
+}
