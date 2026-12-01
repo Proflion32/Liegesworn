@@ -73,14 +73,22 @@ def start_tunnel(port, workdir):
         os.rename(cf + ".part", cf)
         os.chmod(cf, 0o755)
     log = os.path.join(workdir, f"tunnel-{port}.log")
-    proc = subprocess.Popen([cf, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{port}"],
-                            stdout=open(log, "w"), stderr=subprocess.STDOUT)
-    for _ in range(90):
-        m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", open(log).read())
-        if m:
-            time.sleep(4)
-            return m.group(0), proc
-        time.sleep(1)
+    for attempt in range(6):
+        proc = subprocess.Popen([cf, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{port}"],
+                                stdout=open(log, "w"), stderr=subprocess.STDOUT)
+        for _ in range(60):
+            text = open(log).read()
+            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", text)
+            if m:
+                time.sleep(4)
+                return m.group(0), proc
+            if proc.poll() is not None or "provisioning failed" in text:
+                break
+            time.sleep(1)
+        proc.kill()
+        wait = 20 * (attempt + 1)
+        print(f"Tunnel not ready, retrying in {wait}s")
+        time.sleep(wait)
     raise RuntimeError("Tunnel did not start:\n" + open(log).read()[-2000:])
 
 

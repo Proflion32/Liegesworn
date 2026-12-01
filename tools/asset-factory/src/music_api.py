@@ -77,11 +77,7 @@ class MusicFactory:
 
         @app.get("/health")
         def health():
-            try:
-                ok = requests.get(ACE_URL + "/health", timeout=5).status_code == 200
-            except requests.RequestException:
-                ok = False
-            return {"ok": True, "ace_step": ok}
+            return {"ok": True, "ace_step": _ace_up()}
 
         @app.post("/jobs")
         async def post_job(request: Request):
@@ -113,13 +109,25 @@ class MusicFactory:
             return board.job_page(jid, players)
 
 
+def _ace_up():
+    try:
+        return requests.get(ACE_URL + "/health", timeout=3).status_code == 200
+    except requests.RequestException:
+        return False
+
+
 def start_ace(base, dit_model, lm_model, lm_backend="pt", timeout_min=40):
     common.ensure_uv()
     repo = os.path.join(base, "ACE-Step-1.5")
     if not os.path.exists(repo):
         subprocess.run(["git", "clone", "-q", "--depth", "1", ACE_REPO, repo], check=True)
     subprocess.run(["uv", "sync"], cwd=repo, check=True, capture_output=True)
+    key_file = os.path.join(base, "acestep.key")
+    if os.path.exists(key_file) and _ace_up():
+        return open(key_file).read()
     key = secrets.token_urlsafe(16)
+    with open(key_file, "w") as f:
+        f.write(key)
     env = common.child_env(ACESTEP_API_HOST="127.0.0.1", ACESTEP_API_PORT="8001", ACESTEP_API_KEY=key,
                ACESTEP_CONFIG_PATH=dit_model, ACESTEP_INIT_LLM="true", ACESTEP_LM_MODEL_PATH=lm_model,
                ACESTEP_LM_BACKEND=lm_backend, ACESTEP_USE_FLASH_ATTENTION="false", CUDA_VISIBLE_DEVICES="0")
@@ -127,11 +135,8 @@ def start_ace(base, dit_model, lm_model, lm_backend="pt", timeout_min=40):
     proc = subprocess.Popen(["uv", "run", "acestep-api"], cwd=repo, env=env, stdout=open(log, "w"), stderr=subprocess.STDOUT)
     deadline = time.time() + timeout_min * 60
     while time.time() < deadline:
-        try:
-            if requests.get(ACE_URL + "/health", timeout=3).status_code == 200:
-                return key
-        except requests.RequestException:
-            pass
+        if _ace_up():
+            return key
         if proc.poll() is not None:
             break
         time.sleep(10)
