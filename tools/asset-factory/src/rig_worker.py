@@ -69,7 +69,7 @@ for name in {TEMPLATES!r}:
         raise SystemExit("Cannot download the skeleton template " + name + ". Accept the terms at "
                          "https://huggingface.co/datasets/jasongzy/Mixamo and add an HF_TOKEN secret. " + repr(last))
 """
-        _run([self.python, "-c", script])
+        _run([self.python, "-c", script], env=common.child_env())
 
     def run(self, job_dir, model_path, fingers=False):
         out = os.path.join(job_dir, "model_rigged.glb")
@@ -78,7 +78,7 @@ for name in {TEMPLATES!r}:
             cmd.append("--fingers")
         t0 = time.time()
         with self.lock:
-            _run(cmd, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(self.gpu)), timeout=1800)
+            _run(cmd, env=common.child_env(CUDA_VISIBLE_DEVICES=str(self.gpu)), timeout=1800)
         segments, names = skeleton(out)
         return {"rig_s": round(time.time() - t0, 1), "bones": len(names), "names": names,
                 "segments": segments, "file_mb": round(os.path.getsize(out) / 1e6, 2)}

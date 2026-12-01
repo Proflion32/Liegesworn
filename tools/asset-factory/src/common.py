@@ -49,6 +49,10 @@ def ensure_uv():
         os.environ["PATH"] = os.path.expanduser("~/.local/bin") + ":" + os.environ["PATH"]
 
 
+def child_env(**extra):
+    return dict(os.environ, MPLBACKEND="Agg", **extra)
+
+
 def safe_name(s, default="asset"):
     s = re.sub(r"[^a-zA-Z0-9_-]+", "-", str(s or "")).strip("-").lower()
     return s[:48] or default

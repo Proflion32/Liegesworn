@@ -123,7 +123,7 @@ def start_ace(base, dit_model, lm_model, lm_backend="pt", timeout_min=40):
         subprocess.run(["git", "clone", "-q", "--depth", "1", ACE_REPO, repo], check=True)
     subprocess.run(["uv", "sync"], cwd=repo, check=True, capture_output=True)
     key = secrets.token_urlsafe(16)
-    env = dict(os.environ, ACESTEP_API_HOST="127.0.0.1", ACESTEP_API_PORT="8001", ACESTEP_API_KEY=key,
+    env = common.child_env(ACESTEP_API_HOST="127.0.0.1", ACESTEP_API_PORT="8001", ACESTEP_API_KEY=key,
                ACESTEP_CONFIG_PATH=dit_model, ACESTEP_INIT_LLM="true", ACESTEP_LM_MODEL_PATH=lm_model,
                ACESTEP_LM_BACKEND=lm_backend, ACESTEP_USE_FLASH_ATTENTION="false", CUDA_VISIBLE_DEVICES="0")
     log = os.path.join(base, "acestep.log")
