@@ -1,0 +1,19 @@
+{
+  "name": "bastion-warden-animal",
+  "count": 3,
+  "seed": 112,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "refs/ca-style-capybara.png",
+    "refs/ca-style-redpanda.png"
+  ],
+  "prompt": "Images 1 and 2 show the rendering style only: soft stylised 3D character render, premium cute fantasy game hero, rounded chunky forms, big friendly expressive eyes, short fluffy fur with soft detail, smooth matte cloth, gentle even studio lighting. Do not copy their species, clothes, props or dark background. Render a new character in exactly that style: an anthropomorphic hedgehog, standing upright, full body, front view, T-pose with both arms held straight out to the sides at shoulder height, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Isolated on a pure flat white background, no floor, no ground, no cast shadow, no gradient. No weapon, nothing held. Clothing and armour made of a few large simple shapes, no engraving, no emblem, no small dangling details. He is a rank-and-file spearman: a round sturdy hedgehog with brown spines along his back and head, a cream face, wearing a plain steel kettle helmet with a wide brim, small round steel shoulder plates, a pale blue padded tunic, one brown leather strap across the chest, a brown belt and dark brown boots.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    112,
+    113,
+    114
+  ],
+  "errors": []
+}

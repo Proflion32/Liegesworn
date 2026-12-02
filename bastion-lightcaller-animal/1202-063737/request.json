@@ -1,0 +1,19 @@
+{
+  "name": "bastion-lightcaller-animal",
+  "count": 3,
+  "seed": 113,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "refs/ca-style-capybara.png",
+    "refs/ca-style-redpanda.png"
+  ],
+  "prompt": "Images 1 and 2 show the rendering style only: soft stylised 3D character render, premium cute fantasy game hero, rounded chunky forms, big friendly expressive eyes, short fluffy fur with soft detail, smooth matte cloth, gentle even studio lighting. Do not copy their species, clothes, props or dark background. Render a new character in exactly that style: an anthropomorphic white rabbit, standing upright, full body, front view, T-pose with both arms held straight out to the sides at shoulder height, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Isolated on a pure flat white background, no floor, no ground, no cast shadow, no gradient. No weapon, nothing held. Clothing and armour made of a few large simple shapes, no engraving, no emblem, no small dangling details. She is a gentle healer priestess: a soft cream-white rabbit with long upright ears and pink inner ears, wearing a long plain warm ivory robe with wide sleeves and soft grey-blue shading in the folds, a simple slate-grey sash, and an ivory hood resting on her shoulders between her ears.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    113,
+    114,
+    115
+  ],
+  "errors": []
+}
