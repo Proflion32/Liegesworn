@@ -1,0 +1,16 @@
+{
+  "name": "bastion-captain-suede",
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Cute stylised fantasy hero rendered like a character from a high-quality animated feature film, soft and expressive, not a plastic toy. The body surface is smooth like soft suede, with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big friendly glossy eyes with a white highlight and a gentle expression. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, writing or letters. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. An anthropomorphic badger knight captain: a classic European badger face: the face is pure white with two wide solid jet-black stripes, one on each side, each running from beside the nose up over the eye and back to the ear, so the face reads clearly as black-white-black-white-black stripes; short rounded ears with white tips, grey body, black paws and feet. Rounded matte steel breastplate, big round steel pauldrons, steel bracers and boots, a dark belt, a plain white tabard panel and a short plain white cape.",
+  "seed": 171,
+  "count": 4,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    171,
+    172,
+    173,
+    174
+  ],
+  "errors": []
+}
