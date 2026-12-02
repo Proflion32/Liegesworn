@@ -51,7 +51,7 @@ jobs:
           CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
           REQUESTS: ${{ inputs.requests }}
         run: |
-          pip install -q requests pillow
+          pip install -q requests pillow numpy scipy opencv-python-headless
           python tools/art/generate.py --requests "$REQUESTS" --model "${{ inputs.model }}" --out out
 
       - name: Commit images

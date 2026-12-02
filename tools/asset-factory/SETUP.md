@@ -29,7 +29,9 @@ cannot look up their own account, so set the account ID next to each token.
     gh workflow run art.yml -f requests='[{"name": "knight", "prompt": "...", "count": 4}]'
 
 Each prompt is sent as written. `refs` takes up to four earlier images from the art branch
-(`"<name>/<run>/image_0.png"`) as style and design references.
+(`"<name>/<run>/image_0.png"`) as style and design references. `"smooth": true` flattens fur, grain and
+reflections inside the character's outline so the image converts to 3D cleanly; `tools/art/smooth.py` does the
+same for existing images.
 
 ## Moving files
 The `courier` workflow carries files between the repo and a running factory, using the factory link:

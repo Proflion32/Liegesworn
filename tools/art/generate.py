@@ -6,8 +6,11 @@ import os
 import random
 import time
 
+import numpy as np
 import requests
 from PIL import Image, ImageDraw
+
+from smooth import smooth
 
 API = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/@cf/black-forest-labs/{model}"
 
@@ -112,6 +115,8 @@ def main():
             except Rejected as e:
                 errors.append(f"seed {seed}: {e}")
                 continue
+            if req.get("smooth"):
+                im = Image.fromarray(smooth(np.asarray(im.convert("RGB"))))
             im.save(os.path.join(folder, f"image_{len(images)}.png"))
             images.append(im)
             seeds.append(seed)
