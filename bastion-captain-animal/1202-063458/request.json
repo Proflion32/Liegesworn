@@ -1,0 +1,19 @@
+{
+  "name": "bastion-captain-animal",
+  "count": 3,
+  "seed": 101,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "refs/ca-style-capybara.png",
+    "refs/ca-style-redpanda.png"
+  ],
+  "prompt": "Images 1 and 2 show the rendering style only: soft stylised 3D character render, premium cute fantasy game hero, rounded chunky forms, big friendly expressive eyes, short fluffy fur with soft detail, smooth matte cloth, gentle studio lighting. Do not copy their species, clothes or props. Render a new character in exactly that style: an anthropomorphic badger, standing upright, full body, front view, strict T-pose with both arms held straight out to the sides at shoulder height, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it, plain very light grey background, no shadow on the ground, no weapon, nothing held. Clothing and armour made of a few large simple shapes in white and polished steel, no engraving, no emblem, no small dangling details. He is the captain of a white-and-steel holy order: a stout brave badger with the classic black-and-white striped face, wearing a rounded polished steel breastplate, big round steel pauldrons, steel gauntlets and boots, a white tabard panel, a dark belt and a short plain white cape.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "errors": []
+}
