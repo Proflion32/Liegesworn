@@ -1,0 +1,16 @@
+{
+  "name": "bastion-lightcaller-suede",
+  "count": 3,
+  "seed": 163,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Cute stylised fantasy hero rendered like a character from a high-quality animated feature film, soft and expressive, not a plastic toy. The body surface is smooth like soft suede, with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big friendly glossy eyes with a white highlight and a gentle expression. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, writing or letters. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. An anthropomorphic rabbit healer priestess: warm cinnamon-brown body, a cream muzzle and chin, long upright ears with soft pink insides, brown paws. A long powder-blue robe with wide sleeves and a narrow white trim along the edges, a powder-blue hood around her head with her ears through it, and a slate-grey scarf tied at the neck.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    163,
+    164
+  ],
+  "errors": [
+    "seed 165: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (385a711b-e943-4e67-9f57-b766ed424b5f)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}

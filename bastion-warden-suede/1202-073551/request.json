@@ -1,0 +1,15 @@
+{
+  "name": "bastion-warden-suede",
+  "count": 3,
+  "seed": 162,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Cute stylised fantasy hero rendered like a character from a high-quality animated feature film, soft and expressive, not a plastic toy. The body surface is smooth like soft suede, with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big friendly glossy eyes with a white highlight and a gentle expression. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, writing or letters. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. An anthropomorphic hedgehog spearman: a cream face and belly, a crown and back of a few large smooth rounded brown spikes sculpted as part of his body, dark brown paws. A plain matte steel kettle helmet with a wide round brim, small round steel shoulder plates, a pale blue tunic, two brown leather straps crossing his chest, a brown belt and dark brown boots.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    162,
+    163,
+    164
+  ],
+  "errors": []
+}
