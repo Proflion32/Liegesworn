@@ -1,0 +1,17 @@
+{
+  "name": "bastion-lightcaller-clean",
+  "count": 2,
+  "seed": 123,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-lightcaller-animal/1202-063737/image_0.png"
+  ],
+  "prompt": "Image 1 is the character. Redraw image 1 with exactly the same character, design, colours, proportions, pose, framing and size in the frame, but as a clean game-ready stylised 3D model render: smooth simplified surfaces like a hand-painted low-poly mobile game character. Fur is rendered as smooth solid sculpted shapes with no individual hairs, no fuzz and no whisker strands; only a few large soft fur tufts at the edges. Clean flat colour areas with simple soft shading. Metal is matte brushed steel with a soft gradient, no mirror reflections, no bright specular highlights. Cloth is smooth and plain with no weave, no stitching, no seams, no wear, no dirt, no scratches. Eyes stay big, glossy and simple. Even flat studio lighting, isolated on a pure flat white background, no floor, no cast shadow. Keep her long upright ears with smooth pink inner ears.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    123,
+    124
+  ],
+  "errors": []
+}
