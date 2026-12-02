@@ -1,9 +1,9 @@
 {
  "bastion": {
   "banner": "bastion-banner/1201-074146/image_1.png",
-  "captain": "bastion-captain-animal/1202-063737/image_2_smooth.png",
-  "warden": "bastion-warden-animal/1202-063737/image_1_smooth.png",
-  "lightcaller": "bastion-lightcaller-cinnamon/1202-070250/image_2.png",
+  "captain": "bastion-captain-suede/1202-073820/image_2.png",
+  "warden": "bastion-warden-suede/1202-073551/image_1.png",
+  "lightcaller": "bastion-lightcaller-suede/1202-073551/image_0.png",
   "captain-sword": "bastion-captain-sword/1201-075124/image_0.png",
   "warden-spear": "bastion-warden-spear/1201-075400/image_0.png",
   "warden-shield": "bastion-warden-shield/1201-075124/image_1.png"
