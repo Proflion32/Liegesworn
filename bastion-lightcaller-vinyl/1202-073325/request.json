@@ -1,0 +1,15 @@
+{
+  "name": "bastion-lightcaller-vinyl",
+  "count": 3,
+  "seed": 153,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Cute stylised fantasy game character model, rendered like a smooth sculpted matte vinyl figure with hand-painted flat colours: the body is one smooth continuous surface with no fur, no hair strands, no fuzz, no whiskers and no texture anywhere; animal markings are clean painted colour shapes. Rounded chunky proportions, big head, big simple glossy black eyes with one white highlight, small rounded nose. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets or reflections. Full body, front view, T-pose with both arms held straight out to the sides at shoulder height, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held. An anthropomorphic rabbit healer priestess: warm cinnamon-brown body, a cream muzzle and chin, long upright ears with soft pink insides, brown paws and feet. Wearing a long powder-blue robe with wide sleeves and a narrow white trim along the edges, a powder-blue hood resting around her head with her ears through it, and a slate-grey scarf tied at the neck.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    153,
+    154,
+    155
+  ],
+  "errors": []
+}

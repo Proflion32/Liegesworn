@@ -1,0 +1,15 @@
+{
+  "name": "bastion-captain-vinyl",
+  "count": 3,
+  "seed": 151,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Cute stylised fantasy game character model, rendered like a smooth sculpted matte vinyl figure with hand-painted flat colours: the body is one smooth continuous surface with no fur, no hair strands, no fuzz, no whiskers and no texture anywhere; animal markings are clean painted colour shapes. Rounded chunky proportions, big head, big simple glossy black eyes with one white highlight, small rounded nose. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets or reflections. Full body, front view, T-pose with both arms held straight out to the sides at shoulder height, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held. An anthropomorphic badger captain of a white-and-steel holy order: grey body, a white face with two bold black stripes running over the eyes to the ears, black paws and feet. Wearing a rounded matte steel breastplate, big round steel pauldrons, steel bracers and boots, a dark belt, a white tabard panel and a short plain white cape.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    151,
+    152,
+    153
+  ],
+  "errors": []
+}
