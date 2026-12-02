@@ -1,0 +1,19 @@
+{
+  "name": "bastion-lightcaller-cinnamon",
+  "count": 3,
+  "seed": 141,
+  "width": 1024,
+  "height": 1024,
+  "smooth": true,
+  "refs": [
+    "bastion-lightcaller-animal/1202-063737/image_0_smooth.png"
+  ],
+  "prompt": "Image 1 is the character. Redraw image 1 with exactly the same character design, proportions, pose, framing, size in the frame and the same soft stylised 3D render style, but change her colours: her fur is a warm cinnamon brown all over, with a cream muzzle, cream chin and soft pink inner ears; her long robe and hood are a soft powder blue with a narrow white trim along the edges and sleeve cuffs; the sash stays slate grey. No white fur. Keep the surfaces smooth and simple: fur as smooth soft volumes with no individual hairs or whisker strands, plain smooth cloth with no weave or stitching. Big glossy simple eyes. Even soft studio lighting, isolated on a pure flat white background, no floor, no cast shadow.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    141,
+    142,
+    143
+  ],
+  "errors": []
+}
