@@ -1,0 +1,18 @@
+{
+  "name": "bastion-warden-clean",
+  "count": 3,
+  "seed": 132,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-warden-animal/1202-063737/image_1.png"
+  ],
+  "prompt": "Image 1 is the character. Redraw image 1 with exactly the same character, design, colours, proportions, pose, framing and size in the frame. Keep it a fully three-dimensional stylised 3D render with real volume and soft rounded shading; do not make it flat, 2D, cel-shaded or vector. Only simplify the surface detail so it is game-ready: fur as smooth sculpted soft volumes with no individual hairs, no fuzz and no whisker strands; clean even colour areas; matte brushed steel with soft gradients and no mirror reflections or bright highlights; smooth plain cloth with no weave, stitching, seams, wear or dirt. Eyes stay big, glossy and simple. Even soft studio lighting, isolated on a pure flat white background, no floor, no cast shadow. Keep his own brown hedgehog spines growing from his head, back and sides as rounded clusters of smooth sculpted soft cone-shaped spikes, part of his body, not metal and not attached to the helmet. The helmet stays the same plain smooth steel kettle helmet. Cream face and belly, pale blue tunic, brown straps and boots.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    132,
+    133,
+    134
+  ],
+  "errors": []
+}
