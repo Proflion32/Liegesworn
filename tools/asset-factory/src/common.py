@@ -1,7 +1,10 @@
+import io
+import json
 import os
 import re
 import shutil
 import subprocess
+import tarfile
 import time
 import urllib.request
 from dataclasses import dataclass
@@ -33,16 +36,27 @@ class Runtime:
         return cls(work, base, out, caps, colab)
 
 
-def hf_token():
+def secret(name):
     try:
         if "COLAB_RELEASE_TAG" in os.environ:
             from google.colab import userdata
-            return userdata.get("HF_TOKEN")
+            return userdata.get(name)
         from kaggle_secrets import UserSecretsClient
-        return UserSecretsClient().get_secret("HF_TOKEN")
-    except Exception as e:
-        print(f"No HF_TOKEN secret ({e!r}); rigging may fail")
+        return UserSecretsClient().get_secret(name)
+    except Exception:
         return None
+
+
+def hf_token():
+    token = secret("HF_TOKEN")
+    if not token:
+        print("No HF_TOKEN secret; rigging may fail")
+    return token
+
+
+def ngrok_tokens(slots=5):
+    names = ["NGROK_TOKEN"] + [f"NGROK_TOKEN_{i}" for i in range(1, slots + 1)]
+    return [t for t in map(secret, names) if t]
 
 
 def fetch(url, timeout=60):
@@ -73,12 +87,61 @@ def safe_name(s, default="asset"):
 
 
 def start_tunnel(port, workdir):
-    cf = os.path.join(workdir, "cloudflared")
-    if not os.path.exists(cf):
-        urllib.request.urlretrieve(
-            "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64", cf + ".part")
-        os.rename(cf + ".part", cf)
-        os.chmod(cf, 0o755)
+    for i, token in enumerate(ngrok_tokens(), 1):
+        try:
+            return _ngrok(port, workdir, token)
+        except RuntimeError as e:
+            print(f"ngrok account {i} unavailable: {e}")
+    return _quick_tunnel(port, workdir)
+
+
+def _binary(workdir, name, url):
+    path = os.path.join(workdir, name)
+    if not os.path.exists(path):
+        if url.endswith(".tgz"):
+            with tarfile.open(fileobj=io.BytesIO(fetch(url, timeout=300))) as tar:
+                tar.extract(name, workdir)
+        else:
+            urllib.request.urlretrieve(url, path + ".part")
+            os.rename(path + ".part", path)
+        os.chmod(path, 0o755)
+    return path
+
+
+def _ngrok(port, workdir, token):
+    exe = _binary(workdir, "ngrok", "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz")
+    log = os.path.join(workdir, f"ngrok-{port}.log")
+    proc = subprocess.Popen([exe, "http", str(port), "--authtoken", token, "--log", log, "--log-format", "json"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    for _ in range(40):
+        time.sleep(1)
+        for entry in _json_lines(log):
+            if entry.get("url", "").startswith("https://"):
+                return entry["url"], proc
+            if entry.get("lvl") in ("eror", "crit") or "ERR_NGROK" in entry.get("err", ""):
+                proc.kill()
+                raise RuntimeError(entry.get("err") or entry.get("msg"))
+        if proc.poll() is not None:
+            raise RuntimeError("agent exited")
+    proc.kill()
+    raise RuntimeError("timed out")
+
+
+def _json_lines(path):
+    if not os.path.exists(path):
+        return []
+    entries = []
+    for line in open(path).read().splitlines():
+        try:
+            entries.append(json.loads(line))
+        except json.JSONDecodeError:
+            pass
+    return entries
+
+
+def _quick_tunnel(port, workdir):
+    cf = _binary(workdir, "cloudflared",
+                 "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64")
     log = os.path.join(workdir, f"tunnel-{port}.log")
     for attempt in range(6):
         proc = subprocess.Popen([cf, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{port}"],

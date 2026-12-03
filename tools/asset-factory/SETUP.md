@@ -16,6 +16,10 @@ and carry the code they need from `src/`.
 Run all. The cell that starts the factory prints the page link; jobs queue until the models finish loading.
 The last cell stops the session after `IDLE_STOP_MIN` idle minutes.
 
+The link comes from ngrok when an `NGROK_TOKEN` secret (or `NGROK_TOKEN_1` to `_5`) is set, trying each token
+in turn; without one it falls back to a Cloudflare quick tunnel, which Kaggle's shared addresses often get
+rate-limited on. Each free ngrok account runs one tunnel at a time, so two factories at once need two tokens.
+
 The rig factory needs an `HF_TOKEN` secret from an account that accepted the terms at
 huggingface.co/datasets/jasongzy/Mixamo. It outputs a T-pose GLB with a Mixamo-standard skeleton,
 which Godot retargets animations onto.

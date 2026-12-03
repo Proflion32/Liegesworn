@@ -12,7 +12,7 @@ class Factory:
     def __init__(self, link):
         parts = urlsplit(link)
         self.base = f"{parts.scheme}://{parts.netloc}"
-        self.headers = {"x-token": parse_qs(parts.query)["token"][0]}
+        self.headers = {"x-token": parse_qs(parts.query)["token"][0], "ngrok-skip-browser-warning": "1"}
 
     def get(self, path, **kw):
         r = requests.get(self.base + path, headers=self.headers, timeout=300, **kw)
