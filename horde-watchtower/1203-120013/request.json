@@ -1,0 +1,15 @@
+{
+  "name": "horde-watchtower",
+  "seed": 622,
+  "prompt": "Building for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no brick pattern, no cracks, no moss, no windows with glass, no characters, no writing. Shown whole, three-quarter front view from slightly above, standing on its own small round flat grassy base, the whole building inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A small chunky lookout tower for a rugged tribal faction: a tall tapered tower of thick smooth dark charcoal logs, an open wooden platform at the top under a pointed rust-red hide roof on four sturdy posts, and a small rounded wooden door at the bottom. No spikes, no skulls.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    622,
+    623,
+    624
+  ],
+  "errors": []
+}
