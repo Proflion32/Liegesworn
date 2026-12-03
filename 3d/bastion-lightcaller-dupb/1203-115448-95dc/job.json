@@ -1,0 +1,52 @@
+{
+  "id": "1203-115448-95dc",
+  "kind": "3d",
+  "name": "bastion-lightcaller-dupb",
+  "status": "done",
+  "created": 1796298888.088067,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-lightcaller-dupb",
+    "res": 1024,
+    "faces": 50000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796300288.19763,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 677.1,
+    "raw": {
+      "file_mb": 10.12,
+      "faces": 283414,
+      "vertices": 195323,
+      "extents": [
+        0.841,
+        1.003,
+        0.378
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.83,
+      "faces": 50000,
+      "vertices": 33507,
+      "extents": [
+        0.84,
+        1.003,
+        0.379
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 707.4
+}
