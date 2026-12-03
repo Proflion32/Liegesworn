@@ -1,0 +1,18 @@
+{
+  "name": "horde-bonemender",
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-captain-suede/1202-073820/image_2.png"
+  ],
+  "prompt": "Image 1 shows the art style only: a cute stylised fantasy hero rendered like a character from a high-quality animated feature film. Match its rendering, smooth suede-like surfaces, proportions, head size and framing exactly, but do not copy its species, colours, clothes or armour. The body surface is smooth like soft suede with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big glossy eyes with a white highlight. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, spikes, writing or letters, nothing dangling. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. The faction palette is charcoal grey, rust red and warm ember orange with dark iron. An anthropomorphic toad healer: a short wide squat olive-green toad with a pale cream belly, big round golden eyes and a calm wise smile. Wearing a simple hooded ember-orange shaman cloak open at the front, a charcoal sash, and a plain smooth bone-white torc ring worn around the neck, a simple solid curved band, not a bone shape.",
+  "count": 3,
+  "seed": 312,
+  "model": "flux-2-klein-4b",
+  "seeds": [],
+  "errors": [
+    "seed 312: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (857fb4df-a4d7-45f2-ac4c-d05fa6634538)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}",
+    "seed 313: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (3722f1e8-99b3-4171-841f-eb8a27ef6d4f)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}",
+    "seed 314: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (a3e07046-6952-4cb2-a4c1-6e7e755e9866)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}
