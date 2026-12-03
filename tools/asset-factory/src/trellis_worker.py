@@ -145,9 +145,11 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
         if "--listen" in help_txt:
             cands.append(base + ["--listen", f"127.0.0.1:{port}"])
         log_path = os.path.join(self.base, f"trellis-server{gpu}.log")
+        scratch = os.path.join(self.base, f"server{gpu}")
+        os.makedirs(scratch, exist_ok=True)
         for cmd in cands:
-            p = subprocess.Popen(cmd, stdout=open(log_path, "w"), stderr=subprocess.STDOUT,
-                                 env=dict(self.run_env, CUDA_VISIBLE_DEVICES=str(gpu)))
+            p = subprocess.Popen(cmd, stdout=open(log_path, "w"), stderr=subprocess.STDOUT, cwd=scratch,
+                                 env=dict(self.run_env, CUDA_VISIBLE_DEVICES=str(gpu), TMPDIR=scratch))
             for _ in range(300):
                 if self._healthy(port):
                     self.procs.append(p)
