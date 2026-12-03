@@ -36,7 +36,8 @@ Each prompt is sent as written. `refs` takes up to four earlier images from the 
 (`"<name>/<run>/image_0.png"`) as style and design references. `"smooth": true` flattens fur, grain and
 reflections inside the character's outline so the image converts to 3D cleanly; `tools/art/smooth.py` does the
 same for existing images. Banners skip TRELLIS: `tools/art/banner.py` cuts the flat banner art out of its
-background and maps it onto a double-sided panel GLB.
+background and maps it onto a double-sided panel GLB. Bows come from `tools/art/bow.py`, which builds the limb,
+grip, tips and string from a colour scheme, since image models draw bows badly.
 
 ## Moving files
 The `courier` workflow carries files between the repo and a running factory, using the factory link:
