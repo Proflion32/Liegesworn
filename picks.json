@@ -12,7 +12,8 @@
   "watchtower": "bastion-watchtower/1203-115828/image_0.png",
   "archer": "bastion-archer/1203-120342/image_2.png",
   "knight": "bastion-knight/1203-121300/image_1.png",
-  "knight-hammer": "bastion-knight-hammer/1203-125802/image_0.png"
+  "knight-hammer": "bastion-knight-hammer/1203-125802/image_0.png",
+  "levy": "bastion-levy/1203-130125/image_1.png"
  },
  "horde": {
   "warchief": "horde-warchief/1203-112945/image_2.png",
@@ -27,7 +28,8 @@
   "slinger": "horde-slinger/1203-120342/image_1.png",
   "slinger-sling": "horde-slinger-sling/1203-120801/image_0.png",
   "bruiser": "horde-bruiser/1203-121300/image_0.png",
-  "bruiser-maul": "horde-bruiser-maul/1203-125802/image_1.png"
+  "bruiser-maul": "horde-bruiser-maul/1203-125802/image_1.png",
+  "levy": "horde-levy/1203-130125/image_1.png"
  },
  "covenant": {
   "commander": "covenant-raven/1203-113722/image_0.png",
