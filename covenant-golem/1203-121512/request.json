@@ -1,0 +1,15 @@
+{
+  "name": "covenant-golem",
+  "seed": 913,
+  "prompt": "A cute stylised fantasy creature rendered like a character from a high-quality animated feature film, smooth simplified sculpted shapes with clean flat colour and soft shading, no texture. A big round friendly stone golem made of a few large chunky smooth rounded slate-grey stone blocks stacked together: a wide boulder torso, a small round boulder head with two big glowing soft teal eyes and a tiny gentle smile, chunky block arms held straight out to the sides in a T-pose, chunky block legs slightly apart, a few smooth flat lavender moss patches painted on the shoulders, and a plain pale bone-white sash across the chest. Clear visible seams between the stone blocks. Full body, front view, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, nothing held, no text. Spooky-cute and friendly, no skulls.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    913,
+    914,
+    915
+  ],
+  "errors": []
+}
