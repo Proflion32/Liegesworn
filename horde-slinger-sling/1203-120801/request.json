@@ -1,0 +1,15 @@
+{
+  "name": "horde-slinger-sling",
+  "seed": 802,
+  "prompt": "Prop for a cute stylised animated-film fantasy game: rendered like an object from a high-quality animated feature film, smooth simplified sculpted shapes, chunky friendly proportions, clean flat colour areas with soft shading, no wood grain, no scratches, no texture. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it, no engraving, no writing, nothing dangling. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow. A simple hunting sling laid out flat and vertical: a small rust-red leather pouch in the middle holding one round grey stone, with two short thick charcoal cords hanging straight down from it, each ending in a small loop. Compact and chunky.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    802,
+    803,
+    804
+  ],
+  "errors": []
+}
