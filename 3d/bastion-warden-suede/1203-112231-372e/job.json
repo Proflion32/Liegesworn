@@ -1,0 +1,51 @@
+{
+  "id": "1203-112231-372e",
+  "kind": "3d",
+  "name": "bastion-warden-suede",
+  "status": "done",
+  "created": 1796296951.0123053,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-warden-suede",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796296951.2699482,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 1293.0,
+    "raw": {
+      "file_mb": 13.92,
+      "faces": 282436,
+      "vertices": 296029,
+      "extents": [
+        0.947,
+        1.003,
+        0.78
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 6.17,
+      "faces": 50000,
+      "vertices": 57712,
+      "extents": [
+        0.948,
+        1.003,
+        0.78
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 1333.1
+}
