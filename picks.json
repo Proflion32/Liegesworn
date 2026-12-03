@@ -10,7 +10,8 @@
   "lightcaller-staff": "bastion-lightcaller-staff/1203-112526/image_2.png",
   "keep": "bastion-keep/1203-115828/image_0.png",
   "watchtower": "bastion-watchtower/1203-115828/image_0.png",
-  "archer": "bastion-archer/1203-120342/image_2.png"
+  "archer": "bastion-archer/1203-120342/image_2.png",
+  "knight": "bastion-knight/1203-121300/image_1.png"
  },
  "horde": {
   "warchief": "horde-warchief/1203-112945/image_2.png",
@@ -23,7 +24,8 @@
   "keep": "horde-keep/1203-120013/image_1.png",
   "watchtower": "horde-watchtower/1203-120013/image_1.png",
   "slinger": "horde-slinger/1203-120342/image_1.png",
-  "slinger-sling": "horde-slinger-sling/1203-120801/image_0.png"
+  "slinger-sling": "horde-slinger-sling/1203-120801/image_0.png",
+  "bruiser": "horde-bruiser/1203-121300/image_0.png"
  },
  "covenant": {
   "commander": "covenant-raven/1203-113722/image_0.png",
