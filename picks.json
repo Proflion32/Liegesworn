@@ -13,5 +13,10 @@
   "warchief": "horde-warchief/1203-112945/image_2.png",
   "grunt": "horde-grunt/1203-113425/image_0.png",
   "bonemender": "horde-bonemender/1203-113425/image_0.png"
+ },
+ "covenant": {
+  "commander": "covenant-raven/1203-113722/image_0.png",
+  "footsoldier": "covenant-bat/1203-113722/image_1.png",
+  "healer": "covenant-opossum/1203-114517/image_1.png"
  }
 }
