@@ -1,0 +1,15 @@
+{
+  "name": "bastion-keep",
+  "seed": 613,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Building for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no brick pattern, no cracks, no moss, no windows with glass, no characters, no writing. Shown whole, three-quarter front view from slightly above, standing on its own small round flat grassy base, the whole building inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A small chunky round castle keep for the white-and-steel order: a fat round warm medium-grey stone tower with smooth walls, a wide crenellated top, a pointed powder-blue cone roof, a big rounded wooden door with steel bands, and two small round side turrets with blue cone roofs.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    613,
+    614,
+    615
+  ],
+  "errors": []
+}
