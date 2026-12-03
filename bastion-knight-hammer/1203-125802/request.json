@@ -1,0 +1,15 @@
+{
+  "name": "bastion-knight-hammer",
+  "seed": 1001,
+  "prompt": "Prop for a cute stylised animated-film fantasy game: rendered like an object from a high-quality animated feature film, smooth simplified sculpted shapes, chunky friendly proportions, clean flat colour areas with soft shading, no wood grain, no scratches, no texture. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it, no engraving, no writing, nothing dangling. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow. A chunky two-handed warhammer for a big knight: a broad rounded rectangular head of smooth matte steel with flat faces on both sides, a thick straight pale wooden haft with a powder-blue grip wrap, and a round steel pommel. Standing vertical with the head at the top.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1001,
+    1002,
+    1003
+  ],
+  "errors": []
+}
