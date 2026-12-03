@@ -1,0 +1,51 @@
+{
+  "id": "1203-112231-c9b0",
+  "kind": "3d",
+  "name": "bastion-lightcaller-suede",
+  "status": "done",
+  "created": 1796296951.385377,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-lightcaller-suede",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796298284.3192635,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 311.1,
+    "raw": {
+      "file_mb": 10.01,
+      "faces": 286510,
+      "vertices": 188642,
+      "extents": [
+        0.31,
+        1.0,
+        0.112
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.6,
+      "faces": 49986,
+      "vertices": 27980,
+      "extents": [
+        0.31,
+        1.0,
+        0.112
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 341.5
+}
