@@ -8,5 +8,10 @@
   "warden-spear": "bastion-warden-spear-v2/1203-112526/image_0.png",
   "warden-shield": "bastion-warden-shield-v2/1203-112526/image_0.png",
   "lightcaller-staff": "bastion-lightcaller-staff/1203-112526/image_2.png"
+ },
+ "horde": {
+  "warchief": "horde-warchief/1203-112945/image_2.png",
+  "grunt": "horde-grunt/1203-113425/image_0.png",
+  "bonemender": "horde-bonemender/1203-113425/image_0.png"
  }
 }
