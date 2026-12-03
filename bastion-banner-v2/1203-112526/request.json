@@ -1,0 +1,18 @@
+{
+  "name": "bastion-banner-v2",
+  "seed": 205,
+  "refs": [
+    "bastion-captain-suede/1202-073820/image_2.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours and materials. A single tall hanging war banner, no character: a long rectangular white cloth banner with a pointed bottom edge, hanging straight from a plain horizontal wooden crossbar, with a narrow powder-blue border. In the centre one simple bold steel-grey emblem: a plain heater-shaped shield outline with a single upright sword inside it, flat clean shapes, no detail, no writing. Front view, perfectly straight, whole banner inside the frame. Smooth matte cloth with soft gentle folds. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    205,
+    206,
+    207
+  ],
+  "errors": []
+}

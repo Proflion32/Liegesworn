@@ -1,0 +1,18 @@
+{
+  "name": "bastion-warden-shield-v2",
+  "seed": 203,
+  "refs": [
+    "bastion-warden-suede/1202-073551/image_1.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the hedgehog spearman who carries it. A round chunky shield seen straight from the front: a pale blue painted wooden face, a wide plain steel rim, and a round steel boss in the centre. Completely plain face, no symbol.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    203,
+    204,
+    205
+  ],
+  "errors": []
+}
