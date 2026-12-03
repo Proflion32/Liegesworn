@@ -9,7 +9,8 @@
   "warden-shield": "bastion-warden-shield-v2/1203-112526/image_0.png",
   "lightcaller-staff": "bastion-lightcaller-staff/1203-112526/image_2.png",
   "keep": "bastion-keep/1203-115828/image_0.png",
-  "watchtower": "bastion-watchtower/1203-115828/image_0.png"
+  "watchtower": "bastion-watchtower/1203-115828/image_0.png",
+  "archer": "bastion-archer/1203-120342/image_2.png"
  },
  "horde": {
   "warchief": "horde-warchief/1203-112945/image_2.png",
@@ -20,7 +21,8 @@
   "grunt-club": "horde-grunt-club/1203-115046/image_1.png",
   "banner": "horde-banner/1203-115622/image_2.png",
   "keep": "horde-keep/1203-120013/image_1.png",
-  "watchtower": "horde-watchtower/1203-120013/image_1.png"
+  "watchtower": "horde-watchtower/1203-120013/image_1.png",
+  "slinger": "horde-slinger/1203-120342/image_1.png"
  },
  "covenant": {
   "commander": "covenant-raven/1203-113722/image_0.png",
