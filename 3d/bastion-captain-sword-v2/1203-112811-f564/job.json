@@ -1,0 +1,52 @@
+{
+  "id": "1203-112811-f564",
+  "kind": "3d",
+  "name": "bastion-captain-sword-v2",
+  "status": "done",
+  "created": 1796297291.8634493,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-captain-sword-v2",
+    "res": 1024,
+    "faces": 8000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796298284.3293936,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 280.0,
+    "raw": {
+      "file_mb": 9.76,
+      "faces": 285884,
+      "vertices": 181573,
+      "extents": [
+        0.31,
+        1.001,
+        0.112
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.53,
+      "faces": 7984,
+      "vertices": 5050,
+      "extents": [
+        0.31,
+        1.0,
+        0.112
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 310.8
+}
