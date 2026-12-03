@@ -1,0 +1,52 @@
+{
+  "id": "1203-112813-6cc3",
+  "kind": "3d",
+  "name": "bastion-banner-v2",
+  "status": "done",
+  "created": 1796297293.5403433,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-banner-v2",
+    "res": 1024,
+    "faces": 6000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796299043.0251975,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 382.0,
+    "raw": {
+      "file_mb": 9.8,
+      "faces": 283696,
+      "vertices": 182971,
+      "extents": [
+        0.676,
+        1.002,
+        0.034
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.63,
+      "faces": 6000,
+      "vertices": 4160,
+      "extents": [
+        0.676,
+        0.999,
+        0.034
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 6000
+  },
+  "seconds": 407.2
+}
