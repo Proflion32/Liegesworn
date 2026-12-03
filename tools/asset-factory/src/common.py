@@ -85,11 +85,11 @@ def start_tunnel(port, workdir):
                                 stdout=open(log, "w"), stderr=subprocess.STDOUT)
         for _ in range(60):
             text = open(log).read()
-            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", text)
+            m = re.search(r"https://(?!api\.)[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com", text)
             if m:
                 time.sleep(4)
                 return m.group(0), proc
-            if proc.poll() is not None or "provisioning failed" in text:
+            if proc.poll() is not None or "provisioning failed" in text or "failed to request quick Tunnel" in text:
                 break
             time.sleep(1)
         proc.kill()
