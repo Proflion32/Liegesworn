@@ -1,0 +1,19 @@
+{
+  "name": "covenant-axolotl",
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-captain-suede/1202-073820/image_2.png"
+  ],
+  "prompt": "Image 1 shows the art style only: a cute stylised fantasy hero rendered like a character from a high-quality animated feature film. Match its rendering, smooth suede-like surfaces, proportions, head size and framing exactly, but do not copy its species, colours, clothes or armour. The body surface is smooth like soft suede with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big glossy eyes with a white highlight. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, spikes, writing or letters, nothing dangling. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. The faction palette is pale bone white, soft lavender, deep slate black and a soft ghostly teal accent; spooky but cute and friendly, not scary, no skulls, no bones, no blood. An anthropomorphic axolotl healer, clearly an axolotl and not a mouse or pig: a wide flat rounded salamander head with no ears, a very wide gentle smile across the whole face, two small dark eyes set far apart on the sides, no nose, and on each side of the head behind the cheeks three short rounded feathery gill stalks pointing outward like a soft crown, in soft teal. Smooth glossy pale lavender-pink skin. Wearing a long plain pale bone-white robe with wide sleeves and a slate-black sash. No hood, nothing on the head.",
+  "count": 3,
+  "seed": 411,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    411,
+    413
+  ],
+  "errors": [
+    "seed 412: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (5584e564-2b1f-4345-9aea-7a891d8d2b9f)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}
