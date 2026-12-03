@@ -1,0 +1,18 @@
+{
+  "name": "covenant-banner",
+  "seed": 602,
+  "refs": [
+    "covenant-raven/1203-113722/image_0.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours and materials. A single tall hanging war banner, no character: a long rectangular cloth banner with a pointed bottom edge hanging straight from a plain horizontal wooden crossbar. The banner is soft lavender with a slate-black border. In the centre one simple bold pale bone-white emblem: a crescent moon cradling a small teal star, flat clean shapes, no detail. Front view, perfectly straight, whole banner inside the frame. Smooth matte cloth with soft gentle folds, no writing. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    602,
+    603,
+    604
+  ],
+  "errors": []
+}

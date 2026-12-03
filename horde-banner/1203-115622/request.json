@@ -1,0 +1,18 @@
+{
+  "name": "horde-banner",
+  "seed": 601,
+  "refs": [
+    "horde-warchief/1203-112945/image_2.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours and materials. A single tall hanging war banner, no character: a long rectangular cloth banner with a pointed bottom edge hanging straight from a plain horizontal wooden crossbar. The banner is rust red with a charcoal border. In the centre one simple bold ember-orange emblem: a pair of crossed tusks, flat clean shapes, no detail. Front view, perfectly straight, whole banner inside the frame. Smooth matte cloth with soft gentle folds, no writing. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    601,
+    602,
+    603
+  ],
+  "errors": []
+}
