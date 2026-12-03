@@ -1,0 +1,51 @@
+{
+  "id": "1203-114819-6086",
+  "kind": "3d",
+  "name": "bastion-captain-suede-a",
+  "status": "done",
+  "created": 1796298499.3716152,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-captain-suede-a",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796299154.6183872,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 794.8,
+    "raw": {
+      "file_mb": 10.83,
+      "faces": 281048,
+      "vertices": 202341,
+      "extents": [
+        1.003,
+        0.953,
+        0.604
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.66,
+      "faces": 50000,
+      "vertices": 34311,
+      "extents": [
+        1.002,
+        0.953,
+        0.604
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 822.5
+}
