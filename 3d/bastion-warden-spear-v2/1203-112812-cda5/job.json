@@ -1,0 +1,52 @@
+{
+  "id": "1203-112812-cda5",
+  "kind": "3d",
+  "name": "bastion-warden-spear-v2",
+  "status": "done",
+  "created": 1796297292.2457576,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-warden-spear-v2",
+    "res": 1024,
+    "faces": 8000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796298595.1738536,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 206.9,
+    "raw": {
+      "file_mb": 9.91,
+      "faces": 295886,
+      "vertices": 180719,
+      "extents": [
+        0.146,
+        1.003,
+        0.067
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.21,
+      "faces": 8000,
+      "vertices": 5023,
+      "extents": [
+        0.145,
+        1.002,
+        0.067
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 231.6
+}
