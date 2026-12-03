@@ -1,0 +1,18 @@
+{
+  "name": "horde-bruiser",
+  "seed": 902,
+  "refs": [
+    "bastion-captain-suede/1202-073820/image_2.png"
+  ],
+  "prompt": "Image 1 shows the art style only: a cute stylised fantasy hero rendered like a character from a high-quality animated feature film. Match its rendering, smooth suede-like surfaces, proportions, head size and framing exactly, but do not copy its species, colours, clothes or armour. The body surface is smooth like soft suede with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Big heavy rounded chunky proportions, broad and tall, big head, big glossy eyes with a white highlight. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, spikes, writing or letters, nothing dangling. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. The faction palette is charcoal grey, rust red and warm ember orange with dark iron. An anthropomorphic water buffalo bruiser: a huge broad charcoal-grey buffalo with two short thick smooth curved horns sweeping sideways, a lighter grey muzzle and a friendly determined grin. Wearing one big rounded dark iron pauldron on each shoulder, a rust-red leather belly wrap, a thick charcoal belt with a round iron buckle, ember-orange wrapped forearms and big dark boots.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    902,
+    903,
+    904
+  ],
+  "errors": []
+}
