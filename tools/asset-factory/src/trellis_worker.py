@@ -138,6 +138,19 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
         except Exception:
             return False
 
+    def _ensure_server(self, gpu):
+        port = 8100 + gpu
+        if self._healthy(port):
+            return
+        self.log(f"trellis-server on GPU {gpu} is down; restarting:\n" + self._server_log_tail(gpu))
+        url = self._start_server(gpu, port)
+        if url is None:
+            raise RuntimeError(f"trellis-server on GPU {gpu} could not be restarted")
+
+    def _server_log_tail(self, gpu, chars=800):
+        path = os.path.join(self.base, f"trellis-server{gpu}.log")
+        return open(path).read()[-chars:] if os.path.exists(path) else ""
+
     def _start_server(self, gpu, port):
         help_txt = subprocess.run([self.server_bin, "--help"], capture_output=True, text=True, env=self.run_env).stdout
         base = [self.server_bin, "--models", self.models_dir] + (["--res", str(self.default_res)] if "--res" in help_txt else [])
@@ -174,9 +187,14 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
             log_path = os.path.join(job_dir, "log.txt")
             t0 = time.time()
             if gpu in self.servers:
-                with open(image_path, "rb") as f:
-                    r = requests.post(self.servers[gpu] + "/generate", files={"image": ("input.png", f, "image/png")},
-                                      data={"seed": str(seed), "resolution": str(res)}, timeout=3600)
+                self._ensure_server(gpu)
+                try:
+                    with open(image_path, "rb") as f:
+                        r = requests.post(self.servers[gpu] + "/generate", files={"image": ("input.png", f, "image/png")},
+                                          data={"seed": str(seed), "resolution": str(res)}, timeout=3600)
+                except requests.ConnectionError as e:
+                    raise RuntimeError(f"trellis-server on GPU {gpu} dropped the job ({e.__class__.__name__}):\n"
+                                       + self._server_log_tail(gpu)) from e
                 if r.status_code != 200 or r.content[:4] != b"glTF":
                     raise RuntimeError(f"trellis-server HTTP {r.status_code}: {r.text[:500]}")
                 open(raw, "wb").write(r.content)
