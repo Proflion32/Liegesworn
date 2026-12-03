@@ -18,7 +18,9 @@
   "warchief-axe": "horde-warchief-axe/1203-114814/image_1.png",
   "bonemender-staff": "horde-bonemender-staff/1203-114814/image_0.png",
   "grunt-club": "horde-grunt-club/1203-115046/image_1.png",
-  "banner": "horde-banner/1203-115622/image_2.png"
+  "banner": "horde-banner/1203-115622/image_2.png",
+  "keep": "horde-keep/1203-120013/image_1.png",
+  "watchtower": "horde-watchtower/1203-120013/image_1.png"
  },
  "covenant": {
   "commander": "covenant-raven/1203-113722/image_0.png",
@@ -27,6 +29,8 @@
   "commander-scythe": "covenant-commander-scythe/1203-114814/image_2.png",
   "footsoldier-spear": "covenant-footsoldier-spear/1203-114814/image_1.png",
   "healer-lantern": "covenant-healer-lantern/1203-115046/image_2.png",
-  "banner": "covenant-banner/1203-115622/image_0.png"
+  "banner": "covenant-banner/1203-115622/image_0.png",
+  "keep": "covenant-keep/1203-120013/image_1.png",
+  "watchtower": "covenant-watchtower/1203-120013/image_1.png"
  }
 }
