@@ -1,0 +1,52 @@
+{
+  "id": "1204-093107-ca35",
+  "kind": "3d",
+  "name": "bastion-shrine",
+  "status": "done",
+  "created": 1796376667.7929962,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-shrine",
+    "res": 1024,
+    "faces": 30000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796381997.3279939,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1199.2,
+    "raw": {
+      "file_mb": 9.93,
+      "faces": 283244,
+      "vertices": 184523,
+      "extents": [
+        0.823,
+        1.004,
+        0.823
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.17,
+      "faces": 30000,
+      "vertices": 19204,
+      "extents": [
+        0.825,
+        1.004,
+        0.822
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 30000
+  },
+  "seconds": 1231.4
+}
