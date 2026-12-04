@@ -1,0 +1,15 @@
+{
+  "name": "env-boulder",
+  "seed": 920,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Environment prop for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no fine detail, no characters, no writing. Shown whole, three-quarter front view from slightly above, the whole object inside the frame with space around it, no ground plane. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A single big smooth rounded grey boulder with soft chunky facets, slightly flattened at the bottom.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    920,
+    921,
+    922
+  ],
+  "errors": []
+}

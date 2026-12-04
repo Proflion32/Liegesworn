@@ -1,0 +1,15 @@
+{
+  "name": "env-pine-tree",
+  "seed": 910,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Environment prop for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no fine detail, no characters, no writing. Shown whole, three-quarter front view from slightly above, the whole object inside the frame with space around it, no ground plane. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A chunky cartoon pine tree: a short brown trunk and three stacked fat rounded dark-green cone tiers with soft scalloped edges.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    910,
+    911,
+    912
+  ],
+  "errors": []
+}
