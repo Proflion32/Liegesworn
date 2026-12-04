@@ -1,0 +1,15 @@
+{
+  "name": "covenant-barracks",
+  "seed": 1205,
+  "prompt": "Building for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no brick pattern, no cracks, no moss, no windows with glass, no characters, no writing. Shown whole, three-quarter front view from slightly above, standing on its own small round flat grassy base, the whole building inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A small chunky spooky-cute barracks for a gentle twilight faction: a long low hall of smooth slate-dark stone with soft lavender trim, a pitched lavender roof, two small soft teal glowing round windows and a big rounded dark wooden door. Cute, not scary.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1205,
+    1206,
+    1207
+  ],
+  "errors": []
+}

@@ -1,0 +1,15 @@
+{
+  "name": "bastion-barracks",
+  "seed": 1201,
+  "prompt": "Building for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no brick pattern, no cracks, no moss, no windows with glass, no characters, no writing. Shown whole, three-quarter front view from slightly above, standing on its own small round flat grassy base, the whole building inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A small chunky barracks for the white-and-steel order: a long low warm medium-grey stone hall with smooth walls, a pitched powder-blue roof, a big rounded wooden double door with steel bands, and a small round steel shield shape mounted above the door. No banners, no flags.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1201,
+    1202,
+    1203
+  ],
+  "errors": []
+}

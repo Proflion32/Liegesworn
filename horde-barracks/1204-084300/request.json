@@ -1,0 +1,15 @@
+{
+  "name": "horde-barracks",
+  "seed": 1203,
+  "prompt": "Building for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no brick pattern, no cracks, no moss, no windows with glass, no characters, no writing. Shown whole, three-quarter front view from slightly above, standing on its own small round flat grassy base, the whole building inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A small chunky war-camp barracks for a rugged tribal faction: a long low hut of thick smooth dark charcoal logs with a sloped rust-red hide roof, a big rounded wooden door with dark iron bands, and two short thick log posts beside the door. No spikes, no skulls.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1203,
+    1204,
+    1205
+  ],
+  "errors": []
+}

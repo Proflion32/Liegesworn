@@ -1,0 +1,15 @@
+{
+  "name": "bastion-shrine",
+  "seed": 1202,
+  "prompt": "Building for a cute stylised animated-film fantasy strategy game, chunky toy-like proportions, smooth simplified sculpted shapes, clean flat colour areas with soft shading, no texture, no brick pattern, no cracks, no moss, no windows with glass, no characters, no writing. Shown whole, three-quarter front view from slightly above, standing on its own small round flat grassy base, the whole building inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no cast shadow. A small chunky healing shrine for the white-and-steel order: a round open pavilion of warm medium-grey stone with four sturdy rounded pillars holding a domed powder-blue roof, and a softly glowing warm cream orb resting on a low round stone pedestal in the centre.",
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1202,
+    1203,
+    1204
+  ],
+  "errors": []
+}
