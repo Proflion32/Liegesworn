@@ -1,0 +1,52 @@
+{
+  "id": "1204-143715-8c98",
+  "kind": "3d",
+  "name": "hp-covenant-keep",
+  "status": "done",
+  "created": 1796395035.3474848,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-covenant-keep",
+    "res": 1024,
+    "faces": 30000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796398058.9441767,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 601.6,
+    "raw": {
+      "file_mb": 11.38,
+      "faces": 286048,
+      "vertices": 205534,
+      "extents": [
+        0.635,
+        1.003,
+        0.638
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.9,
+      "faces": 30000,
+      "vertices": 24921,
+      "extents": [
+        0.634,
+        1.003,
+        0.637
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 30000
+  },
+  "seconds": 633.5
+}
