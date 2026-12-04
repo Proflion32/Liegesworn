@@ -121,6 +121,14 @@ class JobBoard:
         def get_job(jid: str):
             return self.public(self.get(jid))
 
+        @app.post("/jobs/{jid}/cancel")
+        def cancel_job(jid: str):
+            job = self.get(jid)
+            if job["status"] != "queued":
+                raise HTTPException(409, f"job is {job['status']}")
+            job["status"] = "cancelled"
+            return self.public(job)
+
         @app.get("/jobs/{jid}/files/{fname}")
         def get_file(jid: str, fname: str):
             p = os.path.join(self.get(jid)["dir"], fname)

@@ -56,6 +56,8 @@ class AssetFactory:
     def _loop(self, q, worker, make):
         while True:
             job = q.get()
+            if job["status"] == "cancelled":
+                continue
             while not worker.ready and not getattr(worker, "error", None):
                 time.sleep(2)
             self.board.execute(job, make if worker.ready else _failed(worker.error))
