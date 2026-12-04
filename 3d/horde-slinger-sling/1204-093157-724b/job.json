@@ -1,0 +1,52 @@
+{
+  "id": "1204-093157-724b",
+  "kind": "3d",
+  "name": "horde-slinger-sling",
+  "status": "done",
+  "created": 1796376717.1681538,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-slinger-sling",
+    "res": 1024,
+    "faces": 6000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796378014.0812542,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 302.4,
+    "raw": {
+      "file_mb": 9.64,
+      "faces": 294292,
+      "vertices": 183701,
+      "extents": [
+        0.34,
+        1.004,
+        0.251
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 0.92,
+      "faces": 5998,
+      "vertices": 4579,
+      "extents": [
+        0.34,
+        1.005,
+        0.251
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 6000
+  },
+  "seconds": 330.2
+}
