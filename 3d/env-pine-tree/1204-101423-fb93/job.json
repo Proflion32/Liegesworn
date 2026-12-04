@@ -1,0 +1,52 @@
+{
+  "id": "1204-101423-fb93",
+  "kind": "3d",
+  "name": "env-pine-tree",
+  "status": "done",
+  "created": 1796379263.0268,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "env-pine-tree",
+    "res": 1024,
+    "faces": 12000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796382601.481681,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 672.4,
+    "raw": {
+      "file_mb": 9.45,
+      "faces": 297080,
+      "vertices": 173059,
+      "extents": [
+        0.668,
+        1.004,
+        0.647
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.37,
+      "faces": 12000,
+      "vertices": 7541,
+      "extents": [
+        0.669,
+        1.004,
+        0.647
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 12000
+  },
+  "seconds": 699.2
+}
