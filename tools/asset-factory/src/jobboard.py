@@ -2,6 +2,7 @@ import html
 import json
 import os
 import secrets
+import socket
 import threading
 import time
 import traceback
@@ -93,7 +94,8 @@ class JobBoard:
         return self.page(jid, body, refresh=j["status"] in ACTIVE)
 
     def serve(self, port, base):
-        server = uvicorn.Server(uvicorn.Config(self.app, host="0.0.0.0", port=port, log_level="warning"))
+        port = _free_port(port)
+        server =uvicorn.Server(uvicorn.Config(self.app, host="0.0.0.0", port=port, log_level="warning"))
         threading.Thread(target=server.run, daemon=True).start()
         url, _ = common.start_tunnel(port, base)
         return f"{url}/?token={self.token}"
@@ -135,3 +137,11 @@ class JobBoard:
             if os.path.basename(fname) != fname or not os.path.exists(p):
                 raise HTTPException(404)
             return FileResponse(p)
+
+
+def _free_port(port):
+    while True:
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)) != 0:
+                return port
+        port += 1
