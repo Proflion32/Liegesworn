@@ -1,0 +1,52 @@
+{
+  "id": "1204-142430-992b",
+  "kind": "3d",
+  "name": "hp-bastion-watchtower",
+  "status": "done",
+  "created": 1796394270.5502057,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-bastion-watchtower",
+    "res": 1024,
+    "faces": 25000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796396690.3262985,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 414.6,
+    "raw": {
+      "file_mb": 9.99,
+      "faces": 288064,
+      "vertices": 184675,
+      "extents": [
+        0.343,
+        1.004,
+        0.343
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.97,
+      "faces": 25000,
+      "vertices": 18835,
+      "extents": [
+        0.344,
+        1.004,
+        0.343
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 445.9
+}
