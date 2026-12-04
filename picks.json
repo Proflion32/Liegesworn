@@ -13,7 +13,9 @@
   "archer": "bastion-archer/1203-120342/image_2.png",
   "knight": "bastion-knight/1203-121300/image_1.png",
   "knight-hammer": "bastion-knight-hammer/1203-125802/image_0.png",
-  "levy": "bastion-levy/1203-130125/image_1.png"
+  "levy": "bastion-levy/1203-130125/image_1.png",
+  "barracks": "bastion-barracks/1204-084300/image_1.png",
+  "shrine": "bastion-shrine/1204-084300/image_1.png"
  },
  "horde": {
   "warchief": "horde-warchief/1203-112945/image_2.png",
@@ -29,7 +31,9 @@
   "slinger-sling": "horde-slinger-sling/1203-120801/image_0.png",
   "bruiser": "horde-bruiser/1203-121300/image_0.png",
   "bruiser-maul": "horde-bruiser-maul/1203-125802/image_1.png",
-  "levy": "horde-levy/1203-130125/image_1.png"
+  "levy": "horde-levy/1203-130125/image_1.png",
+  "barracks": "horde-barracks/1204-084300/image_0.png",
+  "shrine": "horde-shrine/1204-084300/image_1.png"
  },
  "covenant": {
   "commander": "covenant-raven/1203-113722/image_0.png",
@@ -43,6 +47,8 @@
   "watchtower": "covenant-watchtower/1203-120013/image_1.png",
   "archer": "covenant-archer/1203-120545/image_0.png",
   "golem": "covenant-golem/1203-121512/image_0.png",
-  "levy": "covenant-levy/1203-130327/image_1.png"
+  "levy": "covenant-levy/1203-130327/image_1.png",
+  "barracks": "covenant-barracks/1204-084300/image_1.png",
+  "shrine": "covenant-shrine/1204-084300/image_1.png"
  }
 }
