@@ -1,0 +1,15 @@
+{
+  "name": "hp-crate-barrel",
+  "seed": 1880,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single environment prop for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter view from slightly above, centred with space around it, no ground plane, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A wooden crate with painted plank grain and iron corner brackets next to a round wooden barrel with dark iron bands.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1880,
+    1881,
+    1882
+  ],
+  "errors": []
+}

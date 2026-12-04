@@ -1,0 +1,15 @@
+{
+  "name": "hp-boulder",
+  "seed": 1810,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single environment prop for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter view from slightly above, centred with space around it, no ground plane, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A single big chunky boulder: grey stone with painted cracks, chipped facets with light edge highlights, a little moss on top.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1810,
+    1811,
+    1812
+  ],
+  "errors": []
+}

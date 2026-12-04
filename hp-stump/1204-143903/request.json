@@ -1,0 +1,15 @@
+{
+  "name": "hp-stump",
+  "seed": 1840,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single environment prop for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter view from slightly above, centred with space around it, no ground plane, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A short chunky tree stump with painted brown bark, a pale top with growth rings and a crack, stubby roots and a little moss.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1840,
+    1841,
+    1842
+  ],
+  "errors": []
+}

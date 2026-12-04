@@ -1,0 +1,15 @@
+{
+  "name": "hp-grass-tuft",
+  "seed": 1900,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single environment prop for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter view from slightly above, centred with space around it, no ground plane, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A small chunky tuft of painted grass blades in layered greens with lighter tips and two tiny yellow flowers.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1900,
+    1901,
+    1902
+  ],
+  "errors": []
+}
