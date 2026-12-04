@@ -1,0 +1,51 @@
+{
+  "id": "1204-082318-a32b",
+  "kind": "3d",
+  "name": "horde-bonemender",
+  "status": "done",
+  "created": 1796372598.7723992,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-bonemender",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796372599.1308224,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1104.6,
+    "raw": {
+      "file_mb": 10.83,
+      "faces": 286284,
+      "vertices": 208287,
+      "extents": [
+        1.003,
+        0.936,
+        0.607
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.18,
+      "faces": 50000,
+      "vertices": 34047,
+      "extents": [
+        1.004,
+        0.936,
+        0.607
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 1138.2
+}
