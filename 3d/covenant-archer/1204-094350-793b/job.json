@@ -1,0 +1,51 @@
+{
+  "id": "1204-094350-793b",
+  "kind": "3d",
+  "name": "covenant-archer",
+  "status": "done",
+  "created": 1796377430.1575718,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-archer",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796377430.4869356,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1035.0,
+    "raw": {
+      "file_mb": 12.06,
+      "faces": 277364,
+      "vertices": 248396,
+      "extents": [
+        1.003,
+        1.003,
+        0.571
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.2,
+      "faces": 50000,
+      "vertices": 39456,
+      "extents": [
+        1.002,
+        1.003,
+        0.571
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 1072.5
+}
