@@ -1,0 +1,15 @@
+{
+  "name": "ground-stone",
+  "seed": 1220,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Seamless tileable square texture for the ground of a cute stylised animated-film fantasy strategy game, viewed straight down from above, flat even soft lighting, no shadows, no perspective, no horizon, no objects, no characters, no writing. Smooth chunky toy-like clay shapes with soft rounded edges, gentle colour variation, matte, no photographic detail, no fine noise. The pattern must continue seamlessly across all four edges. Soft stone plaza ground: chunky rounded irregular flagstones in warm light grey with soft darker grey grout lines between them.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1220,
+    1221,
+    1222
+  ],
+  "errors": []
+}
