@@ -1,0 +1,51 @@
+{
+  "id": "1204-082502-0421",
+  "kind": "3d",
+  "name": "covenant-healer",
+  "status": "done",
+  "created": 1796372702.920449,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-healer",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796373462.846985,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 994.8,
+    "raw": {
+      "file_mb": 11.09,
+      "faces": 293246,
+      "vertices": 217634,
+      "extents": [
+        1.003,
+        0.98,
+        0.55
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.25,
+      "faces": 50000,
+      "vertices": 40023,
+      "extents": [
+        1.004,
+        0.98,
+        0.551
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 1032.3
+}
