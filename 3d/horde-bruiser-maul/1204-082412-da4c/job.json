@@ -1,0 +1,52 @@
+{
+  "id": "1204-082412-da4c",
+  "kind": "3d",
+  "name": "horde-bruiser-maul",
+  "status": "done",
+  "created": 1796372652.8102236,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-bruiser-maul",
+    "res": 1024,
+    "faces": 8000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796375895.7684917,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 392.2,
+    "raw": {
+      "file_mb": 9.76,
+      "faces": 294630,
+      "vertices": 184824,
+      "extents": [
+        0.432,
+        0.972,
+        0.432
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.59,
+      "faces": 8000,
+      "vertices": 6132,
+      "extents": [
+        0.431,
+        0.973,
+        0.431
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 420.0
+}
