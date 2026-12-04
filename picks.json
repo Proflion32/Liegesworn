@@ -75,6 +75,16 @@
     "covenant-shrine": "hp-covenant-shrine/1204-143225/image_1.png",
     "horde-keep": "hp-horde-keep/1204-141021/image_1.png",
     "pine-tree": "hp-pine-tree/1204-141021/image_1.png",
-    "bastion-watchtower": "hp-bastion-watchtower/1204-141021/image_2.png"
+    "bastion-watchtower": "hp-bastion-watchtower/1204-141021/image_2.png",
+    "oak-tree": "hp-oak-tree/1204-143903/image_1.png",
+    "boulder": "hp-boulder/1204-143903/image_1.png",
+    "rock-cluster": "hp-rock-cluster/1204-143903/image_2.png",
+    "bush": "hp-bush/1204-143903/image_2.png",
+    "stump": "hp-stump/1204-143903/image_1.png",
+    "mushrooms": "hp-mushrooms/1204-143903/image_2.png",
+    "fence": "hp-fence/1204-143903/image_1.png",
+    "brazier": "hp-brazier/1204-143903/image_1.png",
+    "crate-barrel": "hp-crate-barrel/1204-143903/image_0.png",
+    "signpost": "hp-signpost/1204-143903/image_2.png"
   }
 }
