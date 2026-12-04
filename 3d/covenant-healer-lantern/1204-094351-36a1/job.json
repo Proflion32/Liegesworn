@@ -1,0 +1,52 @@
+{
+  "id": "1204-094351-36a1",
+  "kind": "3d",
+  "name": "covenant-healer-lantern",
+  "status": "done",
+  "created": 1796377432.001111,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-healer-lantern",
+    "res": 1024,
+    "faces": 10000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796378812.4981184,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 231.4,
+    "raw": {
+      "file_mb": 9.3,
+      "faces": 276068,
+      "vertices": 174947,
+      "extents": [
+        0.222,
+        1.003,
+        0.222
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.33,
+      "faces": 9992,
+      "vertices": 7187,
+      "extents": [
+        0.222,
+        1.003,
+        0.222
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 10000
+  },
+  "seconds": 260.5
+}
