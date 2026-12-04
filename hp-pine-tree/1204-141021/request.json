@@ -1,0 +1,16 @@
+{
+  "name": "hp-pine-tree",
+  "seed": 1610,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, roof tiles or shingles, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A chunky stylised pine tree: short thick brown trunk with painted bark texture, three stacked rounded tiers of dark green needles painted in soft clumps with lighter green tips.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1610,
+    1611,
+    1612,
+    1613
+  ],
+  "errors": []
+}
