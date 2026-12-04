@@ -32,3 +32,5 @@ for _ in app._pipeline(source, no_fingers=not args.fingers, rest_pose_type="No",
 if not db.rest_vis_path or not os.path.exists(db.rest_vis_path):
     raise SystemExit("rigging produced no rest-pose model")
 shutil.copy(db.rest_vis_path, args.output)
+sys.stdout.flush()
+os._exit(0)

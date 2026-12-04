@@ -38,13 +38,19 @@ def collect(factory, job_ids, out):
         job = factory.get(f"/jobs/{jid}").json()
         if job["status"] != "done":
             print(jid, job["status"], (job.get("error") or "")[:300])
-            continue
         names = FILES.get(job["kind"]) or [t["file"] for t in job.get("tracks", [])]
         folder = os.path.join(out, job["kind"], job["name"], jid)
         os.makedirs(folder, exist_ok=True)
+        saved = 0
         for name in names:
-            with open(os.path.join(folder, name), "wb") as f:
-                f.write(factory.get(f"/jobs/{jid}/files/{name}").content)
+            r = requests.get(f"{factory.base}/jobs/{jid}/files/{name}", headers=factory.headers, timeout=300)
+            if r.ok:
+                with open(os.path.join(folder, name), "wb") as f:
+                    f.write(r.content)
+                saved += 1
+        if not saved:
+            os.rmdir(folder)
+            continue
         with open(os.path.join(folder, "job.json"), "w") as f:
             json.dump(job, f, indent=2)
         print(jid, "->", folder)
