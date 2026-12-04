@@ -1,0 +1,52 @@
+{
+  "id": "1204-093102-fe78",
+  "kind": "3d",
+  "name": "covenant-commander",
+  "status": "done",
+  "created": 1796376662.141123,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-commander",
+    "res": 1024,
+    "seed": "11"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796376662.4790099,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1111.5,
+    "raw": {
+      "file_mb": 11.43,
+      "faces": 277644,
+      "vertices": 226404,
+      "extents": [
+        1.003,
+        0.942,
+        0.601
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.61,
+      "faces": 50000,
+      "vertices": 37869,
+      "extents": [
+        1.003,
+        0.942,
+        0.6
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 11,
+    "face_budget": 50000
+  },
+  "seconds": 1141.0
+}
