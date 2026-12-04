@@ -1,0 +1,52 @@
+{
+  "id": "1204-093158-c36f",
+  "kind": "3d",
+  "name": "bastion-watchtower",
+  "status": "done",
+  "created": 1796376718.318717,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-watchtower",
+    "res": 1024,
+    "faces": 25000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796378344.2376869,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 566.2,
+    "raw": {
+      "file_mb": 9.38,
+      "faces": 293062,
+      "vertices": 172742,
+      "extents": [
+        0.591,
+        1.004,
+        0.594
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.37,
+      "faces": 25000,
+      "vertices": 16198,
+      "extents": [
+        0.591,
+        1.004,
+        0.593
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 595.6
+}
