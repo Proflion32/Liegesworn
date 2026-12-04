@@ -1,0 +1,16 @@
+{
+  "id": "1204-160415-addd",
+  "kind": "rig",
+  "name": "rig-horde-bonemender",
+  "status": "failed",
+  "created": 1796400255.7564383,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-horde-bonemender"
+  },
+  "error": "RuntimeError(\"/tmp/factory/mia-venv/bin/python /tmp/factory-src/mia_runner.py --repo /tmp/factory/Make-It-Animatable --input /kaggle/working/factory/jobs/1204-160415-addd/input.glb --output /kaggle/working/factory/ failed:\\nLoaded model from output/best/new/bw.pth\\nLoaded model from output/best/new/bw_normal.pth\\nLoaded model from output/best/new/joints.pth\\nLoaded model from output/best/new/joints_coarse.pth\\nLoaded model from output/best/new/pose.pth\\nMemory cleared\\n************************************************** [12/04 16:07:57]\\nMemory cleared\\ninput_path='/kaggle/working/factory/jobs/1204-160415-addd/mia/model.glb'\\nJoints localization done in 0.23s\\nModel inference done in 0.52s\\nOutput animatable model: '/kaggle/working/factory/jobs/1204-160415-addd/mia/model/model.fbx'\\nOutput visualization: '/kaggle/working/factory/jobs/1204-160415-addd/mia/model/model.glb'\\nMemory cleared\\nAll done in 8.36s\\n\")\nline 58, in execute\n    work(job)\n    ~~~~^^^^^\n  File \"/tmp/factory-src/factory_api.py\", line 84, in _make_rig\n    out = self.rig.run(d, os.path.join(d, \"input.glb\"), fingers=bool(job[\"req\"].get(\"fingers\")))\n  File \"/tmp/factory-src/rig_worker.py\", line 81, in run\n    _run(cmd, env=common.child_env(CUDA_VISIBLE_DEVICES=str(self.gpu)), timeout=1800)\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/factory-src/rig_worker.py\", line 21, in _run\n    raise RuntimeError(f\"{' '.join(map(str, cmd))[:200]} failed:\\n{(r.stdout + r.stderr)[-3000:]}\")\nRuntimeError: /tmp/factory/mia-venv/bin/python /tmp/factory-src/mia_runner.py --repo /tmp/factory/Make-It-Animatable --input /kaggle/working/factory/jobs/1204-160415-addd/input.glb --output /kaggle/working/factory/ failed:\nLoaded model from output/best/new/bw.pth\nLoaded model from output/best/new/bw_normal.pth\nLoaded model from output/best/new/joints.pth\nLoaded model from output/best/new/joints_coarse.pth\nLoaded model from output/best/new/pose.pth\nMemory cleared\n************************************************** [12/04 16:07:57]\nMemory cleared\ninput_path='/kaggle/working/factory/jobs/1204-160415-addd/mia/model.glb'\nJoints localization done in 0.23s\nModel inference done in 0.52s\nOutput animatable model: '/kaggle/working/factory/jobs/1204-160415-addd/mia/model/model.fbx'\nOutput visualization: '/kaggle/working/factory/jobs/1204-160415-addd/mia/model/model.glb'\nMemory cleared\nAll done in 8.36s\n\n",
+  "children": [],
+  "started": 1796400463.759548,
+  "seconds": 23.5
+}
