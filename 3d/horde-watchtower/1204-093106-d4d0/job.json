@@ -1,0 +1,52 @@
+{
+  "id": "1204-093106-d4d0",
+  "kind": "3d",
+  "name": "horde-watchtower",
+  "status": "done",
+  "created": 1796376666.1380637,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-watchtower",
+    "res": 1024,
+    "faces": 25000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796380027.4434452,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 703.6,
+    "raw": {
+      "file_mb": 8.98,
+      "faces": 277796,
+      "vertices": 166713,
+      "extents": [
+        0.564,
+        1.004,
+        0.59
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.23,
+      "faces": 25000,
+      "vertices": 17474,
+      "extents": [
+        0.564,
+        1.004,
+        0.59
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 732.9
+}
