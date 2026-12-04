@@ -66,7 +66,8 @@ class AssetFactory:
         r, d = job["req"], job["dir"]
         res = int(r.get("res") or self.default_res)
         seed = int(r.get("seed", 42))
-        out = self.trellis.run(d, os.path.join(d, "input.png"), res=res, seed=seed, faces=int(r["faces"] if r.get("faces") is not None else self.faces))
+        out = self.trellis.run(d, os.path.join(d, "input.png"), res=res, seed=seed, faces=int(r["faces"] if r.get("faces") is not None else self.faces),
+                              skin=r.get("skin", True))
         job["result"] = out
         stats = {"raw faces": out["raw"].get("faces"), "game faces": out["game"].get("faces"),
                  "game glb": f"{out['game'].get('file_mb')} MB", "textures": ",".join(out["game"].get("textures", [])),
@@ -105,7 +106,7 @@ class AssetFactory:
             if request.headers.get("content-type", "").startswith("application/json"):
                 req, upload = await request.json(), None
             else:
-                req = parse_form(await request.form(), ints=("res", "faces"), bools=("redirect", "rig", "fingers"))
+                req = parse_form(await request.form(), ints=("res", "faces"), bools=("redirect", "rig", "fingers", "skin"))
                 upload = await image.read() if image is not None and image.filename else None
             try:
                 job = self.submit(req, upload=upload)

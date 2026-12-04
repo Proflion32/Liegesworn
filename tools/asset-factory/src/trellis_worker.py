@@ -181,7 +181,7 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
             self.log(f"trellis-server on GPU {gpu} didn't start with {' '.join(cmd[1:])}:\n{open(log_path).read()[-600:]}")
         return None
 
-    def run(self, job_dir, image_path, res=None, seed=42, faces=50000):
+    def run(self, job_dir, image_path, res=None, seed=42, faces=50000, skin=True):
         res = int(res or self.default_res)
         self.slots.acquire()
         with self.lock:
@@ -219,7 +219,7 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
             game = os.path.join(job_dir, "model_game.glb")
             target = int(faces or 0)
             if target and raw_stats.get("faces", 0) > target:
-                rebake(raw, game, target, reference=image_path)
+                rebake(raw, game, target, reference=image_path if skin else None)
             else:
                 shutil.copy(raw, game)
             return {"gpu": gpu, "mode": "server" if gpu in self.servers else "cli", "generate_s": round(gen_s, 1),
