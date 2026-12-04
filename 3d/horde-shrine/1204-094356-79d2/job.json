@@ -1,0 +1,52 @@
+{
+  "id": "1204-094356-79d2",
+  "kind": "3d",
+  "name": "horde-shrine",
+  "status": "done",
+  "created": 1796377436.5756109,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-shrine",
+    "res": 1024,
+    "faces": 30000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796381243.4871616,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1327.7,
+    "raw": {
+      "file_mb": 9.76,
+      "faces": 276342,
+      "vertices": 186044,
+      "extents": [
+        1.004,
+        0.811,
+        1.003
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.23,
+      "faces": 30000,
+      "vertices": 21112,
+      "extents": [
+        1.004,
+        0.81,
+        1.003
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 30000
+  },
+  "seconds": 1358.0
+}
