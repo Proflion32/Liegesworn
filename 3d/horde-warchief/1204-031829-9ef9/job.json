@@ -1,0 +1,51 @@
+{
+  "id": "1204-031829-9ef9",
+  "kind": "3d",
+  "name": "horde-warchief",
+  "status": "done",
+  "created": 1796354309.3907728,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-warchief",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796355150.1677575,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 673.2,
+    "raw": {
+      "file_mb": 10.2,
+      "faces": 258234,
+      "vertices": 200191,
+      "extents": [
+        1.003,
+        0.95,
+        0.552
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.49,
+      "faces": 50000,
+      "vertices": 35498,
+      "extents": [
+        1.003,
+        0.95,
+        0.551
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 700.7
+}
