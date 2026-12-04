@@ -1,0 +1,16 @@
+{
+  "name": "ground3-sand",
+  "seed": 1500,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Seamless tileable square ground texture for a stylised top-down fantasy MOBA game, hand-painted painterly game art in the style of Dota 2 and World of Warcraft terrain, viewed perfectly straight down, flat even lighting, no cast shadows, no perspective, no objects, no characters, no writing, no border, no frame, no vignette, no path edges, no rocks. Subtle fine painterly detail, low contrast, soft natural muted colours, perfectly even density across the whole image with no large shapes so it repeats seamlessly on all four edges. Uniform warm light tan sandy earth covering the entire image with soft small wind ripples evenly everywhere and a few tiny scattered pebbles.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1500,
+    1501,
+    1502,
+    1503
+  ],
+  "errors": []
+}
