@@ -1,0 +1,52 @@
+{
+  "id": "1204-142429-d74f",
+  "kind": "3d",
+  "name": "hp-horde-keep",
+  "status": "done",
+  "created": 1796394269.3128724,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-horde-keep",
+    "res": 1024,
+    "faces": 30000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796394269.693135,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1434.8,
+    "raw": {
+      "file_mb": 11.35,
+      "faces": 280254,
+      "vertices": 230886,
+      "extents": [
+        1.003,
+        0.958,
+        1.001
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.83,
+      "faces": 30000,
+      "vertices": 30174,
+      "extents": [
+        1.007,
+        0.954,
+        1.002
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 30000
+  },
+  "seconds": 1471.3
+}
