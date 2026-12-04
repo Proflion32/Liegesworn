@@ -1,0 +1,52 @@
+{
+  "id": "1204-082504-e182",
+  "kind": "3d",
+  "name": "covenant-levy",
+  "status": "done",
+  "created": 1796372704.5672898,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-levy",
+    "res": 1024,
+    "faces": 25000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796374942.7540162,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 938.8,
+    "raw": {
+      "file_mb": 11.41,
+      "faces": 296706,
+      "vertices": 226768,
+      "extents": [
+        1.002,
+        0.986,
+        0.503
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.83,
+      "faces": 24998,
+      "vertices": 19003,
+      "extents": [
+        1.004,
+        0.985,
+        0.505
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 967.1
+}
