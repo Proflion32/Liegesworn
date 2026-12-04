@@ -1,0 +1,51 @@
+{
+  "id": "1204-082501-f278",
+  "kind": "3d",
+  "name": "horde-bruiser",
+  "status": "done",
+  "created": 1796372701.9572628,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-bruiser",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796372702.3643658,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 727.4,
+    "raw": {
+      "file_mb": 12.09,
+      "faces": 294190,
+      "vertices": 239419,
+      "extents": [
+        1.003,
+        1.003,
+        0.563
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.44,
+      "faces": 50000,
+      "vertices": 37322,
+      "extents": [
+        1.005,
+        1.003,
+        0.562
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 760.5
+}
