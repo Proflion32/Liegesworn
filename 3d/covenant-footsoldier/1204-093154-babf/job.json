@@ -1,0 +1,52 @@
+{
+  "id": "1204-093154-babf",
+  "kind": "3d",
+  "name": "covenant-footsoldier",
+  "status": "done",
+  "created": 1796376714.9648418,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-footsoldier",
+    "res": 1024,
+    "seed": "11"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796376715.234563,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 949.4,
+    "raw": {
+      "file_mb": 12.61,
+      "faces": 297122,
+      "vertices": 256725,
+      "extents": [
+        1.003,
+        0.978,
+        0.588
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.7,
+      "faces": 50000,
+      "vertices": 39447,
+      "extents": [
+        1.005,
+        0.979,
+        0.587
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 11,
+    "face_budget": 50000
+  },
+  "seconds": 985.3
+}
