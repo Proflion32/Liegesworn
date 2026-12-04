@@ -1,0 +1,51 @@
+{
+  "id": "1204-031828-c955",
+  "kind": "3d",
+  "name": "bastion-knight",
+  "status": "done",
+  "created": 1796354308.965803,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-knight",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796354309.186704,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 811.4,
+    "raw": {
+      "file_mb": 12.47,
+      "faces": 296248,
+      "vertices": 244540,
+      "extents": [
+        1.003,
+        0.97,
+        0.55
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.37,
+      "faces": 50000,
+      "vertices": 38168,
+      "extents": [
+        1.003,
+        0.97,
+        0.551
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 841.0
+}

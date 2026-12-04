@@ -1,0 +1,51 @@
+{
+  "id": "1204-031828-0e37",
+  "kind": "3d",
+  "name": "bastion-archer",
+  "status": "done",
+  "created": 1796354308.3516495,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-archer",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1796354308.7351055,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 1148.6,
+    "raw": {
+      "file_mb": 15.43,
+      "faces": 296728,
+      "vertices": 345109,
+      "extents": [
+        0.997,
+        0.943,
+        0.768
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.95,
+      "faces": 50000,
+      "vertices": 49498,
+      "extents": [
+        0.995,
+        0.943,
+        0.765
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 1206.0
+}
