@@ -1,0 +1,52 @@
+{
+  "id": "1204-030923-5e6c",
+  "kind": "3d",
+  "name": "test-axe",
+  "status": "done",
+  "created": 1796353763.36458,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "test-axe",
+    "res": 1024,
+    "faces": 8000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796353763.4939408,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 202.2,
+    "raw": {
+      "file_mb": 9.57,
+      "faces": 290390,
+      "vertices": 167505,
+      "extents": [
+        0.497,
+        0.995,
+        0.11
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.03,
+      "faces": 7998,
+      "vertices": 5502,
+      "extents": [
+        0.497,
+        0.995,
+        0.111
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 228.9
+}

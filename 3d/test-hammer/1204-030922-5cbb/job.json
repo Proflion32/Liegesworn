@@ -1,0 +1,52 @@
+{
+  "id": "1204-030922-5cbb",
+  "kind": "3d",
+  "name": "test-hammer",
+  "status": "done",
+  "created": 1796353762.6089456,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "test-hammer",
+    "res": 1024,
+    "faces": 8000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796353762.795432,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 348.7,
+    "raw": {
+      "file_mb": 9.12,
+      "faces": 285796,
+      "vertices": 165330,
+      "extents": [
+        0.422,
+        1.004,
+        0.283
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.04,
+      "faces": 8000,
+      "vertices": 5342,
+      "extents": [
+        0.424,
+        1.003,
+        0.284
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 374.4
+}
