@@ -1,0 +1,52 @@
+{
+  "id": "1204-093103-74aa",
+  "kind": "3d",
+  "name": "horde-levy",
+  "status": "done",
+  "created": 1796376663.0188491,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-levy",
+    "res": 1024,
+    "faces": 25000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796377803.4765928,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 723.4,
+    "raw": {
+      "file_mb": 11.48,
+      "faces": 279698,
+      "vertices": 231095,
+      "extents": [
+        1.003,
+        0.963,
+        0.58
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.55,
+      "faces": 25000,
+      "vertices": 18482,
+      "extents": [
+        1.004,
+        0.963,
+        0.581
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 751.8
+}
