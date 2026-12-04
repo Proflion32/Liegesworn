@@ -35,7 +35,6 @@ jobs:
           path: art
 
       - uses: actions/checkout@v4
-        if: inputs.action == 'collect'
         with:
           ref: assets
           path: assets
