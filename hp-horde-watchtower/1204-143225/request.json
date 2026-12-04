@@ -1,0 +1,16 @@
+{
+  "name": "hp-horde-watchtower",
+  "seed": 1720,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, roof tiles or shingles, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A tall slim orc watchtower: rough dark charcoal stone blocks and crude wooden planks lashed with rope, a wooden lookout platform near the top, a pointed rust-red plank roof, a few bone decorations.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1720,
+    1721,
+    1722,
+    1723
+  ],
+  "errors": []
+}

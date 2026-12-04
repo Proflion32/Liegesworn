@@ -1,0 +1,16 @@
+{
+  "name": "hp-covenant-shrine",
+  "seed": 1760,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, roof tiles or shingles, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A small mystical moon shrine: a round dark charcoal-purple stone pedestal with a glowing teal crescent moon floating above it, under a small lavender-purple tiled canopy on four slim stone pillars.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1760,
+    1761,
+    1762,
+    1763
+  ],
+  "errors": []
+}
