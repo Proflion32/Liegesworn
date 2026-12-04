@@ -1,0 +1,52 @@
+{
+  "id": "1204-082411-2203",
+  "kind": "3d",
+  "name": "bastion-levy",
+  "status": "done",
+  "created": 1796372651.2164972,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "bastion-levy",
+    "res": 1024,
+    "faces": 25000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796374157.485439,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 763.6,
+    "raw": {
+      "file_mb": 10.44,
+      "faces": 285660,
+      "vertices": 199025,
+      "extents": [
+        0.953,
+        1.003,
+        0.544
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.0,
+      "faces": 25000,
+      "vertices": 17688,
+      "extents": [
+        0.953,
+        1.004,
+        0.544
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 794.4
+}
