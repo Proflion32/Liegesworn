@@ -22,7 +22,7 @@ class TrellisWorker:
         self.model_root = os.path.join(base, "trellis2-gguf")
         self.models_dir = os.path.join(self.model_root, self.prefix.rstrip("/")) if self.prefix else self.model_root
         self.servers = {}
-        self.procs = []
+        self.server_procs = {}
         self.cli = self.server_bin = None
         self.run_env = dict(os.environ)
         self.ready = False
@@ -142,10 +142,17 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
         port = 8100 + gpu
         if self._healthy(port):
             return
-        self.log(f"trellis-server on GPU {gpu} is down; restarting:\n" + self._server_log_tail(gpu))
+        if gpu in self.server_procs:
+            self.log(f"trellis-server on GPU {gpu} is down; restarting:\n" + self._server_log_tail(gpu))
         url = self._start_server(gpu, port)
         if url is None:
             raise RuntimeError(f"trellis-server on GPU {gpu} could not be restarted")
+
+    def _stop_server(self, gpu):
+        proc = self.server_procs.pop(gpu, None)
+        if proc is not None:
+            proc.kill()
+            proc.wait()
 
     def _server_log_tail(self, gpu, chars=800):
         path = os.path.join(self.base, f"trellis-server{gpu}.log")
@@ -165,7 +172,7 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
                                  env=dict(self.run_env, CUDA_VISIBLE_DEVICES=str(gpu), TMPDIR=scratch))
             for _ in range(300):
                 if self._healthy(port):
-                    self.procs.append(p)
+                    self.server_procs[gpu] = p
                     return f"http://127.0.0.1:{port}"
                 if p.poll() is not None:
                     break
@@ -198,6 +205,7 @@ cmake --build build --target trellis-cli trellis-server -j$(nproc) > /tmp/build.
                 if r.status_code != 200 or r.content[:4] != b"glTF":
                     raise RuntimeError(f"trellis-server HTTP {r.status_code}: {r.text[:500]}")
                 open(raw, "wb").write(r.content)
+                self._stop_server(gpu)
             else:
                 cmd = [self.cli, image_path, raw, "--models", self.models_dir, "--res", str(res), "--seed", str(seed),
                        "--verbose", "--require-gpu"]
