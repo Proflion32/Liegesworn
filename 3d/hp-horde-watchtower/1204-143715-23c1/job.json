@@ -1,0 +1,52 @@
+{
+  "id": "1204-143715-23c1",
+  "kind": "3d",
+  "name": "hp-horde-watchtower",
+  "status": "done",
+  "created": 1796395035.7527804,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-horde-watchtower",
+    "res": 1024,
+    "faces": 25000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796398692.3990805,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 631.0,
+    "raw": {
+      "file_mb": 10.65,
+      "faces": 281688,
+      "vertices": 209555,
+      "extents": [
+        0.406,
+        1.004,
+        0.43
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.18,
+      "faces": 25000,
+      "vertices": 26269,
+      "extents": [
+        0.406,
+        1.004,
+        0.429
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 662.4
+}
