@@ -1,0 +1,52 @@
+{
+  "id": "1204-094350-b5bc",
+  "kind": "3d",
+  "name": "covenant-footsoldier-spear",
+  "status": "done",
+  "created": 1796377430.8926551,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-footsoldier-spear",
+    "res": 1024,
+    "faces": 8000
+  },
+  "error": null,
+  "children": [],
+  "started": 1796378502.9817908,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 279.4,
+    "raw": {
+      "file_mb": 10.25,
+      "faces": 299488,
+      "vertices": 193448,
+      "extents": [
+        0.192,
+        0.972,
+        0.065
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.21,
+      "faces": 7992,
+      "vertices": 5177,
+      "extents": [
+        0.192,
+        0.972,
+        0.064
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 309.5
+}
