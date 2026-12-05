@@ -1,0 +1,53 @@
+{
+  "id": "1205-055358-1528",
+  "kind": "3d",
+  "name": "mon-thornling",
+  "status": "done",
+  "created": 1796450038.6247945,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "mon-thornling",
+    "res": 1024,
+    "faces": 25000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796452423.8421419,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 705.4,
+    "raw": {
+      "file_mb": 10.73,
+      "faces": 283460,
+      "vertices": 204160,
+      "extents": [
+        1.002,
+        0.849,
+        0.497
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.27,
+      "faces": 25000,
+      "vertices": 21441,
+      "extents": [
+        1.0,
+        0.849,
+        0.498
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 734.8
+}
