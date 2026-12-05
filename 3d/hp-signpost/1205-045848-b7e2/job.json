@@ -1,0 +1,53 @@
+{
+  "id": "1205-045848-b7e2",
+  "kind": "3d",
+  "name": "hp-signpost",
+  "status": "done",
+  "created": 1796446728.591705,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-signpost",
+    "res": 1024,
+    "faces": 5000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796451540.5761797,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 379.4,
+    "raw": {
+      "file_mb": 9.42,
+      "faces": 294318,
+      "vertices": 168938,
+      "extents": [
+        0.849,
+        1.001,
+        0.922
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.85,
+      "faces": 5000,
+      "vertices": 4434,
+      "extents": [
+        0.849,
+        0.998,
+        0.923
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 5000
+  },
+  "seconds": 406.9
+}
