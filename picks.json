@@ -96,5 +96,16 @@
     "thornling": "mon-thornling/1205-054948/image_0.png",
     "stag-beetle-brute": "mon-stag-beetle-brute/1205-054948/image_1.png",
     "mossback": "mon-mossback/1205-054948/image_2.png"
+  },
+  "rts": {
+    "oak-worker": "oak-worker/1205-063507/image_0.png",
+    "ember-worker": "ember-worker/1205-063507/image_2.png",
+    "lantern-worker": "lantern-worker/1205-063507/image_2.png",
+    "oak-supply": "oak-supply/1205-063507/image_1.png",
+    "ember-supply": "ember-supply/1205-063507/image_1.png",
+    "lantern-supply": "lantern-supply/1205-063507/image_0.png",
+    "oak-tower": "oak-tower/1205-063507/image_2.png",
+    "ember-tower": "ember-tower/1205-063507/image_1.png",
+    "lantern-tower": "lantern-tower/1205-063507/image_0.png"
   }
 }
