@@ -22,8 +22,8 @@ class Runtime:
 
     @classmethod
     def detect(cls):
-        colab = "COLAB_RELEASE_TAG" in os.environ
-        kaggle = "KAGGLE_KERNEL_RUN_TYPE" in os.environ
+        kaggle = on_kaggle()
+        colab = "COLAB_RELEASE_TAG" in os.environ and not kaggle
         work = "/kaggle/working/factory" if kaggle else "/content/factory"
         base = "/tmp/factory" if shutil.disk_usage("/tmp").free > 25e9 else work + "/big"
         os.makedirs(base, exist_ok=True)
@@ -36,13 +36,17 @@ class Runtime:
         return cls(work, base, out, caps, colab)
 
 
+def on_kaggle():
+    return "KAGGLE_KERNEL_RUN_TYPE" in os.environ
+
+
 def secret(name):
     try:
-        if "COLAB_RELEASE_TAG" in os.environ:
-            from google.colab import userdata
-            return userdata.get(name)
-        from kaggle_secrets import UserSecretsClient
-        return UserSecretsClient().get_secret(name)
+        if on_kaggle():
+            from kaggle_secrets import UserSecretsClient
+            return UserSecretsClient().get_secret(name)
+        from google.colab import userdata
+        return userdata.get(name)
     except Exception:
         return None
 
