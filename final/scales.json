@@ -1,0 +1,59 @@
+{
+  "heroes_m_height": {
+    "bastion/warden": 2.25,
+    "bastion/captain": 2.0,
+    "bastion/archer": 1.8,
+    "bastion/knight": 2.45,
+    "bastion/lightcaller": 1.95,
+    "horde/grunt": 2.35,
+    "horde/warchief": 2.3,
+    "horde/slinger": 1.85,
+    "horde/bruiser": 2.5,
+    "horde/bonemender": 1.9,
+    "covenant/footsoldier": 2.0,
+    "covenant/commander": 2.05,
+    "covenant/archer": 1.8,
+    "covenant/golem": 2.7,
+    "covenant/healer": 1.85
+  },
+  "levies_m_height": {
+    "bastion/levy": 1.2,
+    "horde/levy": 1.3,
+    "covenant/levy": 1.25
+  },
+  "buildings_m_width": {
+    "keep": 5.4,
+    "watchtower": 2.2,
+    "shrine": 3.0,
+    "barracks": 3.6,
+    "banner_height": 2.2
+  },
+  "props_m_height": {
+    "oak-tree": 5.5,
+    "pine-tree": 4.8,
+    "bush": 1.1,
+    "boulder": 1.4,
+    "rock-cluster": 0.9,
+    "stump": 0.6,
+    "mushrooms": 0.5,
+    "fence": 1.0,
+    "brazier": 1.2,
+    "crate-barrel": 1.0,
+    "signpost": 1.9,
+    "grass-tuft": 0.35
+  },
+  "weapons_fraction_of_hero_height": {
+    "sword": 0.4,
+    "spear": 0.75,
+    "shield": 0.3,
+    "staff": 0.65,
+    "hammer": 0.45,
+    "bow": 0.45,
+    "axe": 0.45,
+    "club": 0.35,
+    "sling": 0.25,
+    "maul": 0.5,
+    "scythe": 0.7,
+    "lantern": 0.55
+  }
+}
