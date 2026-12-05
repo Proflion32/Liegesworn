@@ -1,0 +1,16 @@
+{
+  "name": "hp-covenant-barracks",
+  "seed": 1920,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, roof tiles or shingles, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A mystical covenant barracks: a long hall of dark charcoal-purple chipped stone, a lavender-purple tiled roof with two small spires, an arched dark red wooden door, small glowing teal windows.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1920,
+    1921,
+    1922,
+    1923
+  ],
+  "errors": []
+}
