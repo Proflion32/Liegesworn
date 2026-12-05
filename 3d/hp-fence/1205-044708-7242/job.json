@@ -1,0 +1,53 @@
+{
+  "id": "1205-044708-7242",
+  "kind": "3d",
+  "name": "hp-fence",
+  "status": "done",
+  "created": 1796446028.6012855,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-fence",
+    "res": 1024,
+    "faces": 6000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796446029.00173,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 365.7,
+    "raw": {
+      "file_mb": 9.5,
+      "faces": 286842,
+      "vertices": 175069,
+      "extents": [
+        1.003,
+        0.493,
+        0.222
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.74,
+      "faces": 6000,
+      "vertices": 4909,
+      "extents": [
+        1.004,
+        0.492,
+        0.219
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 6000
+  },
+  "seconds": 393.8
+}
