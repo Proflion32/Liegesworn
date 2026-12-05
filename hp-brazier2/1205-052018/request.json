@@ -1,0 +1,16 @@
+{
+  "name": "hp-brazier2",
+  "seed": 2000,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single environment prop for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter view from slightly above, centred with space around it, no ground plane, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A chunky dark iron brazier on three stubby legs, a wide round bowl filled with a heap of glowing orange embers and charcoal chunks, no flames, no fire, no smoke.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2000,
+    2001,
+    2002,
+    2003
+  ],
+  "errors": []
+}
