@@ -1,0 +1,16 @@
+{
+  "name": "mon-stag-beetle-brute",
+  "seed": 2220,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single cute chunky stylised fantasy creature for a MOBA game, hand-painted texture style like World of Warcraft and Dota 2 creatures, smooth rounded friendly shapes, big expressive eyes, painted surface detail and colour variation. Standing upright on two legs in a T-pose with arms straight out to the sides, full body, front view, centred with space around it, no weapons, no ground, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A big stocky stag beetle brute: glossy dark blue-green shell back and shoulders, two huge curved mandible horns on its head, four thick armoured arms reduced to two strong arms, short sturdy legs.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2220,
+    2221,
+    2222,
+    2223
+  ],
+  "errors": []
+}

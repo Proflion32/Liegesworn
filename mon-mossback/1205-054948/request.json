@@ -1,0 +1,16 @@
+{
+  "name": "mon-mossback",
+  "seed": 2230,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single cute chunky stylised fantasy creature for a MOBA game, hand-painted texture style like World of Warcraft and Dota 2 creatures, smooth rounded friendly shapes, big expressive eyes, painted surface detail and colour variation. Standing upright on two legs in a T-pose with arms straight out to the sides, full body, front view, centred with space around it, no weapons, no ground, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A huge ancient tortoise standing upright like a giant: thick wrinkled grey-green skin, a massive mossy shell on its back carrying a tiny crumbling stone shrine and a small tree, wise old face with a long white beard.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2230,
+    2231,
+    2232,
+    2233
+  ],
+  "errors": []
+}

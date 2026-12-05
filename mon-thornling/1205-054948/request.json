@@ -1,0 +1,16 @@
+{
+  "name": "mon-thornling",
+  "seed": 2210,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single cute chunky stylised fantasy creature for a MOBA game, hand-painted texture style like World of Warcraft and Dota 2 creatures, smooth rounded friendly shapes, big expressive eyes, painted surface detail and colour variation. Standing upright on two legs in a T-pose with arms straight out to the sides, full body, front view, centred with space around it, no weapons, no ground, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A mischievous bramble imp: a small round body woven from twisted green and brown vines with little thorns, leafy tuft on its head, glowing yellow eyes, wiry vine arms.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2210,
+    2211,
+    2212,
+    2213
+  ],
+  "errors": []
+}
