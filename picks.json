@@ -85,6 +85,9 @@
     "fence": "hp-fence/1204-143903/image_1.png",
     "brazier": "hp-brazier/1204-143903/image_1.png",
     "crate-barrel": "hp-crate-barrel/1204-143903/image_0.png",
-    "signpost": "hp-signpost/1204-143903/image_2.png"
+    "signpost": "hp-signpost/1204-143903/image_2.png",
+    "bastion-barracks": "hp-bastion-barracks/1205-043224/image_0.png",
+    "horde-barracks": "hp-horde-barracks/1205-043224/image_0.png",
+    "covenant-barracks": "hp-covenant-barracks/1205-043224/image_0.png"
   }
 }
