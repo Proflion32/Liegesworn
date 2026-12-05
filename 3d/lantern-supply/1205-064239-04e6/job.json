@@ -1,0 +1,53 @@
+{
+  "id": "1205-064239-04e6",
+  "kind": "3d",
+  "name": "lantern-supply",
+  "status": "done",
+  "created": 1796452959.1356475,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-supply",
+    "res": 1024,
+    "faces": 15000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796453927.6419923,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 383.8,
+    "raw": {
+      "file_mb": 10.3,
+      "faces": 285720,
+      "vertices": 192859,
+      "extents": [
+        0.372,
+        1.003,
+        0.368
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.61,
+      "faces": 15000,
+      "vertices": 12830,
+      "extents": [
+        0.371,
+        1.003,
+        0.368
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 15000
+  },
+  "seconds": 412.4
+}
