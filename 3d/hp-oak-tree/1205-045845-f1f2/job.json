@@ -1,0 +1,53 @@
+{
+  "id": "1205-045845-f1f2",
+  "kind": "3d",
+  "name": "hp-oak-tree",
+  "status": "done",
+  "created": 1796446725.4854844,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-oak-tree",
+    "res": 1024,
+    "faces": 15000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796449249.473042,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1434.2,
+    "raw": {
+      "file_mb": 12.09,
+      "faces": 279546,
+      "vertices": 249100,
+      "extents": [
+        0.999,
+        1.003,
+        0.957
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.46,
+      "faces": 15000,
+      "vertices": 16391,
+      "extents": [
+        0.99,
+        1.002,
+        0.956
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 15000
+  },
+  "seconds": 1464.5
+}
