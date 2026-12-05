@@ -1,0 +1,53 @@
+{
+  "id": "1205-044711-10fe",
+  "kind": "3d",
+  "name": "hp-crate-barrel",
+  "status": "done",
+  "created": 1796446031.5691864,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-crate-barrel",
+    "res": 1024,
+    "faces": 8000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796447822.5546362,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1307.3,
+    "raw": {
+      "file_mb": 10.21,
+      "faces": 281644,
+      "vertices": 191918,
+      "extents": [
+        0.798,
+        0.586,
+        1.002
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.01,
+      "faces": 8000,
+      "vertices": 8602,
+      "extents": [
+        0.79,
+        0.581,
+        0.998
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 1335.4
+}
