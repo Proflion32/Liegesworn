@@ -1,0 +1,53 @@
+{
+  "id": "1205-045847-0b64",
+  "kind": "3d",
+  "name": "hp-boulder",
+  "status": "done",
+  "created": 1796446727.3134239,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-boulder",
+    "res": 1024,
+    "faces": 6000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796450713.978554,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 799.2,
+    "raw": {
+      "file_mb": 10.5,
+      "faces": 285888,
+      "vertices": 199152,
+      "extents": [
+        1.0,
+        0.689,
+        0.993
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.79,
+      "faces": 6000,
+      "vertices": 5048,
+      "extents": [
+        0.997,
+        0.686,
+        0.993
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 6000
+  },
+  "seconds": 826.6
+}
