@@ -1,0 +1,16 @@
+{
+  "name": "hp-gold-mine",
+  "seed": 2300,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA and RTS, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated cute proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground plane, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A neutral gold mine: a chunky rocky hill mound of grey stone with a dark arched mine entrance braced by thick wooden support beams, big glittering gold nuggets and gold veins bursting out of the rocks around the entrance, a small wooden mine cart filled with gold in front of the entrance on a short rail track.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2300,
+    2301,
+    2302,
+    2303
+  ],
+  "errors": []
+}
