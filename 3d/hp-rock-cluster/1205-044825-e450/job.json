@@ -1,0 +1,53 @@
+{
+  "id": "1205-044825-e450",
+  "kind": "3d",
+  "name": "hp-rock-cluster",
+  "status": "done",
+  "created": 1796446105.6805954,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-rock-cluster",
+    "res": 1024,
+    "faces": 8000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796446106.022805,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 627.2,
+    "raw": {
+      "file_mb": 13.04,
+      "faces": 292492,
+      "vertices": 240438,
+      "extents": [
+        1.002,
+        0.352,
+        0.929
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.75,
+      "faces": 8000,
+      "vertices": 7250,
+      "extents": [
+        1.0,
+        0.351,
+        0.924
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 656.9
+}
