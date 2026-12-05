@@ -97,7 +97,7 @@ class JobBoard:
         port = _free_port(port)
         server =uvicorn.Server(uvicorn.Config(self.app, host="0.0.0.0", port=port, log_level="warning"))
         threading.Thread(target=server.run, daemon=True).start()
-        url, _ = common.start_tunnel(port, base)
+        url, _ = common.start_tunnel(port, base, self.token)
         return f"{url}/?token={self.token}"
 
     def _routes(self):

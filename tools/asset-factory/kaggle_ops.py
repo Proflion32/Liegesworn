@@ -1,0 +1,86 @@
+import argparse
+import base64
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+
+import build_notebooks
+
+SLUGS = {"model": "model-factory", "rig": "rig-factory", "music": "music-factory"}
+SHAPES = {"model": "NvidiaTeslaT4"}
+
+
+def kaggle(*args):
+    r = subprocess.run(["kaggle", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(r.stdout + r.stderr)
+    return r.stdout
+
+
+def username():
+    lines = kaggle("kernels", "list", "--mine", "--csv", "--page-size", "1").splitlines()
+    if len(lines) < 2:
+        sys.exit("No kernels on this account yet; import a factory notebook once in Kaggle first")
+    return lines[1].split("/")[0]
+
+
+def kernel_id(notebook, slug):
+    return f"{username()}/{slug or SLUGS[notebook]}"
+
+
+def push(notebook, slug):
+    out = tempfile.mkdtemp()
+    build_notebooks.build(out)
+    for f in os.listdir(out):
+        if f != f"{notebook}_factory.ipynb":
+            os.remove(os.path.join(out, f))
+    meta = {"id": kernel_id(notebook, slug), "code_file": f"{notebook}_factory.ipynb", "language": "python",
+            "kernel_type": "notebook", "is_private": True, "enable_gpu": True, "enable_internet": True}
+    if notebook in SHAPES:
+        meta["machine_shape"] = SHAPES[notebook]
+    json.dump(meta, open(os.path.join(out, "kernel-metadata.json"), "w"))
+    print(kaggle("kernels", "push", "-p", out))
+
+
+def kernels(notebook, slug):
+    print(kaggle("kernels", "list", "--mine"))
+
+
+def status(notebook, slug):
+    print(kaggle("kernels", "status", kernel_id(notebook, slug)))
+
+
+def links(pubkey):
+    key = serialization.load_pem_public_key(base64.b64decode(pubkey))
+    found = 0
+    for i in range(1, 6):
+        api_key = os.environ.get(f"NGROK_API_KEY_{i}")
+        if not api_key:
+            continue
+        req = urllib.request.Request("https://api.ngrok.com/tunnels",
+                                     headers={"Authorization": f"Bearer {api_key}", "Ngrok-Version": "2"})
+        for t in json.load(urllib.request.urlopen(req, timeout=30)).get("tunnels", []):
+            link = t["public_url"] + (f"/?token={t['metadata']}" if t.get("metadata") else "")
+            sealed = key.encrypt(link.encode(), padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None))
+            print(f"ngrok {i} started {t.get('started_at')}: {base64.b64encode(sealed).decode()}")
+            found += 1
+    print(f"{found} tunnel(s) live")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("action", choices=["push", "status", "kernels", "links"])
+    p.add_argument("--notebook", default="model", choices=sorted(SLUGS))
+    p.add_argument("--slug", default="")
+    p.add_argument("--pubkey", default="")
+    a = p.parse_args()
+    if a.action == "links":
+        links(a.pubkey)
+    else:
+        globals()[a.action](a.notebook, a.slug)

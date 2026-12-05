@@ -45,3 +45,15 @@ The `courier` workflow carries files between the repo and a running factory, usi
     send     art branch images -> factory jobs    payload: [{"file": "<name>/<run>/image_0.png", "kind": "3d", "name": "<name>"}]
     collect  finished jobs -> assets branch       payload: ["<job id>", ...]
 
+
+## Kaggle from GitHub
+The `kaggle` workflow starts a factory on a Kaggle account without opening Kaggle. It needs repository secrets
+`KAGGLE_API_TOKEN_<n>` (Kaggle Settings -> API Tokens) and `NGROK_API_KEY_<n>` (ngrok dashboard -> API Keys) for
+each ngrok account. The notebook on Kaggle keeps its own `HF_TOKEN` and `NGROK_TOKEN_<n>` in Kaggle Secrets.
+
+    gh workflow run kaggle.yml -f action=push -f account=1 -f notebook=model
+    gh workflow run kaggle.yml -f action=links -f pubkey="$(base64 -w0 key.pub)"
+
+`push` rebuilds the notebook and runs it as a new version of the account's existing factory notebook. The factory
+tags its ngrok tunnel with its page token, so `links` can rebuild each live link from the ngrok API; links are
+sealed with the given public key so they never appear in the logs.

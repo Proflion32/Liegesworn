@@ -1,0 +1,43 @@
+name: kaggle
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: push (start a factory), status, kernels (list notebooks), or links (find live ngrok factory links)
+        required: true
+        type: choice
+        options: [push, status, kernels, links]
+      account:
+        description: Kaggle account number, matching KAGGLE_API_TOKEN_<n>
+        default: "1"
+      notebook:
+        description: Factory notebook
+        type: choice
+        options: [model, rig, music]
+        default: model
+      slug:
+        description: Kernel slug on Kaggle, if not the default for the notebook
+        default: ""
+      pubkey:
+        description: "links: base64 PEM public key to seal the links with"
+        default: ""
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets[format('KAGGLE_API_TOKEN_{0}', inputs.account)] }}
+          NGROK_API_KEY_1: ${{ secrets.NGROK_API_KEY_1 }}
+          NGROK_API_KEY_2: ${{ secrets.NGROK_API_KEY_2 }}
+          NGROK_API_KEY_3: ${{ secrets.NGROK_API_KEY_3 }}
+          NGROK_API_KEY_4: ${{ secrets.NGROK_API_KEY_4 }}
+          NGROK_API_KEY_5: ${{ secrets.NGROK_API_KEY_5 }}
+        run: |
+          pip install -q "kaggle>=1.8" nbformat cryptography
+          cd tools/asset-factory
+          python kaggle_ops.py ${{ inputs.action }} --notebook ${{ inputs.notebook }} --slug "${{ inputs.slug }}" --pubkey "${{ inputs.pubkey }}"

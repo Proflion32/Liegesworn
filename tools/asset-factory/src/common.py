@@ -86,10 +86,10 @@ def safe_name(s, default="asset"):
     return s[:48] or default
 
 
-def start_tunnel(port, workdir):
+def start_tunnel(port, workdir, tag=""):
     for i, token in enumerate(ngrok_tokens(), 1):
         try:
-            return _ngrok(port, workdir, token)
+            return _ngrok(port, workdir, token, tag)
         except RuntimeError as e:
             print(f"ngrok account {i} unavailable: {e}")
     return _quick_tunnel(port, workdir)
@@ -108,11 +108,13 @@ def _binary(workdir, name, url):
     return path
 
 
-def _ngrok(port, workdir, token):
+def _ngrok(port, workdir, token, tag):
     exe = _binary(workdir, "ngrok", "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz")
     log = os.path.join(workdir, f"ngrok-{port}.log")
-    proc = subprocess.Popen([exe, "http", str(port), "--authtoken", token, "--log", log, "--log-format", "json"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    cmd = [exe, "http", str(port), "--authtoken", token, "--log", log, "--log-format", "json"]
+    if tag:
+        cmd += ["--metadata", tag]
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     for _ in range(40):
         time.sleep(1)
         for entry in _json_lines(log):
