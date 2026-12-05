@@ -88,7 +88,8 @@
     "signpost": "hp-signpost/1204-143903/image_2.png",
     "bastion-barracks": "hp-bastion-barracks/1205-043224/image_0.png",
     "horde-barracks": "hp-horde-barracks/1205-043224/image_0.png",
-    "covenant-barracks": "hp-covenant-barracks/1205-043224/image_0.png"
+    "covenant-barracks": "hp-covenant-barracks/1205-043224/image_0.png",
+    "gold-mine": "hp-gold-mine/1205-062028/image_3.png"
   },
   "monsters": {
     "toadstool-sprout": "mon-toadstool-sprout/1205-054948/image_0.png",
