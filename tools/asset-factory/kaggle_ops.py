@@ -2,6 +2,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -56,6 +57,16 @@ def status(notebook, slug):
     print(kaggle("kernels", "status", kernel_id(notebook, slug)))
 
 
+def log(notebook, slug):
+    out = tempfile.mkdtemp()
+    kaggle("kernels", "output", kernel_id(notebook, slug), "-p", out)
+    for f in os.listdir(out):
+        if f.endswith(".log"):
+            entries = json.load(open(os.path.join(out, f)))
+            text = "".join(e.get("data", "") for e in entries)
+            print(re.sub(r"token=[\w-]+", "token=<hidden>", re.sub(r"https://\S+", "<link>", text))[-6000:])
+
+
 def links(pubkey):
     key = serialization.load_pem_public_key(base64.b64decode(pubkey))
     found = 0
@@ -75,7 +86,7 @@ def links(pubkey):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["push", "status", "kernels", "links"])
+    p.add_argument("action", choices=["push", "status", "kernels", "log", "links"])
     p.add_argument("--notebook", default="model", choices=sorted(SLUGS))
     p.add_argument("--slug", default="")
     p.add_argument("--pubkey", default="")
