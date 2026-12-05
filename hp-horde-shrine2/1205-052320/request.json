@@ -1,0 +1,16 @@
+{
+  "name": "hp-horde-shrine2",
+  "seed": 2100,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A small orc-style ember shrine: a ring of rough dark charcoal standing stones around a wide iron bowl heaped with glowing orange embers, a small rust-red plank canopy on two thick wooden posts above it, a few bone decorations, no flames, no fire, no smoke.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2100,
+    2101,
+    2102,
+    2103
+  ],
+  "errors": []
+}
