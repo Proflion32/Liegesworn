@@ -1,0 +1,53 @@
+{
+  "id": "1205-064238-7794",
+  "kind": "3d",
+  "name": "ember-worker",
+  "status": "done",
+  "created": 1796452958.0569422,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-worker",
+    "res": 1024,
+    "faces": 25000,
+    "skin": "True"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796453158.6369107,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 740.5,
+    "raw": {
+      "file_mb": 12.88,
+      "faces": 291526,
+      "vertices": 263315,
+      "extents": [
+        1.003,
+        1.003,
+        0.53
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.41,
+      "faces": 25000,
+      "vertices": 19680,
+      "extents": [
+        1.004,
+        1.003,
+        0.532
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 769.0
+}
