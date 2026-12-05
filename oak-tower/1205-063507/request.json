@@ -1,0 +1,16 @@
+{
+  "name": "oak-tower",
+  "seed": 2530,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA and RTS, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, roof tiles or shingles, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A small round defensive arrow tower: grey chipped stone blocks, a wooden crenellated top platform with a blue slate pointed roof, narrow arrow slits, a small blue pennant.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2530,
+    2531,
+    2532,
+    2533
+  ],
+  "errors": []
+}

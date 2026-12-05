@@ -1,0 +1,16 @@
+{
+  "name": "ember-supply",
+  "seed": 2510,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA and RTS, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, roof tiles or shingles, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A rough supply tent hut: a round hut of stretched rust-orange hides over thick crooked wooden poles with horn decorations on top, a charcoal stone base ring, crates and a pile of logs beside it.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    2510,
+    2511,
+    2512,
+    2513
+  ],
+  "errors": []
+}
