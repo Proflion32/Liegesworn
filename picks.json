@@ -89,5 +89,11 @@
     "bastion-barracks": "hp-bastion-barracks/1205-043224/image_0.png",
     "horde-barracks": "hp-horde-barracks/1205-043224/image_0.png",
     "covenant-barracks": "hp-covenant-barracks/1205-043224/image_0.png"
+  },
+  "monsters": {
+    "toadstool-sprout": "mon-toadstool-sprout/1205-054948/image_0.png",
+    "thornling": "mon-thornling/1205-054948/image_0.png",
+    "stag-beetle-brute": "mon-stag-beetle-brute/1205-054948/image_1.png",
+    "mossback": "mon-mossback/1205-054948/image_2.png"
   }
 }
