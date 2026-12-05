@@ -107,5 +107,19 @@
     "oak-tower": "oak-tower/1205-063507/image_2.png",
     "ember-tower": "ember-tower/1205-063507/image_1.png",
     "lantern-tower": "lantern-tower/1205-063507/image_0.png"
+  },
+  "soldiers": {
+    "oak-pikeman": "oak-pikeman/1205-070932/image_0.png",
+    "oak-shieldbearer": "oak-shieldbearer/1205-070932/image_0.png",
+    "ember-brawler": "ember-brawler/1205-070932/image_2.png",
+    "ember-spearthrower": "ember-spearthrower/1205-070932/image_1.png",
+    "lantern-ravenblade": "lantern-ravenblade/1205-070932/image_2.png",
+    "lantern-owlarcher": "lantern-owlarcher/1205-070932/image_1.png",
+    "oak-crossbow": "oak-crossbow/1205-070932/image_3.png",
+    "oak-cleric": "oak-cleric/1205-070932/image_1.png",
+    "ember-charger": "ember-charger/1205-070932/image_3.png",
+    "ember-drummer": "ember-drummer/1205-070932/image_2.png",
+    "lantern-mothmage": "lantern-mothmage/1205-070932/image_0.png",
+    "lantern-catknight": "lantern-catknight/1205-070932/image_2.png"
   }
 }
