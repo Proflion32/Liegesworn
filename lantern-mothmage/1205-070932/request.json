@@ -1,0 +1,20 @@
+{
+  "name": "lantern-mothmage",
+  "seed": 2690,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "refs": [
+    "bastion-captain-suede/1202-073820/image_2.png"
+  ],
+  "prompt": "Image 1 shows the art style only: a cute stylised fantasy hero rendered like a character from a high-quality animated feature film. Match its rendering, smooth suede-like surfaces, proportions, head size and framing exactly, but do not copy its species, colours, clothes or armour. The body surface is smooth like soft suede with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big glossy eyes with a white highlight. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, spikes, writing or letters, nothing dangling. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. The faction palette is pale bone white, soft lavender, deep slate black and a soft ghostly teal accent; spooky but cute and friendly, not scary, no skulls, no bones. An anthropomorphic moth mage caster with a normal fluffy-looking moth face painted smooth, big feathery antennae and large rounded wings on its back: a small round moth with smooth pale bone-white body painted in flat colour and soft lavender wing patterns. Wearing a deep slate robe with teal glowing trim.",
+  "seeds": [
+    2690,
+    2691,
+    2692
+  ],
+  "errors": [
+    "seed 2693: 503: {\"result\":null,\"success\":false,\"errors\":[{\"code\":7010,\"message\":\"Service unavailable\"}],\"messages\":[]}"
+  ]
+}

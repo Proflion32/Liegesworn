@@ -1,0 +1,20 @@
+{
+  "name": "oak-cleric",
+  "seed": 2630,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "refs": [
+    "bastion-captain-suede/1202-073820/image_2.png"
+  ],
+  "prompt": "Image 1 shows the art style only: a cute stylised fantasy hero rendered like a character from a high-quality animated feature film. Match its rendering, smooth suede-like surfaces, proportions, head size and framing exactly, but do not copy its species, colours, clothes or armour. The body surface is smooth like soft suede with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big glossy eyes with a white highlight. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, spikes, writing or letters, nothing dangling. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. The faction palette is warm cream white, soft sky blue, steel grey and warm wood brown; brave, homely and friendly. An anthropomorphic white rabbit healer cleric with a normal rabbit face and long upright ears: a small round rabbit with smooth cream white body painted in flat colour and pink inner ears. Wearing soft sky blue robes with a cream hood down and a small warm golden sun pendant.",
+  "seeds": [
+    2630,
+    2631,
+    2632
+  ],
+  "errors": [
+    "seed 2633: 400: {\"errors\":[{\"message\":\"AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (44638a2b-6e0c-4471-a113-a71eaf7ebfa7)\",\"code\":3030}],\"success\":false,\"result\":{},\"messages\":[]}"
+  ]
+}
