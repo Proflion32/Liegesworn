@@ -1,0 +1,53 @@
+{
+  "id": "1205-044948-c7aa",
+  "kind": "3d",
+  "name": "hp-covenant-barracks",
+  "status": "done",
+  "created": 1796446188.1672688,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-covenant-barracks",
+    "res": 1024,
+    "faces": 30000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796450782.3024018,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1233.5,
+    "raw": {
+      "file_mb": 11.48,
+      "faces": 285366,
+      "vertices": 219417,
+      "extents": [
+        1.002,
+        0.745,
+        0.656
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.41,
+      "faces": 30000,
+      "vertices": 30298,
+      "extents": [
+        1.002,
+        0.745,
+        0.656
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 30000
+  },
+  "seconds": 1267.4
+}
