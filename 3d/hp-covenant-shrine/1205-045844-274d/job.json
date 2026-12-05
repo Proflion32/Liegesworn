@@ -1,0 +1,53 @@
+{
+  "id": "1205-045844-274d",
+  "kind": "3d",
+  "name": "hp-covenant-shrine",
+  "status": "done",
+  "created": 1796446724.2468264,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-covenant-shrine",
+    "res": 1024,
+    "faces": 20000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796448089.5521088,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1128.2,
+    "raw": {
+      "file_mb": 9.56,
+      "faces": 258662,
+      "vertices": 176994,
+      "extents": [
+        0.662,
+        1.003,
+        0.661
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.77,
+      "faces": 20000,
+      "vertices": 14682,
+      "extents": [
+        0.662,
+        1.002,
+        0.661
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 20000
+  },
+  "seconds": 1159.9
+}
