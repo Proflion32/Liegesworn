@@ -1,0 +1,53 @@
+{
+  "id": "1205-044709-d776",
+  "kind": "3d",
+  "name": "hp-brazier",
+  "status": "done",
+  "created": 1796446029.9421961,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-brazier",
+    "res": 1024,
+    "faces": 8000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796446422.7721817,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1371.6,
+    "raw": {
+      "file_mb": 9.95,
+      "faces": 280800,
+      "vertices": 173539,
+      "extents": [
+        1.004,
+        0.955,
+        0.775
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.49,
+      "faces": 8000,
+      "vertices": 7191,
+      "extents": [
+        1.004,
+        0.954,
+        0.775
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 1399.8
+}
