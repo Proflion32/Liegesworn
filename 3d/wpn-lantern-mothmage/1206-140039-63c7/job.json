@@ -1,0 +1,53 @@
+{
+  "id": "1206-140039-63c7",
+  "kind": "3d",
+  "name": "wpn-lantern-mothmage",
+  "status": "done",
+  "created": 1796565639.8765337,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-lantern-mothmage",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796566945.2095356,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 223.5,
+    "raw": {
+      "file_mb": 10.51,
+      "faces": 294746,
+      "vertices": 201661,
+      "extents": [
+        0.128,
+        1.004,
+        0.121
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.09,
+      "faces": 7986,
+      "vertices": 5867,
+      "extents": [
+        0.128,
+        1.004,
+        0.121
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 250.1
+}
