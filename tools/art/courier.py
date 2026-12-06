@@ -62,6 +62,7 @@ def collect(factory, job_ids, out):
 
 
 def status(factory):
+    print("health", factory.get("/health").json())
     for job in factory.get("/jobs").json():
         print(job["id"], job["name"], job["status"], (job.get("error") or "")[:200])
 
