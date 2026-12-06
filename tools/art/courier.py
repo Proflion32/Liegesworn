@@ -56,11 +56,16 @@ def collect(factory, job_ids, out):
         print(jid, "->", folder)
 
 
+def status(factory):
+    for job in factory.get("/jobs").json():
+        print(job["id"], job["name"], job["status"], (job.get("error") or "")[:200])
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["send", "collect"])
+    parser.add_argument("action", choices=["send", "collect", "status"])
     parser.add_argument("--factory", required=True)
-    parser.add_argument("--payload", required=True)
+    parser.add_argument("--payload", default="[]")
     parser.add_argument("--root", default="art")
     parser.add_argument("--out", default="assets")
     args = parser.parse_args()
@@ -68,6 +73,8 @@ def main():
     payload = json.loads(args.payload)
     if args.action == "send":
         send(factory, payload, args.root)
+    elif args.action == "status":
+        status(factory)
     else:
         collect(factory, payload, args.out)
 
