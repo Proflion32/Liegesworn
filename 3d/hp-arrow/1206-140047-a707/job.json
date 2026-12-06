@@ -1,0 +1,53 @@
+{
+  "id": "1206-140047-a707",
+  "kind": "3d",
+  "name": "hp-arrow",
+  "status": "done",
+  "created": 1796565647.6920485,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-arrow",
+    "res": 1024,
+    "faces": 4000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796571104.4690015,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 202.3,
+    "raw": {
+      "file_mb": 10.7,
+      "faces": 295316,
+      "vertices": 204191,
+      "extents": [
+        0.124,
+        1.004,
+        0.211
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.06,
+      "faces": 3960,
+      "vertices": 3093,
+      "extents": [
+        0.123,
+        1.002,
+        0.202
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 4000
+  },
+  "seconds": 227.3
+}
