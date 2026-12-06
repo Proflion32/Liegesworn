@@ -1,0 +1,53 @@
+{
+  "id": "1206-140035-1d74",
+  "kind": "3d",
+  "name": "wpn-ember-brawler",
+  "status": "done",
+  "created": 1796565635.35811,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-ember-brawler",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796566111.2335608,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 248.6,
+    "raw": {
+      "file_mb": 10.06,
+      "faces": 284704,
+      "vertices": 190561,
+      "extents": [
+        0.486,
+        1.003,
+        0.111
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.87,
+      "faces": 7994,
+      "vertices": 5909,
+      "extents": [
+        0.488,
+        1.003,
+        0.112
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 275.5
+}
