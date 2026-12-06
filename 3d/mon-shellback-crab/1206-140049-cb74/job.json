@@ -1,0 +1,53 @@
+{
+  "id": "1206-140049-cb74",
+  "kind": "3d",
+  "name": "mon-shellback-crab",
+  "status": "done",
+  "created": 1796565649.186044,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "mon-shellback-crab",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796571634.7407713,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 447.4,
+    "raw": {
+      "file_mb": 10.12,
+      "faces": 277090,
+      "vertices": 187146,
+      "extents": [
+        1.004,
+        0.76,
+        0.466
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.25,
+      "faces": 25000,
+      "vertices": 17674,
+      "extents": [
+        1.004,
+        0.761,
+        0.466
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 473.3
+}
