@@ -1,0 +1,19 @@
+{
+  "name": "wpn-oak-crossbow2",
+  "seed": 3200,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "refs": [
+    "oak-crossbow/1205-070932/image_1.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains, no spikes. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the squirrel crossbowman who wields it. A chunky toy-like crossbow, three-quarter view from slightly above, lying flat: a thick rounded wooden stock pointing forward, a very thick short curved wooden bow arm across the front end with chunky steel caps, a thick rope-like string, a sky blue leather wrap on the stock. Every part is thick and solid, nothing thin or wiry.",
+  "seeds": [
+    3200,
+    3201,
+    3202,
+    3203
+  ],
+  "errors": []
+}
