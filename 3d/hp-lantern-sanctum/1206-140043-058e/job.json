@@ -1,0 +1,53 @@
+{
+  "id": "1206-140043-058e",
+  "kind": "3d",
+  "name": "hp-lantern-sanctum",
+  "status": "done",
+  "created": 1796565643.8153882,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-lantern-sanctum",
+    "res": 1024,
+    "faces": 25000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796568418.5273523,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 619.1,
+    "raw": {
+      "file_mb": 10.82,
+      "faces": 299500,
+      "vertices": 206711,
+      "extents": [
+        0.595,
+        1.003,
+        0.556
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.55,
+      "faces": 25000,
+      "vertices": 21137,
+      "extents": [
+        0.596,
+        1.003,
+        0.555
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 645.8
+}
