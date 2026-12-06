@@ -1,0 +1,53 @@
+{
+  "id": "1206-031950-9c1d",
+  "kind": "3d",
+  "name": "lantern-tower",
+  "status": "done",
+  "created": 1796527190.0725386,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-tower",
+    "res": 1024,
+    "faces": 15000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796530031.663558,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 249.1,
+    "raw": {
+      "file_mb": 9.85,
+      "faces": 286542,
+      "vertices": 186387,
+      "extents": [
+        0.315,
+        1.004,
+        0.315
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.28,
+      "faces": 14996,
+      "vertices": 10397,
+      "extents": [
+        0.315,
+        1.004,
+        0.315
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 15000
+  },
+  "seconds": 273.9
+}
