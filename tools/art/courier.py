@@ -19,6 +19,11 @@ class Factory:
         r.raise_for_status()
         return r
 
+    def post(self, path):
+        r = requests.post(self.base + path, headers=self.headers, timeout=60)
+        r.raise_for_status()
+        return r
+
     def submit(self, path, fields):
         with open(path, "rb") as f:
             r = requests.post(self.base + "/jobs", headers=self.headers, data=fields,
@@ -61,9 +66,13 @@ def status(factory):
         print(job["id"], job["name"], job["status"], (job.get("error") or "")[:200])
 
 
+def stop(factory):
+    print(factory.post("/stop").json())
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["send", "collect", "status"])
+    parser.add_argument("action", choices=["send", "collect", "status", "stop"])
     parser.add_argument("--factory", required=True)
     parser.add_argument("--payload", default="[]")
     parser.add_argument("--root", default="art")
@@ -75,6 +84,8 @@ def main():
         send(factory, payload, args.root)
     elif args.action == "status":
         status(factory)
+    elif args.action == "stop":
+        stop(factory)
     else:
         collect(factory, payload, args.out)
 

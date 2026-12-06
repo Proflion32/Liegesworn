@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: send (art to a factory), collect (factory results to the assets branch) or status (list jobs)
+        description: send (art to a factory), collect (factory results to the assets branch) status (list jobs) or stop (end the factory session)
         required: true
         type: choice
-        options: [send, collect, status]
+        options: [send, collect, status, stop]
       factory:
         description: Factory link including its token
         required: true

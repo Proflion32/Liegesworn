@@ -174,6 +174,9 @@ def keep_alive(board, idle_minutes=30, max_hours=6, colab=False):
         time.sleep(60)
         idle = (time.time() - board.last_activity) / 60
         print(time.strftime("%H:%M"), f"| busy {board.busy()} | idle {idle:.0f} min", flush=True)
+        if board.stop_requested:
+            print("Stop requested.")
+            break
         if board.busy() == 0 and idle > idle_minutes:
             print("Idle limit reached.")
             break

@@ -39,6 +39,7 @@ class JobBoard:
         self.jobs = {}
         self.token = secrets.token_urlsafe(12)
         self.last_activity = time.time()
+        self.stop_requested = False
         self.app = FastAPI(title=title)
         os.makedirs(work, exist_ok=True)
         self._routes()
@@ -122,6 +123,11 @@ class JobBoard:
         @app.get("/jobs/{jid}")
         def get_job(jid: str):
             return self.public(self.get(jid))
+
+        @app.post("/stop")
+        def stop():
+            self.stop_requested = True
+            return {"stopping": True}
 
         @app.post("/jobs/{jid}/cancel")
         def cancel_job(jid: str):
