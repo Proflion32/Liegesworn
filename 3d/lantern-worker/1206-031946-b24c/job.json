@@ -1,0 +1,53 @@
+{
+  "id": "1206-031946-b24c",
+  "kind": "3d",
+  "name": "lantern-worker",
+  "status": "done",
+  "created": 1796527186.8306448,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-worker",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796527908.2401555,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 517.7,
+    "raw": {
+      "file_mb": 10.32,
+      "faces": 280664,
+      "vertices": 189762,
+      "extents": [
+        1.002,
+        0.939,
+        0.512
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.22,
+      "faces": 25000,
+      "vertices": 17626,
+      "extents": [
+        1.0,
+        0.939,
+        0.512
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 543.1
+}
