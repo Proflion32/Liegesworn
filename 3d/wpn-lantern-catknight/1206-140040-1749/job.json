@@ -1,0 +1,53 @@
+{
+  "id": "1206-140040-1749",
+  "kind": "3d",
+  "name": "wpn-lantern-catknight",
+  "status": "done",
+  "created": 1796565640.6290798,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-lantern-catknight",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796567169.8985825,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 186.7,
+    "raw": {
+      "file_mb": 9.69,
+      "faces": 288656,
+      "vertices": 181932,
+      "extents": [
+        0.331,
+        1.004,
+        0.09
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.49,
+      "faces": 7992,
+      "vertices": 5462,
+      "extents": [
+        0.331,
+        1.003,
+        0.09
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 210.8
+}
