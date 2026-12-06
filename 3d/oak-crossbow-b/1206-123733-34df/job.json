@@ -1,0 +1,53 @@
+{
+  "id": "1206-123733-34df",
+  "kind": "3d",
+  "name": "oak-crossbow-b",
+  "status": "done",
+  "created": 1796560653.638974,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-crossbow-b",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796562428.2669132,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1697.5,
+    "raw": {
+      "file_mb": 14.04,
+      "faces": 297198,
+      "vertices": 304710,
+      "extents": [
+        1.002,
+        0.919,
+        0.866
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.57,
+      "faces": 25000,
+      "vertices": 28804,
+      "extents": [
+        0.996,
+        0.919,
+        0.863
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 1735.8
+}
