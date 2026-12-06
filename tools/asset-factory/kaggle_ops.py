@@ -67,6 +67,24 @@ def log(notebook, slug):
             print(re.sub(r"token=[\w-]+", "token=<hidden>", re.sub(r"https://\S+", "<link>", text))[-6000:])
 
 
+def seal(key, text):
+    sealed = key.encrypt(text.encode(), padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None))
+    return base64.b64encode(sealed).decode()
+
+
+def live_log(notebook, slug, pubkey):
+    key = serialization.load_pem_public_key(base64.b64decode(pubkey))
+    try:
+        r = subprocess.run(["kaggle", "kernels", "logs", "-f", kernel_id(notebook, slug)],
+                           capture_output=True, text=True, timeout=45)
+        text = r.stdout + r.stderr
+    except subprocess.TimeoutExpired as e:
+        text = "".join(x.decode() if isinstance(x, bytes) else x for x in (e.stdout, e.stderr) if x)
+    for link in sorted(set(re.findall(r"https://[\w.-]+\.(?:trycloudflare\.com|ngrok-free\.dev|ngrok\.app)/\?token=[\w-]+", text))):
+        print("link:", seal(key, link))
+    print(re.sub(r"https://\S+", "<link>", text)[-4000:])
+
+
 def links(pubkey):
     key = serialization.load_pem_public_key(base64.b64decode(pubkey))
     found = 0
@@ -78,20 +96,21 @@ def links(pubkey):
                                      headers={"Authorization": f"Bearer {api_key}", "Ngrok-Version": "2"})
         for t in json.load(urllib.request.urlopen(req, timeout=30)).get("tunnels", []):
             link = t["public_url"] + (f"/?token={t['metadata']}" if t.get("metadata") else "")
-            sealed = key.encrypt(link.encode(), padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None))
-            print(f"ngrok {i} started {t.get('started_at')}: {base64.b64encode(sealed).decode()}")
+            print(f"ngrok {i} started {t.get('started_at')}: {seal(key, link)}")
             found += 1
     print(f"{found} tunnel(s) live")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["push", "status", "kernels", "log", "links"])
+    p.add_argument("action", choices=["push", "status", "kernels", "log", "live_log", "links"])
     p.add_argument("--notebook", default="model", choices=sorted(SLUGS))
     p.add_argument("--slug", default="")
     p.add_argument("--pubkey", default="")
     a = p.parse_args()
     if a.action == "links":
         links(a.pubkey)
+    elif a.action == "live_log":
+        live_log(a.notebook, a.slug, a.pubkey)
     else:
         globals()[a.action](a.notebook, a.slug)

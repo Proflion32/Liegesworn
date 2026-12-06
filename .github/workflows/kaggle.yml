@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: push (start a factory), status, kernels (list notebooks), log (output of the last finished run), or links (find live ngrok factory links)
+        description: push (start a factory), status, kernels (list notebooks), log (output of the last finished run), live_log (tail of a running session), or links (find live ngrok factory links)
         required: true
         type: choice
-        options: [push, status, kernels, log, links]
+        options: [push, status, kernels, log, live_log, links]
       account:
         description: Kaggle account number, matching KAGGLE_API_TOKEN_<n>
         default: "1"
