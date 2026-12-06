@@ -1,0 +1,54 @@
+{
+  "id": "1206-033735-a906",
+  "kind": "3d",
+  "name": "oak-worker-b",
+  "status": "done",
+  "created": 1796528255.2245035,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-worker-b",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true,
+    "seed": "7"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796538061.931075,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 680.1,
+    "raw": {
+      "file_mb": 12.73,
+      "faces": 296596,
+      "vertices": 256931,
+      "extents": [
+        1.003,
+        0.951,
+        0.549
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.51,
+      "faces": 25000,
+      "vertices": 21406,
+      "extents": [
+        1.003,
+        0.951,
+        0.551
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 7,
+    "face_budget": 25000
+  },
+  "seconds": 705.8
+}
