@@ -1,0 +1,16 @@
+{
+  "name": "hp-oak-workshop",
+  "seed": 3200,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "Single game asset for a stylised fantasy MOBA, hand-painted texture style like World of Warcraft and Dota 2 buildings, chunky slightly exaggerated cute proportions, painted surface detail: visible wood grain, chipped stone blocks with painted edge highlights, roof tiles or shingles, moss and wear, rich colour variation within each surface, crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground, no grass base, no characters, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A cosy human workshop forge: light grey chipped stone walls with timber framing, a blue slate-tiled roof, a squat stone chimney, a wide open front with a big iron anvil, a grindstone wheel and a rack of tools, a small blue banner.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    3200,
+    3201,
+    3202,
+    3203
+  ],
+  "errors": []
+}

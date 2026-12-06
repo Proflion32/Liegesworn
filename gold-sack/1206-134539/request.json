@@ -1,0 +1,18 @@
+{
+  "name": "gold-sack",
+  "seed": 3300,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "oak-worker/1205-063507/image_0.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, front view, centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the worker who carries it. A small chunky burlap sack bulging full, tied shut at the top with a thick rope, a few big glittering gold nuggets peeking out of the opening, sitting upright.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    3300,
+    3301,
+    3302
+  ],
+  "errors": []
+}

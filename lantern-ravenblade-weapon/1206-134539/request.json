@@ -1,0 +1,18 @@
+{
+  "name": "lantern-ravenblade-weapon",
+  "seed": 3080,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "lantern-ravenblade/1205-070932/image_2.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the raven blade dancer who carries it. A pair of short curved daggers side by side, standing upright: slim curved pale steel blades with a faint teal glow along the edge, dark slate grips, small round lavender guards. The blades point straight up.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    3080,
+    3081,
+    3082
+  ],
+  "errors": []
+}

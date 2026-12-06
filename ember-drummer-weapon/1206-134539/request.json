@@ -1,0 +1,18 @@
+{
+  "name": "ember-drummer-weapon",
+  "seed": 3070,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "ember-drummer/1205-070932/image_2.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the ox war drummer who carries it. A pair of chunky drumsticks side by side, standing upright: thick pale wooden sticks with rounded rust orange leather-wrapped beater heads at the top.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    3070,
+    3071,
+    3072
+  ],
+  "errors": []
+}

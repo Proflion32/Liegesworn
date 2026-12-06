@@ -1,0 +1,18 @@
+{
+  "name": "lantern-mothmage-weapon",
+  "seed": 3100,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "lantern-mothmage/1205-070932/image_0.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the moth mage who carries it. A chunky mage staff: a twisted dark slate wooden shaft topped with a small round cage lantern holding a glowing teal crystal. The lantern points straight up.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    3100,
+    3101,
+    3102
+  ],
+  "errors": []
+}
