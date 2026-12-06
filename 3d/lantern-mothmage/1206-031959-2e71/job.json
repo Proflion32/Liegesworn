@@ -1,0 +1,53 @@
+{
+  "id": "1206-031959-2e71",
+  "kind": "3d",
+  "name": "lantern-mothmage",
+  "status": "done",
+  "created": 1796527199.2710493,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-mothmage",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796537385.6001835,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 648.0,
+    "raw": {
+      "file_mb": 12.23,
+      "faces": 296818,
+      "vertices": 250672,
+      "extents": [
+        1.003,
+        0.944,
+        0.476
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.13,
+      "faces": 25000,
+      "vertices": 19609,
+      "extents": [
+        1.003,
+        0.944,
+        0.475
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 676.3
+}
