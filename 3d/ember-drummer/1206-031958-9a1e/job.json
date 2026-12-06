@@ -1,0 +1,53 @@
+{
+  "id": "1206-031958-9a1e",
+  "kind": "3d",
+  "name": "ember-drummer",
+  "status": "done",
+  "created": 1796527198.4570403,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-drummer",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796536720.8560658,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 635.9,
+    "raw": {
+      "file_mb": 11.53,
+      "faces": 292348,
+      "vertices": 228018,
+      "extents": [
+        1.003,
+        0.992,
+        0.553
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.4,
+      "faces": 25000,
+      "vertices": 19292,
+      "extents": [
+        1.003,
+        0.993,
+        0.549
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 664.7
+}
