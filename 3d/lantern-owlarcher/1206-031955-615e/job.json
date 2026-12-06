@@ -1,0 +1,53 @@
+{
+  "id": "1206-031955-615e",
+  "kind": "3d",
+  "name": "lantern-owlarcher",
+  "status": "done",
+  "created": 1796527195.6182566,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-owlarcher",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796534336.9556596,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 750.1,
+    "raw": {
+      "file_mb": 12.49,
+      "faces": 289114,
+      "vertices": 257068,
+      "extents": [
+        1.003,
+        0.969,
+        0.495
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.58,
+      "faces": 25000,
+      "vertices": 20855,
+      "extents": [
+        1.003,
+        0.969,
+        0.495
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 777.1
+}
