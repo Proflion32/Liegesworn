@@ -1,0 +1,53 @@
+{
+  "id": "1206-031948-b04b",
+  "kind": "3d",
+  "name": "oak-tower",
+  "status": "done",
+  "created": 1796527188.684847,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-tower",
+    "res": 1024,
+    "faces": 20000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796529195.2977557,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 812.1,
+    "raw": {
+      "file_mb": 10.21,
+      "faces": 278562,
+      "vertices": 194360,
+      "extents": [
+        0.586,
+        1.003,
+        0.592
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.11,
+      "faces": 20000,
+      "vertices": 17827,
+      "extents": [
+        0.587,
+        1.003,
+        0.591
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 20000
+  },
+  "seconds": 836.4
+}
