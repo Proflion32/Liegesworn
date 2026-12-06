@@ -1,0 +1,53 @@
+{
+  "id": "1206-140032-6546",
+  "kind": "3d",
+  "name": "wpn-oak-crossbow",
+  "status": "done",
+  "created": 1796565632.7323496,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-oak-crossbow",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796565632.8627336,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 238.3,
+    "raw": {
+      "file_mb": 10.52,
+      "faces": 284752,
+      "vertices": 198362,
+      "extents": [
+        0.498,
+        1.004,
+        0.335
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.27,
+      "faces": 7996,
+      "vertices": 6558,
+      "extents": [
+        0.497,
+        1.004,
+        0.333
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 263.1
+}
