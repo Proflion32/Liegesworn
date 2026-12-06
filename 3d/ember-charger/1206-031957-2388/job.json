@@ -1,0 +1,53 @@
+{
+  "id": "1206-031957-2388",
+  "kind": "3d",
+  "name": "ember-charger",
+  "status": "done",
+  "created": 1796527197.7102773,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-charger",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796535950.9753666,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 744.8,
+    "raw": {
+      "file_mb": 11.0,
+      "faces": 278178,
+      "vertices": 214490,
+      "extents": [
+        1.003,
+        0.953,
+        0.516
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.03,
+      "faces": 25000,
+      "vertices": 21474,
+      "extents": [
+        1.006,
+        0.953,
+        0.514
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 769.9
+}
