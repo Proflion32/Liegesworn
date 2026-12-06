@@ -1,0 +1,54 @@
+{
+  "id": "1206-123730-2861",
+  "kind": "3d",
+  "name": "oak-pikeman-b",
+  "status": "done",
+  "created": 1796560650.4518461,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-pikeman-b",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true,
+    "seed": "7"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796560650.8594346,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 1408.3,
+    "raw": {
+      "file_mb": 11.52,
+      "faces": 289618,
+      "vertices": 232069,
+      "extents": [
+        0.973,
+        1.002,
+        0.685
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.21,
+      "faces": 25000,
+      "vertices": 31237,
+      "extents": [
+        0.972,
+        1.002,
+        0.69
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 7,
+    "face_budget": 25000
+  },
+  "seconds": 1452.8
+}
