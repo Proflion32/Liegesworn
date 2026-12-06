@@ -1,0 +1,16 @@
+{
+  "name": "hp-ember-forge",
+  "seed": 2960,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "prompt": "Single game asset for a stylised fantasy MOBA and RTS, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated cute proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground plane, no grass base, no characters, no writing, no fire, no flames, no smoke. Soft even lighting, isolated on a pure flat white background, no cast shadow. An Emberhoof Clans war forge: a squat round building of rough dark stone and lashed timber, a hide-covered conical roof in rust orange with big curved horns on the ridge, a chunky iron anvil on a stump in front and a glowing orange hearth opening with warm embers inside, a leather bellows beside it.",
+  "seeds": [
+    2960,
+    2961,
+    2962,
+    2963
+  ],
+  "errors": []
+}

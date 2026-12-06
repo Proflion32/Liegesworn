@@ -1,0 +1,18 @@
+{
+  "name": "wpn-lantern-owlarcher",
+  "seed": 2890,
+  "count": 3,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "refs": [
+    "lantern-owlarcher/1205-070932/image_1.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains, no spikes. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the owl archer who wields it. A graceful recurve longbow: a deep slate wooden bow with pale bone-white tips, a lavender leather grip in the middle and a taut thin string. Standing vertical, seen from the front.",
+  "seeds": [
+    2890,
+    2891,
+    2892
+  ],
+  "errors": []
+}

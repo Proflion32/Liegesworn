@@ -1,0 +1,16 @@
+{
+  "name": "hp-gold-sack",
+  "seed": 2980,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "prompt": "Single game asset for a stylised fantasy MOBA and RTS, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated cute proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground plane, no grass base, no characters, no writing, no fire, no flames, no smoke. Soft even lighting, isolated on a pure flat white background, no cast shadow. A small chunky burlap sack of gold: a round tan cloth sack tied at the top with a rope, slightly open with shiny gold coins and a couple of small gold nuggets peeking out.",
+  "seeds": [
+    2980,
+    2981,
+    2982,
+    2983
+  ],
+  "errors": []
+}

@@ -1,0 +1,16 @@
+{
+  "name": "mon-puffcap-caller",
+  "seed": 3060,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "prompt": "Single cute chunky stylised fantasy creature for a MOBA game, hand-painted texture style like World of Warcraft and Dota 2 creatures, smooth rounded friendly shapes, big expressive eyes, painted surface detail and colour variation. Standing upright on two legs in a T-pose with arms straight out to the sides, full body, front view, centred with space around it, no weapons, no ground, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A small mushroom spore caller: a plump stubby body under a wide purple mushroom cap with cream spots, a soft beige face with big eyes and a tiny frown, a short cape of moss, little stubby arms and legs, a faint glow of pale green spores around the cap.",
+  "seeds": [
+    3060,
+    3061,
+    3062,
+    3063
+  ],
+  "errors": []
+}

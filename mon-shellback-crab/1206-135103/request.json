@@ -1,0 +1,16 @@
+{
+  "name": "mon-shellback-crab",
+  "seed": 3050,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "prompt": "Single cute chunky stylised fantasy creature for a MOBA game, hand-painted texture style like World of Warcraft and Dota 2 creatures, smooth rounded friendly shapes, big expressive eyes, painted surface detail and colour variation. Standing upright on two legs in a T-pose with arms straight out to the sides, full body, front view, centred with space around it, no weapons, no ground, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A grumpy river crab walking upright: a round coral red shell body with a cream belly, two short sturdy legs, arms ending in big chunky rounded pincers, eyes on short stalks, a few small barnacles on the shell.",
+  "seeds": [
+    3050,
+    3051,
+    3052,
+    3053
+  ],
+  "errors": []
+}

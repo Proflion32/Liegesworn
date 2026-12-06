@@ -1,0 +1,16 @@
+{
+  "name": "hp-gold-pile",
+  "seed": 2990,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "prompt": "Single game asset for a stylised fantasy MOBA and RTS, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated cute proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground plane, no grass base, no characters, no writing, no fire, no flames, no smoke. Soft even lighting, isolated on a pure flat white background, no cast shadow. A treasure reward pile: a small open wooden treasure chest with dark iron bands, overflowing with shiny gold coins and a few gold nuggets, with a little heap of coins spilling in front.",
+  "seeds": [
+    2990,
+    2991,
+    2992,
+    2993
+  ],
+  "errors": []
+}

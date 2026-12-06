@@ -1,0 +1,16 @@
+{
+  "name": "hp-bolt",
+  "seed": 3020,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "model": "flux-2-klein-4b",
+  "prompt": "Single game asset for a stylised fantasy MOBA and RTS, hand-painted texture style like World of Warcraft and Dota 2, chunky slightly exaggerated cute proportions, painted surface detail with rich colour variation, painted edge highlights and crisp painted shadows in crevices. Shown whole, three-quarter front view from slightly above, centred with space around it, no ground plane, no grass base, no characters, no writing, no fire, no flames, no smoke. Soft even lighting, isolated on a pure flat white background, no cast shadow. A single crossbow bolt: a short thick straight wooden shaft, a small blunt square steel tip and two short stiff sky blue vane fletchings. Standing vertical with the point at the top.",
+  "seeds": [
+    3020,
+    3021,
+    3022,
+    3023
+  ],
+  "errors": []
+}
