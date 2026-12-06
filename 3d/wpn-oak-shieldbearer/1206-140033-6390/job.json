@@ -1,0 +1,53 @@
+{
+  "id": "1206-140033-6390",
+  "kind": "3d",
+  "name": "wpn-oak-shieldbearer",
+  "status": "done",
+  "created": 1796565633.4513505,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-oak-shieldbearer",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796565852.133295,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 520.8,
+    "raw": {
+      "file_mb": 9.47,
+      "faces": 288666,
+      "vertices": 176856,
+      "extents": [
+        0.674,
+        1.004,
+        0.251
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.56,
+      "faces": 8000,
+      "vertices": 6270,
+      "extents": [
+        0.676,
+        1.004,
+        0.253
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 544.5
+}
