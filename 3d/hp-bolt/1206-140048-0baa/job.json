@@ -1,0 +1,53 @@
+{
+  "id": "1206-140048-0baa",
+  "kind": "3d",
+  "name": "hp-bolt",
+  "status": "done",
+  "created": 1796565648.3866186,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-bolt",
+    "res": 1024,
+    "faces": 4000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796571331.7949355,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 264.4,
+    "raw": {
+      "file_mb": 10.05,
+      "faces": 287698,
+      "vertices": 190784,
+      "extents": [
+        0.121,
+        0.97,
+        0.175
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.28,
+      "faces": 3988,
+      "vertices": 2883,
+      "extents": [
+        0.105,
+        0.969,
+        0.168
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 4000
+  },
+  "seconds": 302.9
+}
