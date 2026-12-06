@@ -1,0 +1,53 @@
+{
+  "id": "1206-140038-d7c5",
+  "kind": "3d",
+  "name": "wpn-lantern-ravenblade",
+  "status": "done",
+  "created": 1796565638.4273224,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-lantern-ravenblade",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796566693.451351,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 227.9,
+    "raw": {
+      "file_mb": 10.24,
+      "faces": 297804,
+      "vertices": 193015,
+      "extents": [
+        0.199,
+        1.004,
+        0.112
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.57,
+      "faces": 7960,
+      "vertices": 5451,
+      "extents": [
+        0.198,
+        1.001,
+        0.111
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 251.8
+}
