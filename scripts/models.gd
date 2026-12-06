@@ -1,0 +1,124 @@
+extends RefCounted
+
+const RigPose = preload("res://scripts/rig_pose.gd")
+
+const ROOT := "res://assets/"
+const HEROES := {
+	"bastion": {"tank": "warden", "melee": "captain", "ranged": "archer", "bruiser": "knight", "mage": "lightcaller"},
+	"horde": {"tank": "grunt", "melee": "warchief", "ranged": "slinger", "bruiser": "bruiser", "mage": "bonemender"},
+	"covenant": {"tank": "golem", "melee": "commander", "ranged": "archer", "bruiser": "footsoldier", "mage": "healer"},
+}
+const HERO_HEIGHT := {
+	"bastion/warden": 2.25, "bastion/captain": 2.0, "bastion/archer": 1.8, "bastion/knight": 2.45,
+	"bastion/lightcaller": 1.95, "horde/grunt": 2.35, "horde/warchief": 2.3, "horde/slinger": 1.85,
+	"horde/bruiser": 2.5, "horde/bonemender": 1.9, "covenant/footsoldier": 2.0, "covenant/commander": 2.05,
+	"covenant/archer": 1.8, "covenant/golem": 2.7, "covenant/healer": 1.85,
+}
+const LEVY_HEIGHT := {"bastion": 1.2, "horde": 1.3, "covenant": 1.25}
+# Weapon length as a fraction of the wielder's height, which hand holds it, how far up the grip sits,
+# and how far it leans forward and away from the body while the arm hangs down (degrees).
+const WEAPONS := {
+	"sword": [0.4, "R", 0.12, 30.0, 25.0], "spear": [0.75, "R", 0.4, 10.0, 10.0], "shield": [0.3, "L", 0.5, 0.0, 0.0],
+	"staff": [0.65, "R", 0.4, 5.0, 12.0], "hammer": [0.45, "R", 0.15, 30.0, 25.0], "bow": [0.45, "L", 0.5, 0.0, 10.0],
+	"axe": [0.45, "R", 0.15, 30.0, 25.0], "club": [0.35, "R", 0.15, 30.0, 25.0], "sling": [0.25, "R", 0.9, 0.0, 0.0],
+	"maul": [0.5, "R", 0.2, 25.0, 20.0], "scythe": [0.7, "R", 0.4, 10.0, 15.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
+}
+
+static var _scenes := {}
+
+
+static func has(rel: String) -> bool:
+	return ResourceLoader.exists(ROOT + rel)
+
+
+static func instance(rel: String) -> Node3D:
+	if not _scenes.has(rel):
+		_scenes[rel] = load(ROOT + rel) if has(rel) else null
+	var ps: PackedScene = _scenes[rel]
+	return ps.instantiate() as Node3D if ps != null else null
+
+
+static func bounds(node: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != node and n is Node3D and not (mi.get_parent() is Skeleton3D):
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var box: AABB = xf * (mi as MeshInstance3D).get_aabb()
+		out = box if first else out.merge(box)
+		first = false
+	return out
+
+
+# Wraps a model so its base sits on y=0, centred, scaled to a height or a footprint width.
+static func fitted(rel: String, height := 0.0, width := 0.0) -> Node3D:
+	var inst := instance(rel)
+	if inst == null:
+		return null
+	var box := bounds(inst)
+	var k := height / box.size.y if height > 0.0 else width / maxf(box.size.x, box.size.z)
+	var fit := Node3D.new()
+	fit.name = "Fit"
+	fit.add_child(inst)
+	inst.scale = Vector3.ONE * k
+	inst.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
+	return fit
+
+
+static func mesh_of(rel: String, height: float) -> Array:
+	var inst := instance(rel)
+	if inst == null:
+		return []
+	var mi: MeshInstance3D = inst.find_children("*", "MeshInstance3D", true, false)[0]
+	var box := mi.get_aabb()
+	var k := height / box.size.y
+	var xf := Transform3D(Basis().scaled(Vector3.ONE * k), -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k)
+	var mesh := mi.mesh
+	inst.free()
+	return [mesh, xf]
+
+
+static func hero_key(faction: String, cls: String) -> String:
+	return "%s/%s" % [faction, HEROES[faction][cls]]
+
+
+# Returns [root, RigPose] for a rigged unit facing -Z, or [] when the model is missing.
+static func rigged_unit(key: String, height: float) -> Array:
+	var fit := fitted("rigged/%s.glb" % key, height)
+	if fit == null:
+		return []
+	var facing := Node3D.new()
+	facing.name = "Facing"
+	facing.rotation.y = PI
+	facing.add_child(fit)
+	var rig := RigPose.new(fit)
+	if rig.skeleton == null:
+		return []
+	rig.set_height(height)
+	rig.pose_idle(0.0)
+	var faction := key.get_slice("/", 0)
+	var unit := key.get_slice("/", 1)
+	var dir := DirAccess.open(ROOT + faction)
+	if dir != null:
+		for f in dir.get_files():
+			if f.begins_with(unit + "-") and f.ends_with(".glb"):
+				_attach_weapon(rig, "%s/%s" % [faction, f], height)
+	return [facing, rig]
+
+
+static func _attach_weapon(rig: RigPose, rel: String, height: float) -> void:
+	var kind := rel.get_file().get_basename().get_slice("-", 1)
+	if not WEAPONS.has(kind):
+		return
+	var spec: Array = WEAPONS[kind]
+	var model := fitted(rel, height * float(spec[0]))
+	if model == null:
+		return
+	var length := height * float(spec[0])
+	var outward := deg_to_rad(float(spec[4])) * (-1.0 if spec[1] == "L" else 1.0)
+	var lean := Basis(Vector3.BACK, outward) * Basis(Vector3.RIGHT, deg_to_rad(float(spec[3])))
+	var held := Transform3D(lean, Vector3(0, 0, 0.06)) * Transform3D(Basis(), Vector3(0, -length * float(spec[2]), 0))
+	rig.attach("LeftHand" if spec[1] == "L" else "RightHand", model, held)

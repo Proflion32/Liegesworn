@@ -14,9 +14,17 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
+      - name: Fetch game assets
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse -b assets \
+            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ../assets-src
+          git -C ../assets-src sparse-checkout set final/rigged-lo final/rigged final/bastion final/horde \
+            final/covenant final/env final/lod final/projectiles textures/terrain
+          python3 tools/sync_assets.py ../assets-src
 
       - name: Cache Godot
         id: cache
@@ -45,7 +53,7 @@ jobs:
 
       - name: Import project
         run: |
-          timeout 300 godot --headless --import > import-log.txt 2>&1 || true
+          timeout 1200 godot --headless --import > import-log.txt 2>&1 || true
           grep -iE 'error|warning' import-log.txt | head -60 || true
           ! grep -q 'SCRIPT ERROR' import-log.txt
 
@@ -59,14 +67,14 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
           mkdir -p shots && touch shots/.gdignore
-          timeout 300 xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 \
+          timeout 2400 xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 \
             --resolution 1600x900 -- --screenshot-dir="$PWD/shots" 2>&1 | tee shots/run-log.txt | tail -40
 
       - name: Export Windows build
         if: always()
         run: |
           mkdir -p build
-          timeout 300 godot --headless --export-release "Windows Desktop" build/Liegesworn.exe 2>&1 | tail -20
+          timeout 900 godot --headless --export-release "Windows Desktop" build/Liegesworn.exe 2>&1 | tail -20
           ls -la build
 
       - name: Publish screenshots

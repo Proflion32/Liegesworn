@@ -4,3 +4,6 @@ shots/
 *.tmp
 __pycache__/
 tools/asset-factory/dist/
+assets/
+*.uid
+*.import

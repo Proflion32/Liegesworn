@@ -11,6 +11,13 @@ const TEAM_NAMES := ["Blue", "Red"]
 const TEAM_COLORS := [Color("#3b82f6"), Color("#ef4444")]
 const TEAM_DARK := [Color("#1d4ed8"), Color("#b91c1c")]
 
+const FACTIONS := {
+	"bastion": {"name": "Oakhollow Crown"},
+	"horde": {"name": "Emberhoof Clans"},
+	"covenant": {"name": "Lanternwake Circle"},
+}
+const TEAM_FACTIONS := ["bastion", "horde"]
+
 const BASE_POS := [Vector2(17, 87), Vector2(87, 17)]
 
 const LANES := ["top", "mid", "bot"]

@@ -3,6 +3,11 @@ extends Node3D
 const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Sim = preload("res://scripts/sim.gd")
+const Models = preload("res://scripts/models.gd")
+
+const BUILDING_SIZE := {"keep": 5.4, "watchtower": 5.5}
+const BASE_DECOR := [["barracks", 3.6, -62.0, 10.0], ["shrine", 3.0, -26.0, 10.5], ["banner", 2.2, 6.0, 7.0],
+	["workshop", 3.2, 30.0, 10.5], ["supply", 2.6, 64.0, 10.0]]
 
 var map: MapData
 var visuals := {}
@@ -11,6 +16,8 @@ var mats := {}
 var terrain_image: Image
 var my_hero_id := -1
 var _fx := []
+var _arrow := []
+var _orb: Mesh
 
 
 func build(m: MapData) -> void:
@@ -69,7 +76,7 @@ func _build_environment() -> void:
 	env.ssao_enabled = true
 	env.fog_enabled = true
 	env.fog_light_color = Color("#b9c7d6")
-	env.fog_density = 0.0025
+	env.fog_density = 0.0008
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -91,24 +98,23 @@ func _build_terrain() -> void:
 		MapData.T_GRASS: Color("#4f7a3a"), MapData.T_PATH: Color("#9c8562"), MapData.T_TREE: Color("#3c5e2c"),
 		MapData.T_ROCK: Color("#5b5e57"), MapData.T_PLAZA: Color("#8d8a80"), MapData.T_BUSH: Color("#46703a"),
 	}
+	var splat := Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
 	for y in map.h:
 		for x in map.w:
-			var c: Color = base_cols[map.tile_at(x, y)]
+			var t := map.tile_at(x, y)
+			var c: Color = base_cols[t]
+			splat.set_pixel(x, y, Color(1.0 if t == MapData.T_PATH else 0.0, 1.0 if t == MapData.T_PLAZA else 0.0,
+				1.0 if t == MapData.T_TREE else (0.4 if t == MapData.T_BUSH else 0.0), 1.0))
 			for sy in px:
 				for sx in px:
 					var n := rng.randf_range(-0.035, 0.035)
 					img.set_pixel(x * px + sx, y * px + sy, Color(c.r + n, c.g + n * 1.3, c.b + n))
 	terrain_image = img
-	var tex := ImageTexture.create_from_image(img)
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(map.w, map.h)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = tex
-	mat.roughness = 1.0
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = mat
+	mi.material_override = _terrain_material(splat, img)
 	mi.position = Vector3(map.w / 2.0, 0.0, map.h / 2.0)
 	add_child(mi)
 	var under := MeshInstance3D.new()
@@ -120,75 +126,125 @@ func _build_terrain() -> void:
 	add_child(under)
 
 
-func _multimesh(mesh: Mesh, transforms: Array, colors: Array, mat: Material) -> void:
+func _terrain_material(splat: Image, fallback: Image) -> Material:
+	var tex := {}
+	for name in ["grass", "sand", "cobble"]:
+		var path := "res://assets/textures/terrain/%s.png" % name
+		if not ResourceLoader.exists(path):
+			var mat := StandardMaterial3D.new()
+			mat.albedo_texture = ImageTexture.create_from_image(fallback)
+			mat.roughness = 1.0
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			return mat
+		tex[name] = load(path)
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/terrain.gdshader")
+	sm.set_shader_parameter("splat", ImageTexture.create_from_image(splat))
+	sm.set_shader_parameter("grass_tex", tex["grass"])
+	sm.set_shader_parameter("sand_tex", tex["sand"])
+	sm.set_shader_parameter("cobble_tex", tex["cobble"])
+	sm.set_shader_parameter("map_size", Vector2(map.w, map.h))
+	return sm
+
+
+func _multimesh(mesh: Mesh, transforms: Array, colors: Array, mat: Material) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
+	mm.use_colors = not colors.is_empty()
 	mm.mesh = mesh
 	mm.instance_count = transforms.size()
 	for i in transforms.size():
 		mm.set_instance_transform(i, transforms[i])
-		mm.set_instance_color(i, colors[i])
+		if mm.use_colors:
+			mm.set_instance_color(i, colors[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	add_child(mmi)
+	return mmi
 
 
 func _build_foliage() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.seed_value + 99
-	var crowns := []
-	var crown_cols := []
-	var trunks := []
-	var trunk_cols := []
-	var rocks := []
-	var rock_cols := []
-	var bushes := []
-	var bush_cols := []
+	var spots := {"tree": [], "forest": [], "rock": [], "bush": []}
 	for y in map.h:
 		for x in map.w:
 			var t := map.tile_at(x, y)
 			var base := Vector3(x + 0.5 + rng.randf_range(-0.2, 0.2), 0.0, y + 0.5 + rng.randf_range(-0.2, 0.2))
+			var key := ""
 			if t == MapData.T_TREE:
-				var s := rng.randf_range(0.85, 1.35)
-				var rot := Basis(Vector3.UP, rng.randf() * TAU)
-				crowns.append(Transform3D(rot.scaled(Vector3(s, s * rng.randf_range(0.9, 1.25), s)), base + Vector3(0, 1.55 * s, 0)))
-				crown_cols.append(Color("#2f5d2a").lerp(Color("#4a7a33"), rng.randf()))
-				trunks.append(Transform3D(Basis().scaled(Vector3(s, s, s)), base + Vector3(0, 0.45 * s, 0)))
-				trunk_cols.append(Color("#5a4126"))
+				key = "tree" if _forest_edge(x, y) else "forest"
 			elif t == MapData.T_ROCK:
-				var s2 := rng.randf_range(0.6, 1.0)
-				var rb := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s2 * 1.1, s2 * 0.7, s2))
-				rocks.append(Transform3D(rb, base + Vector3(0, 0.25 * s2, 0)))
-				rock_cols.append(Color("#6f726b").lerp(Color("#8a8c84"), rng.randf()))
+				key = "rock"
 			elif t == MapData.T_BUSH:
-				var s3 := rng.randf_range(0.55, 0.8)
-				bushes.append(Transform3D(Basis().scaled(Vector3(s3, s3 * 0.75, s3)), base + Vector3(0, 0.3, 0)))
-				bush_cols.append(Color("#3d6b2e").lerp(Color("#5a8a3a"), rng.randf()))
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.0
-	crown.bottom_radius = 0.75
-	crown.height = 2.4
-	crown.radial_segments = 7
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.12
-	trunk.bottom_radius = 0.16
-	trunk.height = 0.9
-	trunk.radial_segments = 5
-	var rock := SphereMesh.new()
-	rock.radial_segments = 7
-	rock.rings = 4
-	var bush := SphereMesh.new()
-	bush.radial_segments = 8
-	bush.rings = 5
+				key = "bush"
+			if key != "":
+				spots[key].append([base, rng.randf() * TAU, rng.randf_range(0.8, 1.25), rng.randf()])
+	var models := {"tree": [["lod/vc-pine-tree.glb", 3.4, 0.7], ["lod/vc-oak-tree.glb", 3.6, 1.0]],
+		"forest": [["lod/vc-pine-tree-far.glb", 3.6, 1.0]],
+		"rock": [["lod/vc-rock-cluster.glb", 0.9, 0.6], ["lod/vc-boulder.glb", 1.2, 1.0]],
+		"bush": [["lod/bush.glb", 1.0, 1.0]]}
 	var vc := StandardMaterial3D.new()
 	vc.vertex_color_use_as_albedo = true
 	vc.roughness = 0.95
-	_multimesh(crown, crowns, crown_cols, vc)
-	_multimesh(trunk, trunks, trunk_cols, vc)
-	_multimesh(rock, rocks, rock_cols, vc)
-	_multimesh(bush, bushes, bush_cols, vc)
+	for key in spots:
+		var variants := []
+		for m in models[key]:
+			var got := Models.mesh_of(m[0], m[1])
+			if not got.is_empty():
+				variants.append([got[0], got[1], m[2], vc if m[0].begins_with("lod/vc-") else null])
+		if variants.is_empty():
+			_primitive_foliage("tree" if key == "forest" else key, spots[key], vc)
+			continue
+		var buckets := []
+		for v in variants:
+			buckets.append([])
+		for sp in spots[key]:
+			var pick := 0
+			while pick < variants.size() - 1 and sp[3] > variants[pick][2]:
+				pick += 1
+			var xf: Transform3D = Transform3D(Basis(Vector3.UP, sp[1]).scaled(Vector3.ONE * sp[2]), sp[0]) * variants[pick][1]
+			buckets[pick].append(xf)
+		for i in variants.size():
+			var mmi := _multimesh(variants[i][0], buckets[i], [], variants[i][3])
+			if key == "forest":
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _forest_edge(x: int, y: int) -> bool:
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nx := x + d.x
+		var ny := y + d.y
+		if nx >= 0 and ny >= 0 and nx < map.w and ny < map.h and map.tile_at(nx, ny) != MapData.T_TREE:
+			return true
+	return false
+
+
+func _primitive_foliage(key: String, spots: Array, mat: Material) -> void:
+	var trs := []
+	var cols := []
+	var tops := []
+	var top_cols := []
+	for sp in spots:
+		var base: Vector3 = sp[0]
+		var s: float = sp[2]
+		if key == "tree":
+			tops.append(Transform3D(Basis(Vector3.UP, sp[1]).scaled(Vector3(s, s * 1.1, s)), base + Vector3(0, 1.55 * s, 0)))
+			top_cols.append(Color("#2f5d2a").lerp(Color("#4a7a33"), sp[3]))
+			trs.append(Transform3D(Basis().scaled(Vector3(s, s, s)), base + Vector3(0, 0.45 * s, 0)))
+			cols.append(Color("#5a4126"))
+		elif key == "rock":
+			trs.append(Transform3D(Basis(Vector3.UP, sp[1]).scaled(Vector3(s * 0.9, s * 0.55, s * 0.8)), base + Vector3(0, 0.2 * s, 0)))
+			cols.append(Color("#6f726b").lerp(Color("#8a8c84"), sp[3]))
+		else:
+			trs.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 0.5, s * 0.7)), base + Vector3(0, 0.3, 0)))
+			cols.append(Color("#3d6b2e").lerp(Color("#5a8a3a"), sp[3]))
+	if key == "tree":
+		_multimesh(_cyl(0.0, 0.75, 2.4, 7), tops, top_cols, mat)
+		_multimesh(_cyl(0.12, 0.16, 0.9, 5), trs, cols, mat)
+	else:
+		_multimesh(_sphere(0.5), trs, cols, mat)
 
 
 func _build_base_decor() -> void:
@@ -203,6 +259,31 @@ func _build_base_decor() -> void:
 		ring.position = Vector3(b.x, 0.02, b.y)
 		ring.scale = Vector3(1, 0.05, 1)
 		add_child(ring)
+		var faction: String = Cfg.TEAM_FACTIONS[team]
+		var away := (b - Vector2(map.w / 2.0, map.h / 2.0)).normalized()
+		for d in BASE_DECOR:
+			var dir := away.rotated(deg_to_rad(d[2]))
+			var at: Vector2 = b + dir * float(d[3])
+			var rel := "%s/%s.glb" % [faction, d[0]]
+			var node := Models.fitted(rel, d[1]) if d[0] == "banner" else Models.fitted(rel, 0.0, d[1])
+			if node == null:
+				continue
+			node.position = Vector3(at.x, 0, at.y)
+			node.rotation.y = atan2(-dir.x, -dir.y)
+			add_child(node)
+		var mine := Models.fitted("env/gold-mine.glb", 0.0, 4.2)
+		if mine != null:
+			var mdir := away.rotated(deg_to_rad(100.0))
+			var mat_pos: Vector2 = b + mdir * 11.5
+			mine.position = Vector3(mat_pos.x, 0, mat_pos.y)
+			mine.rotation.y = atan2(-mdir.x, -mdir.y)
+			add_child(mine)
+		for side in [-1.0, 1.0]:
+			var brazier := Models.fitted("env/brazier.glb", 1.2)
+			if brazier != null:
+				var bpos: Vector2 = b - away * 4.2 + away.orthogonal() * side * 3.6
+				brazier.position = Vector3(bpos.x, 0, bpos.y)
+				add_child(brazier)
 
 
 func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
@@ -248,7 +329,38 @@ func _cyl(top: float, bottom: float, h: float, seg := 12) -> CylinderMesh:
 	return m
 
 
+func _rigged(key: String, height: float) -> Node3D:
+	var made := Models.rigged_unit(key, height)
+	if made.is_empty():
+		return null
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+	body.add_child(made[0])
+	root.set_meta("rig", made[1])
+	root.set_meta("height", height)
+	return root
+
+
+func _team_ring(root: Node3D, team: int, radius: float, is_me: bool) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius + 0.18
+	tm.outer_radius = radius + 0.3
+	ring.mesh = tm
+	ring.material_override = mats["ring_me"] if is_me else mats["glow%d" % team]
+	ring.position = Vector3(0, 0.03, 0)
+	ring.scale = Vector3(1, 0.1, 1)
+	root.add_child(ring)
+
+
 func make_hero(team: int, cls: String, radius: float, is_me: bool) -> Node3D:
+	var key := Models.hero_key(Cfg.TEAM_FACTIONS[team], cls)
+	var model := _rigged(key, Models.HERO_HEIGHT.get(key, 2.0))
+	if model != null:
+		_team_ring(model, team, radius, is_me)
+		return model
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Body"
@@ -275,19 +387,16 @@ func make_hero(team: int, cls: String, radius: float, is_me: bool) -> Node3D:
 			_part(body, _cyl(0.04, 0.05, 2.0), mats["wood"], Vector3(0.45, 1.0, -0.15))
 			_part(body, _sphere(0.16), mats["glow%d" % team], Vector3(0.45, 2.05, -0.15))
 			_part(body, _cyl(0.0, 0.32, 0.55), mats["dark%d" % team], Vector3(0, 2.3, 0))
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = radius + 0.18
-	tm.outer_radius = radius + 0.3
-	ring.mesh = tm
-	ring.material_override = mats["ring_me"] if is_me else mats["glow%d" % team]
-	ring.position = Vector3(0, 0.03, 0)
-	ring.scale = Vector3(1, 0.1, 1)
-	root.add_child(ring)
+	_team_ring(root, team, radius, is_me)
 	return root
 
 
 func make_levy(team: int) -> Node3D:
+	var faction: String = Cfg.TEAM_FACTIONS[team]
+	var model := _rigged(faction + "/levy", Models.LEVY_HEIGHT[faction])
+	if model != null:
+		_team_ring(model, team, 0.3, false)
+		return model
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Body"
@@ -300,7 +409,30 @@ func make_levy(team: int) -> Node3D:
 	return root
 
 
+func _building(team: int, kind: String) -> Node3D:
+	var rel := "%s/%s.glb" % [Cfg.TEAM_FACTIONS[team], kind]
+	var fit := Models.fitted(rel, BUILDING_SIZE[kind]) if kind == "watchtower" else Models.fitted(rel, 0.0, BUILDING_SIZE[kind])
+	if fit == null:
+		return null
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+	body.add_child(fit)
+	body.rotation.y = _face_centre(Cfg.BASE_POS[team])
+	root.set_meta("height", Models.bounds(fit).size.y)
+	return root
+
+
+func _face_centre(at: Vector2) -> float:
+	var d := Vector2(map.w / 2.0, map.h / 2.0) - at
+	return atan2(d.x, d.y)
+
+
 func make_tower(team: int) -> Node3D:
+	var model := _building(team, "watchtower")
+	if model != null:
+		return model
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Body"
@@ -316,6 +448,9 @@ func make_tower(team: int) -> Node3D:
 
 
 func make_keep(team: int) -> Node3D:
+	var model := _building(team, "keep")
+	if model != null:
+		return model
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Body"
@@ -391,8 +526,10 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array) 
 		_:
 			node = make_keep(team)
 			height = 6.4
+	if node.has_meta("height"):
+		height = float(node.get_meta("height")) + 0.4
 	add_child(node)
-	var v := {"node": node, "kind": kind, "team": team, "target": Vector3.ZERO, "facing": 0.0,
+	var v := {"node": node, "rig": node.get_meta("rig") if node.has_meta("rig") else null, "kind": kind, "team": team, "target": Vector3.ZERO, "facing": 0.0,
 		"alive": true, "radius": radius, "height": height, "hp": 1.0, "max_hp": 1.0, "stun": false,
 		"lunge": 0.0, "death_t": -1.0, "id": id}
 	visuals[id] = v
@@ -413,11 +550,14 @@ func _process(delta: float) -> void:
 				var yaw := atan2(-cos(f), -sin(f))
 				node.rotation.y = lerp_angle(node.rotation.y, yaw, k)
 				var t := Time.get_ticks_msec() / 1000.0
-				var bob := (absf(sin(t * 9.0 + float(v["id"]))) * 0.08) if moving else 0.0
-				v["lunge"] = maxf(0.0, v["lunge"] - delta * 5.0)
-				var l: float = sin(v["lunge"] * PI) * 0.35
-				body.position = Vector3(0, bob, -l)
-				body.rotation.x = -l * 0.6
+				if v["rig"] != null:
+					_animate_rig(v, moving, t, delta)
+				else:
+					var bob := (absf(sin(t * 9.0 + float(v["id"]))) * 0.08) if moving else 0.0
+					v["lunge"] = maxf(0.0, v["lunge"] - delta * 5.0)
+					var l: float = sin(v["lunge"] * PI) * 0.35
+					body.position = Vector3(0, bob, -l)
+					body.rotation.x = -l * 0.6
 				body.rotation.z = (sin(t * 30.0) * 0.08) if v["stun"] else 0.0
 			elif v["kind"] == Sim.Kind.TOWER:
 				var crystal := body.get_node_or_null("Crystal") as Node3D
@@ -438,30 +578,57 @@ func _process(delta: float) -> void:
 	_update_fx(delta)
 
 
+func _animate_rig(v: Dictionary, moving: bool, t: float, delta: float) -> void:
+	var rig = v["rig"]
+	v["lunge"] = maxf(0.0, v["lunge"] - delta * 2.5)
+	if v["lunge"] > 0.0:
+		rig.pose_attack(1.0 - v["lunge"])
+	elif moving:
+		v["phase"] = v.get("phase", float(v["id"])) + delta * 8.5
+		rig.pose_walk(v["phase"])
+	else:
+		rig.pose_idle(t + float(v["id"]))
+
+
 func _update_projectiles(projs: PackedFloat32Array) -> void:
 	var n := projs.size() / 4
+	if _orb == null:
+		_orb = _sphere(0.12)
+	if _arrow.is_empty():
+		_arrow = Models.mesh_of("projectiles/arrow.glb", 0.9)
+		if _arrow.is_empty():
+			_arrow = [null]
 	while proj_pool.size() < n:
 		var mi := MeshInstance3D.new()
-		mi.mesh = _sphere(0.12)
 		add_child(mi)
 		proj_pool.append(mi)
 	for i in proj_pool.size():
 		var mi: MeshInstance3D = proj_pool[i]
-		if i < n:
-			var kind := int(projs[i * 4 + 2])
-			mi.visible = true
-			mi.position = Vector3(projs[i * 4], 1.2 if kind != 1 else 4.2, projs[i * 4 + 1])
-			if kind == 2:
-				mi.material_override = mats["proj_bolt"]
-				mi.scale = Vector3.ONE * 2.2
-			elif kind == 1:
-				mi.material_override = mats["glow%d" % int(projs[i * 4 + 3])]
-				mi.scale = Vector3.ONE * 2.0
-			else:
-				mi.material_override = mats["proj_arrow"]
-				mi.scale = Vector3.ONE
-		else:
+		if i >= n:
 			mi.visible = false
+			continue
+		var kind := int(projs[i * 4 + 2])
+		var pos := Vector3(projs[i * 4], 1.2 if kind != 1 else 4.2, projs[i * 4 + 1])
+		var travel := pos - mi.position
+		mi.visible = true
+		if kind == 0 and _arrow[0] != null:
+			mi.mesh = _arrow[0]
+			mi.material_override = null
+			var basis := Basis()
+			if travel.length() > 0.01 and travel.length() < 3.0:
+				basis = Basis.looking_at(travel.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -PI / 2)
+			mi.transform = Transform3D(basis, pos) * Transform3D(Basis(), -Vector3(0, 0.45, 0)) * _arrow[1]
+			continue
+		mi.mesh = _orb
+		mi.transform = Transform3D(Basis(), pos)
+		if kind == 2:
+			mi.material_override = mats["proj_bolt"]
+			mi.scale = Vector3.ONE * 2.2
+		elif kind == 1:
+			mi.material_override = mats["glow%d" % int(projs[i * 4 + 3])]
+			mi.scale = Vector3.ONE * 2.0
+		else:
+			mi.material_override = mats["proj_arrow"]
 
 
 func _spawn_cast_fx(v: Dictionary, ability: String) -> void:
