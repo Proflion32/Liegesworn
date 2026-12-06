@@ -1,0 +1,53 @@
+{
+  "id": "1206-031950-60cd",
+  "kind": "3d",
+  "name": "hp-horde-shrine2",
+  "status": "done",
+  "created": 1796527190.7499244,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-horde-shrine2",
+    "res": 1024,
+    "faces": 20000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796530305.5552564,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1537.4,
+    "raw": {
+      "file_mb": 10.42,
+      "faces": 267750,
+      "vertices": 199379,
+      "extents": [
+        0.995,
+        0.827,
+        1.002
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.34,
+      "faces": 20000,
+      "vertices": 18397,
+      "extents": [
+        0.994,
+        0.826,
+        1.003
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 20000
+  },
+  "seconds": 1563.8
+}
