@@ -89,16 +89,19 @@
     "bastion-barracks": "hp-bastion-barracks/1205-043224/image_0.png",
     "horde-barracks": "hp-horde-barracks/1205-043224/image_0.png",
     "covenant-barracks": "hp-covenant-barracks/1205-043224/image_0.png",
-    "gold-mine": "hp-gold-mine/1205-062028/image_3.png"
+    "gold-mine": "hp-gold-mine/1205-062028/image_3.png",
+    "hp-horde-shrine2": "hp-horde-shrine2/1205-052320/image_3.png"
   },
   "monsters": {
     "toadstool-sprout": "mon-toadstool-sprout/1205-054948/image_0.png",
     "thornling": "mon-thornling/1205-054948/image_0.png",
     "stag-beetle-brute": "mon-stag-beetle-brute/1205-054948/image_1.png",
-    "mossback": "mon-mossback/1205-054948/image_2.png"
+    "mossback": "mon-mossback/1205-054948/image_2.png",
+    "mon-shellback-crab": "mon-shellback-crab/1206-135103/image_1.png",
+    "mon-puffcap-caller": "mon-puffcap-caller/1206-135103/image_3.png"
   },
   "rts": {
-    "oak-worker": "oak-worker/1205-063507/image_0.png",
+    "oak-worker": "oak-worker/edit/image_onetail.png",
     "ember-worker": "ember-worker/1205-063507/image_2.png",
     "lantern-worker": "lantern-worker/1205-063507/image_2.png",
     "oak-supply": "oak-supply/1205-063507/image_1.png",
@@ -106,20 +109,42 @@
     "lantern-supply": "lantern-supply/1205-063507/image_0.png",
     "oak-tower": "oak-tower/1205-063507/image_2.png",
     "ember-tower": "ember-tower/1205-063507/image_1.png",
-    "lantern-tower": "lantern-tower/1205-063507/image_0.png"
+    "lantern-tower": "lantern-tower/1205-063507/image_0.png",
+    "hp-oak-workshop": "hp-oak-workshop/1206-135103/image_0.png",
+    "hp-ember-forge": "hp-ember-forge/1206-135103/image_1.png",
+    "hp-lantern-sanctum": "hp-lantern-sanctum/1206-135103/image_1.png",
+    "hp-gold-sack": "hp-gold-sack/1206-135103/image_1.png",
+    "hp-gold-pile": "hp-gold-pile/1206-135103/image_1.png",
+    "hp-scaffold": "hp-scaffold/1206-135103/image_1.png",
+    "hp-arrow": "hp-arrow/1206-135103/image_1.png",
+    "hp-bolt": "hp-bolt/1206-135103/image_2.png"
   },
   "soldiers": {
     "oak-pikeman": "oak-pikeman/1205-070932/image_0.png",
     "oak-shieldbearer": "oak-shieldbearer/1205-070932/image_0.png",
     "ember-brawler": "ember-brawler/1205-070932/image_2.png",
-    "ember-spearthrower": "ember-spearthrower/1205-070932/image_1.png",
+    "ember-spearthrower": "ember-spearthrower/edit/image_notail.png",
     "lantern-ravenblade": "lantern-ravenblade/1205-070932/image_2.png",
     "lantern-owlarcher": "lantern-owlarcher/1205-070932/image_1.png",
-    "oak-crossbow": "oak-crossbow/1205-070932/image_3.png",
+    "oak-crossbow": "oak-crossbow/1205-070932/image_1.png",
     "oak-cleric": "oak-cleric/1205-070932/image_1.png",
     "ember-charger": "ember-charger/1205-070932/image_3.png",
     "ember-drummer": "ember-drummer/1205-070932/image_2.png",
     "lantern-mothmage": "lantern-mothmage/1205-070932/image_0.png",
     "lantern-catknight": "lantern-catknight/1205-070932/image_2.png"
+  },
+  "weapons": {
+    "wpn-oak-pikeman": "wpn-oak-pikeman/1206-135103/image_0.png",
+    "wpn-oak-crossbow": "wpn-oak-crossbow/1206-135103/image_0.png",
+    "wpn-oak-shieldbearer": "wpn-oak-shieldbearer/1206-135103/image_1.png",
+    "wpn-oak-cleric": "wpn-oak-cleric/1206-135103/image_1.png",
+    "wpn-ember-brawler": "wpn-ember-brawler/1206-135103/image_1.png",
+    "wpn-ember-charger": "wpn-ember-charger/1206-135103/image_1.png",
+    "wpn-ember-spearthrower": "wpn-ember-spearthrower/1206-135103/image_1.png",
+    "wpn-ember-drummer": "wpn-ember-drummer/1206-135103/image_1.png",
+    "wpn-lantern-ravenblade": "wpn-lantern-ravenblade/1206-135103/image_1.png",
+    "wpn-lantern-owlarcher": "wpn-lantern-owlarcher/1206-135103/image_0.png",
+    "wpn-lantern-mothmage": "wpn-lantern-mothmage/1206-135103/image_1.png",
+    "wpn-lantern-catknight": "wpn-lantern-catknight/1206-135103/image_1.png"
   }
 }
