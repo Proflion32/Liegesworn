@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: push (start a factory), status, kernels (list notebooks), log (output of the last finished run), live_log (tail of a running session), or links (find live ngrok factory links)
+        description: push (start a factory), push_temp (start a throwaway copy holding the tokens; delete it after), status, kernels (list notebooks), log (output of the last finished run), live_log (tail of a running session), or links (find live ngrok factory links)
         required: true
         type: choice
-        options: [push, status, kernels, log, live_log, links]
+        options: [push, push_temp, status, kernels, log, live_log, links, delete]
       account:
         description: Kaggle account number, matching KAGGLE_API_TOKEN_<n>
         default: "1"
@@ -32,6 +32,10 @@ jobs:
       - name: Run
         env:
           KAGGLE_API_TOKEN: ${{ secrets[format('KAGGLE_API_TOKEN_{0}', inputs.account)] }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          NGROK_TOKEN_1: ${{ secrets.NGROK_TOKEN_1 }}
+          NGROK_TOKEN_2: ${{ secrets.NGROK_TOKEN_2 }}
+          NGROK_TOKEN_3: ${{ secrets.NGROK_TOKEN_3 }}
           NGROK_API_KEY_1: ${{ secrets.NGROK_API_KEY_1 }}
           NGROK_API_KEY_2: ${{ secrets.NGROK_API_KEY_2 }}
           NGROK_API_KEY_3: ${{ secrets.NGROK_API_KEY_3 }}

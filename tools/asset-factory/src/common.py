@@ -41,6 +41,8 @@ def on_kaggle():
 
 
 def secret(name):
+    if os.environ.get(name):
+        return os.environ[name]
     try:
         if on_kaggle():
             from kaggle_secrets import UserSecretsClient

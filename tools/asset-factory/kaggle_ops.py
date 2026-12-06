@@ -1,6 +1,7 @@
 import argparse
 import base64
 import json
+import shutil
 import os
 import re
 import subprocess
@@ -10,6 +11,8 @@ import urllib.request
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
+
+import nbformat
 
 import build_notebooks
 
@@ -35,18 +38,38 @@ def kernel_id(notebook, slug):
     return f"{username()}/{slug or SLUGS[notebook]}"
 
 
-def push(notebook, slug):
+INJECTED = ["HF_TOKEN", "NGROK_TOKEN_1", "NGROK_TOKEN_2", "NGROK_TOKEN_3"]
+
+
+def inject_tokens(path):
+    nb = nbformat.read(path, as_version=4)
+    lines = ["import os"] + [f"os.environ[{k!r}] = {os.environ[k]!r}" for k in INJECTED if os.environ.get(k)]
+    cell = nbformat.v4.new_code_cell("\n".join(lines))
+    cell.id = "cell-env"
+    nb.cells.insert(1, cell)
+    nbformat.write(nb, path)
+
+
+def push(notebook, slug, temporary=False):
     out = tempfile.mkdtemp()
     build_notebooks.build(out)
     for f in os.listdir(out):
         if f != f"{notebook}_factory.ipynb":
             os.remove(os.path.join(out, f))
-    meta = {"id": kernel_id(notebook, slug), "code_file": f"{notebook}_factory.ipynb", "language": "python",
+    if temporary:
+        slug = f"{SLUGS[notebook]}-tmp"
+        inject_tokens(os.path.join(out, f"{notebook}_factory.ipynb"))
+    meta = {"id": kernel_id(notebook, slug), "title": slug or SLUGS[notebook], "code_file": f"{notebook}_factory.ipynb", "language": "python",
             "kernel_type": "notebook", "is_private": True, "enable_gpu": True, "enable_internet": True}
     if notebook in SHAPES:
         meta["machine_shape"] = SHAPES[notebook]
     json.dump(meta, open(os.path.join(out, "kernel-metadata.json"), "w"))
     print(kaggle("kernels", "push", "-p", out))
+    shutil.rmtree(out)
+
+
+def delete(notebook, slug):
+    print(kaggle("kernels", "delete", kernel_id(notebook, slug), "-y"))
 
 
 def kernels(notebook, slug):
@@ -103,7 +126,7 @@ def links(pubkey):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["push", "status", "kernels", "log", "live_log", "links"])
+    p.add_argument("action", choices=["push", "push_temp", "status", "kernels", "log", "live_log", "links", "delete"])
     p.add_argument("--notebook", default="model", choices=sorted(SLUGS))
     p.add_argument("--slug", default="")
     p.add_argument("--pubkey", default="")
@@ -112,5 +135,7 @@ if __name__ == "__main__":
         links(a.pubkey)
     elif a.action == "live_log":
         live_log(a.notebook, a.slug, a.pubkey)
+    elif a.action == "push_temp":
+        push(a.notebook, a.slug, temporary=True)
     else:
         globals()[a.action](a.notebook, a.slug)
