@@ -1,0 +1,53 @@
+{
+  "id": "1206-140050-6a8e",
+  "kind": "3d",
+  "name": "mon-puffcap-caller",
+  "status": "done",
+  "created": 1796565650.1988156,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "mon-puffcap-caller",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796571742.1416566,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 803.9,
+    "raw": {
+      "file_mb": 10.53,
+      "faces": 298394,
+      "vertices": 198850,
+      "extents": [
+        0.934,
+        1.003,
+        0.759
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.44,
+      "faces": 25000,
+      "vertices": 16750,
+      "extents": [
+        0.933,
+        1.003,
+        0.761
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 829.9
+}
