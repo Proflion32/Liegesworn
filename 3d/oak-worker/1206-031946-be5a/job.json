@@ -1,0 +1,53 @@
+{
+  "id": "1206-031946-be5a",
+  "kind": "3d",
+  "name": "oak-worker",
+  "status": "done",
+  "created": 1796527186.3039315,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-worker",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796527186.5761385,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 829.5,
+    "raw": {
+      "file_mb": 13.04,
+      "faces": 283878,
+      "vertices": 271237,
+      "extents": [
+        1.003,
+        0.96,
+        0.714
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.1,
+      "faces": 25000,
+      "vertices": 23750,
+      "extents": [
+        1.004,
+        0.96,
+        0.709
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 857.3
+}
