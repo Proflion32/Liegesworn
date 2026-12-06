@@ -1,0 +1,53 @@
+{
+  "id": "1206-140039-7888",
+  "kind": "3d",
+  "name": "wpn-lantern-owlarcher",
+  "status": "done",
+  "created": 1796565639.0745242,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-lantern-owlarcher",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796566911.0460114,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 225.3,
+    "raw": {
+      "file_mb": 9.8,
+      "faces": 286736,
+      "vertices": 186057,
+      "extents": [
+        0.05,
+        0.973,
+        0.451
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.18,
+      "faces": 7994,
+      "vertices": 6157,
+      "extents": [
+        0.05,
+        0.973,
+        0.451
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 258.9
+}
