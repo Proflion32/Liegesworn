@@ -1,0 +1,53 @@
+{
+  "id": "1206-140044-7c23",
+  "kind": "3d",
+  "name": "hp-gold-sack",
+  "status": "done",
+  "created": 1796565644.7495754,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-gold-sack",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796568668.4839683,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 1810.7,
+    "raw": {
+      "file_mb": 10.7,
+      "faces": 293858,
+      "vertices": 197222,
+      "extents": [
+        0.956,
+        0.882,
+        1.002
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.14,
+      "faces": 8000,
+      "vertices": 7734,
+      "extents": [
+        0.955,
+        0.883,
+        0.995
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 1836.9
+}
