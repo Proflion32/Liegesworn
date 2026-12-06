@@ -74,6 +74,12 @@ def delete(notebook, slug):
 
 def kernels(notebook, slug):
     print(kaggle("kernels", "list", "--mine"))
+    from kaggle.api.kaggle_api_extended import KaggleApi
+    from kagglesdk.kernels.types.kernels_api_service import ApiGetAcceleratorQuotaStatisticsRequest
+    api = KaggleApi()
+    api.authenticate()
+    with api.build_kaggle_client() as client:
+        print(client.kernels.kernels_api_client.get_accelerator_quota_statistics(ApiGetAcceleratorQuotaStatisticsRequest()))
 
 
 def status(notebook, slug):
