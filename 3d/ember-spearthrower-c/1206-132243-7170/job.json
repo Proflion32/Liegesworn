@@ -1,0 +1,53 @@
+{
+  "id": "1206-132243-7170",
+  "kind": "3d",
+  "name": "ember-spearthrower-c",
+  "status": "done",
+  "created": 1796563363.134333,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-spearthrower-c",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1796564164.017468,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 811.7,
+    "raw": {
+      "file_mb": 12.08,
+      "faces": 284622,
+      "vertices": 227011,
+      "extents": [
+        1.003,
+        0.966,
+        0.997
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.92,
+      "faces": 25000,
+      "vertices": 21690,
+      "extents": [
+        1.003,
+        0.967,
+        0.979
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 840.5
+}
