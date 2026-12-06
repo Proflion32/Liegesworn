@@ -1,0 +1,53 @@
+{
+  "id": "1206-140045-4901",
+  "kind": "3d",
+  "name": "hp-gold-pile",
+  "status": "done",
+  "created": 1796565645.7710164,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-gold-pile",
+    "res": 1024,
+    "faces": 10000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796569064.3045125,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 2014.2,
+    "raw": {
+      "file_mb": 12.51,
+      "faces": 284988,
+      "vertices": 243926,
+      "extents": [
+        1.002,
+        0.779,
+        0.799
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.84,
+      "faces": 10000,
+      "vertices": 13053,
+      "extents": [
+        1.005,
+        0.775,
+        0.811
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 10000
+  },
+  "seconds": 2040.2
+}
