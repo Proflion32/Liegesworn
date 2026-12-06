@@ -1,0 +1,53 @@
+{
+  "id": "1206-140036-e2fa",
+  "kind": "3d",
+  "name": "wpn-ember-charger",
+  "status": "done",
+  "created": 1796565636.1579516,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-ember-charger",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796566386.779048,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 281.3,
+    "raw": {
+      "file_mb": 9.97,
+      "faces": 294774,
+      "vertices": 185158,
+      "extents": [
+        0.485,
+        1.002,
+        0.3
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.69,
+      "faces": 8000,
+      "vertices": 6163,
+      "extents": [
+        0.484,
+        1.002,
+        0.3
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 306.7
+}
