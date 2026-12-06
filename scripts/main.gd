@@ -81,13 +81,13 @@ func _screenshot_tour(dir: String) -> void:
 	game.rig.center_on(sum / n if n > 0 else Vector3(52, 0, 52))
 	await _frames(30)
 	_save(dir + "/02_mid_lane_fight.png")
+	game.rig.zoom = 9.0
+	await _frames(20)
+	_save(dir + "/02b_units_closeup.png")
 	game.rig.follow = true
 	game.rig.zoom = 16.0
 	await _frames(40)
 	_save(dir + "/03_my_hero.png")
-	game.rig.zoom = 7.0
-	await _frames(20)
-	_save(dir + "/03b_hero_closeup.png")
 	game.rig.follow = false
 	game.rig.zoom = 34.0
 	game.rig.center_on(Vector3(24, 0, 80))
