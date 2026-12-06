@@ -1,0 +1,53 @@
+{
+  "id": "1206-031945-eb9a",
+  "kind": "3d",
+  "name": "hp-gold-mine",
+  "status": "done",
+  "created": 1796527185.7536218,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "hp-gold-mine",
+    "res": 1024,
+    "faces": 30000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796527186.035742,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 678.6,
+    "raw": {
+      "file_mb": 9.91,
+      "faces": 281992,
+      "vertices": 179918,
+      "extents": [
+        0.983,
+        0.561,
+        1.003
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.3,
+      "faces": 30000,
+      "vertices": 21534,
+      "extents": [
+        0.982,
+        0.56,
+        1.002
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 30000
+  },
+  "seconds": 722.2
+}
