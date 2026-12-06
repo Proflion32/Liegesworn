@@ -4,6 +4,7 @@ const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Sim = preload("res://scripts/sim.gd")
 const Models = preload("res://scripts/models.gd")
+const Sfx = preload("res://scripts/sfx.gd")
 
 const BUILDING_SIZE := {"keep": 5.4, "watchtower": 5.5}
 const BASE_DECOR := [["barracks", 3.6, -62.0, 10.0], ["shrine", 3.0, -26.0, 10.5], ["banner", 2.2, 6.0, 7.0],
@@ -18,10 +19,14 @@ var my_hero_id := -1
 var _fx := []
 var _arrow := []
 var _orb: Mesh
+var sfx: Sfx
+var _my_gold := -1.0
 
 
 func build(m: MapData) -> void:
 	map = m
+	sfx = Sfx.new()
+	add_child(sfx)
 	_make_materials()
 	_build_environment()
 	_build_terrain()
@@ -490,7 +495,10 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		v["stun"] = arr[i + 9] > 0.5
 		if was_alive and not v["alive"]:
 			v["death_t"] = 0.0
+			_death_sound(v)
 		if not was_alive and v["alive"]:
+			if id == my_hero_id:
+				sfx.play("respawn", v["target"])
 			v["node"].position = v["target"]
 			v["node"].visible = true
 			v["node"].get_node("Body").position = Vector3.ZERO
@@ -502,19 +510,91 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 	for ev in snap["events"]:
 		if ev[0] == "atk" and visuals.has(ev[1]):
 			visuals[ev[1]]["lunge"] = 1.0
+			_attack_sound(visuals[ev[1]], visuals.get(ev[2], {}))
 		elif ev[0] == "cast" and visuals.has(ev[1]):
 			_spawn_cast_fx(visuals[ev[1]], ev[2])
+			if ev[2] == "slam":
+				_burst(visuals[ev[1]]["target"] + Vector3(0, 0.2, 0), Color("#d6c7a1"), 40, 5.0, 0.35, 0.9)
+			else:
+				_burst(visuals[ev[1]]["target"] + Vector3(0, 1.4, 0), Color("#c4b5fd"), 16, 2.5, 0.1, 0.6)
+			sfx.play("slam" if ev[2] == "slam" else "magic_cast", visuals[ev[1]]["target"])
 		elif ev[0] == "lvl" and visuals.has(ev[1]):
 			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#facc15"), 1.6, 0.8)
+			if ev[1] == my_hero_id:
+				sfx.play("level_up", visuals[ev[1]]["target"])
+	var me: Array = hero_info.get(my_hero_id, [])
+	if me.size() > 8:
+		if _my_gold >= 0.0 and float(me[8]) - _my_gold >= 10.0 and visuals.has(my_hero_id):
+			sfx.play("gold", visuals[my_hero_id]["target"])
+		_my_gold = float(me[8])
 	_update_projectiles(snap["projs"])
+
+
+func _attack_sound(v: Dictionary, target: Dictionary) -> void:
+	var at: Vector3 = target.get("target", v["target"])
+	match v["kind"]:
+		Sim.Kind.TOWER:
+			sfx.play("tower_shot", v["target"])
+		Sim.Kind.LEVY:
+			sfx.play("hit_melee", at, -6.0)
+		Sim.Kind.HERO:
+			var cls: String = v.get("cls", "melee")
+			if Cfg.HERO_CLASSES[cls]["ranged"]:
+				sfx.play("magic_hit" if cls == "mage" else "bow_shot", v["target"])
+			else:
+				sfx.play("swing", v["target"])
+				sfx.play("hit_heavy" if cls in ["tank", "bruiser"] else "hit_melee", at)
+				_burst(at + Vector3(0, 1.0, 0), Color("#fde68a"), 8, 3.0, 0.08, 0.3)
+
+
+func _death_sound(v: Dictionary) -> void:
+	match v["kind"]:
+		Sim.Kind.LEVY:
+			sfx.play("poof", v["target"])
+			_burst(v["target"] + Vector3(0, 0.6, 0), Color("#e5e7eb"), 14, 1.6, 0.18, 0.7)
+		Sim.Kind.HERO:
+			sfx.play("hero_death", v["target"])
+			_burst(v["target"] + Vector3(0, 0.8, 0), Color("#e5e7eb"), 22, 2.0, 0.24, 0.9)
+		_:
+			sfx.play("crumble", v["target"], 3.0)
+			_burst(v["target"] + Vector3(0, 1.0, 0), Color("#a8a29e"), 60, 5.0, 0.5, 2.2)
+
+
+func _burst(at: Vector3, color: Color, amount: int, speed: float, size: float, life: float) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = amount
+	p.lifetime = life
+	p.mesh = _sphere(size * 0.5)
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = speed * 0.4
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -2.5, 0)
+	p.damping_min = 2.0
+	p.damping_max = 4.0
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var fade := Curve.new()
+	fade.add_point(Vector2(0, 1))
+	fade.add_point(Vector2(1, 0))
+	p.scale_amount_curve = fade
+	var m := _mat(color, 0.9, 0.0, 0.6)
+	p.material_override = m
+	p.position = at
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(life + 0.2).timeout.connect(p.queue_free)
 
 
 func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array) -> Dictionary:
 	var node: Node3D
 	var height := 2.0
+	var cls := ""
 	match kind:
 		Sim.Kind.HERO:
-			var cls: String = hinfo[4] if hinfo.size() > 4 else "melee"
+			cls = hinfo[4] if hinfo.size() > 4 else "melee"
 			node = make_hero(team, cls, radius, id == my_hero_id)
 			height = 2.5
 		Sim.Kind.LEVY:
@@ -531,7 +611,7 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array) 
 	add_child(node)
 	var v := {"node": node, "rig": node.get_meta("rig") if node.has_meta("rig") else null, "kind": kind, "team": team, "target": Vector3.ZERO, "facing": 0.0,
 		"alive": true, "radius": radius, "height": height, "hp": 1.0, "max_hp": 1.0, "stun": false,
-		"lunge": 0.0, "death_t": -1.0, "id": id}
+		"lunge": 0.0, "death_t": -1.0, "id": id, "cls": cls}
 	visuals[id] = v
 	return v
 
