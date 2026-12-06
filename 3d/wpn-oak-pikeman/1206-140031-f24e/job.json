@@ -1,0 +1,53 @@
+{
+  "id": "1206-140031-f24e",
+  "kind": "3d",
+  "name": "wpn-oak-pikeman",
+  "status": "done",
+  "created": 1796565631.9990087,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-oak-pikeman",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796565632.0914028,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 175.2,
+    "raw": {
+      "file_mb": 10.0,
+      "faces": 296202,
+      "vertices": 187882,
+      "extents": [
+        0.047,
+        1.004,
+        0.11
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.44,
+      "faces": 7914,
+      "vertices": 5403,
+      "extents": [
+        0.045,
+        1.004,
+        0.109
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 220.0
+}
