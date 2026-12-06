@@ -1,0 +1,53 @@
+{
+  "id": "1206-031948-b608",
+  "kind": "3d",
+  "name": "ember-supply",
+  "status": "done",
+  "created": 1796527188.0316865,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-supply",
+    "res": 1024,
+    "faces": 20000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1796528451.326132,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 718.1,
+    "raw": {
+      "file_mb": 10.67,
+      "faces": 280588,
+      "vertices": 201912,
+      "extents": [
+        1.003,
+        0.705,
+        0.902
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.43,
+      "faces": 20000,
+      "vertices": 18935,
+      "extents": [
+        1.004,
+        0.705,
+        0.901
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 20000
+  },
+  "seconds": 744.0
+}
