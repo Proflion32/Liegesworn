@@ -1,7 +1,7 @@
 extends PanelContainer
 
 const Keybinds = preload("res://scripts/keybinds.gd")
-const CommandCard = preload("res://scripts/command_card.gd")
+const Ui = preload("res://scripts/ui_theme.gd")
 
 signal closed
 
@@ -11,7 +11,7 @@ var _hint: Label
 
 
 func _ready() -> void:
-	var style := CommandCard.panel_style()
+	var style := Ui.panel(Ui.GOLD)
 	style.bg_color.a = 1.0
 	add_theme_stylebox_override("panel", style)
 	custom_minimum_size = Vector2(640, 620)
@@ -25,8 +25,9 @@ func _ready() -> void:
 	add_child(vb)
 	var title := Label.new()
 	title.text = "Controls"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color("#facc15"))
+	title.add_theme_font_override("font", Ui.title_font(700))
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Ui.GOLD)
 	vb.add_child(title)
 	_hint = Label.new()
 	_hint.text = "Click a key to change it, then press the new key. Esc cancels, Backspace clears."
@@ -47,7 +48,7 @@ func _ready() -> void:
 			for i in 3:
 				var head := Label.new()
 				head.text = section if i == 0 else ""
-				head.add_theme_color_override("font_color", Color("#93c5fd"))
+				head.add_theme_color_override("font_color", Ui.GOLD)
 				grid.add_child(head)
 		var name_lbl := Label.new()
 		name_lbl.text = a[2]

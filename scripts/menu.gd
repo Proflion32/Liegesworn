@@ -1,129 +1,346 @@
 extends Control
 
 const Cfg = preload("res://scripts/config.gd")
+const Ui = preload("res://scripts/ui_theme.gd")
+const Models = preload("res://scripts/models.gd")
+const MapData = preload("res://scripts/map_data.gd")
+const WorldView = preload("res://scripts/world_view.gd")
 const ControlsMenu = preload("res://scripts/controls_menu.gd")
 
+const BACKDROP_SEED := 4242
+const ORBIT_SPEED := 0.035
+
 var name_edit: LineEdit
-var class_opt: OptionButton
-var role_opt: OptionButton
 var ip_edit: LineEdit
 var status_lbl: Label
+var lobby_panel: PanelContainer
 var lobby_list: ItemList
 var start_btn: Button
-var solo_btn: Button
-var host_btn: Button
-var join_btn: Button
+var _role := "hero"
+var _cls := "melee"
+var _role_cards := {}
+var _class_cards := {}
+var _class_box: Control
+var _class_desc: Label
+var _cam: Camera3D
+var _orbit := 0.6
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color("#10151f")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560, 0)
-	center.add_child(panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	panel.add_child(vb)
-
-	var title := Label.new()
-	title.text = "LIEGESWORN"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Color("#facc15"))
-	vb.add_child(title)
-	var sub := Label.new()
-	sub.text = "War for the Sundered Vale  -  3D prototype"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
-	vb.add_child(sub)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	vb.add_child(grid)
-	grid.add_child(_lbl("Name"))
-	name_edit = LineEdit.new()
-	name_edit.text = "Commander"
-	name_edit.custom_minimum_size = Vector2(300, 0)
-	grid.add_child(name_edit)
-	grid.add_child(_lbl("Role"))
-	role_opt = OptionButton.new()
-	role_opt.add_item("Hero  (fight in the lanes)")
-	role_opt.add_item("Commander  (build, train and lead the army)")
-	role_opt.item_selected.connect(func(i: int): class_opt.disabled = i == 1)
-	grid.add_child(role_opt)
-	grid.add_child(_lbl("Hero class"))
-	class_opt = OptionButton.new()
-	for k in Cfg.CLASS_KEYS:
-		class_opt.add_item("%s  (%s)" % [Cfg.HERO_CLASSES[k]["name"], Cfg.ABILITIES[Cfg.ability_for_class(k)]["name"]])
-	class_opt.selected = 1
-	grid.add_child(class_opt)
-	grid.add_child(_lbl("Host IP"))
-	ip_edit = LineEdit.new()
-	ip_edit.text = "127.0.0.1"
-	grid.add_child(ip_edit)
-
-	solo_btn = _btn(vb, "Play vs Bots")
-	solo_btn.pressed.connect(func(): Net.start_solo(_name(), _cls(), _role()))
-	var hb := HBoxContainer.new()
-	vb.add_child(hb)
-	host_btn = _btn(hb, "Host LAN / Online")
-	host_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	host_btn.pressed.connect(func(): Net.host(_name(), _cls(), _role()))
-	join_btn = _btn(hb, "Join")
-	join_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	join_btn.pressed.connect(func(): Net.join(ip_edit.text.strip_edges(), _name(), _cls(), _role()))
-
-	lobby_list = ItemList.new()
-	lobby_list.custom_minimum_size = Vector2(0, 140)
-	vb.add_child(lobby_list)
-	start_btn = _btn(vb, "Start match (empty slots become bots)")
-	start_btn.pressed.connect(func(): Net.host_start())
-	status_lbl = Label.new()
-	status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	status_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	vb.add_child(status_lbl)
-	var controls_btn := _btn(vb, "Controls")
-	controls_btn.pressed.connect(func(): add_child(ControlsMenu.new()))
-	var quit_btn := _btn(vb, "Quit")
-	quit_btn.pressed.connect(func(): get_tree().quit())
-
+	_build_backdrop()
+	_build_shade()
+	_build_left()
+	_build_lobby()
 	Net.lobby_changed.connect(_refresh)
 	Net.status.connect(func(m: String): status_lbl.text = m)
+	_select_role("hero")
+	_select_class(_cls)
 	_refresh()
 
 
-func _lbl(t: String) -> Label:
+func _build_backdrop() -> void:
+	var box := SubViewportContainer.new()
+	box.stretch = true
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	var vp := SubViewport.new()
+	vp.msaa_3d = Viewport.MSAA_2X
+	box.add_child(vp)
+	var world := WorldView.new()
+	vp.add_child(world)
+	world.build(MapData.new(BACKDROP_SEED))
+	var base: Vector2 = Cfg.BASE_POS[0]
+	var keep := world.make_keep(0)
+	keep.position = Vector3(base.x, 0, base.y)
+	world.add_child(keep)
+	var away := (base - Vector2(Cfg.MAP_W / 2.0, Cfg.MAP_H / 2.0)).normalized()
+	var spots := [["barracks", -55.0, 8.5], ["workshop", 30.0, 8.0], ["supply", 75.0, 8.0], ["shrine", -95.0, 8.0], ["tower", 5.0, 12.5]]
+	for s in spots:
+		var node := world.make_struct(0, s[0])
+		var scaffold := node.get_node_or_null("Scaffold")
+		if scaffold != null:
+			scaffold.queue_free()
+		var at: Vector2 = base + away.rotated(deg_to_rad(s[1])) * float(s[2])
+		node.position = Vector3(at.x, 0, at.y)
+		world.add_child(node)
+	var i := 0
+	for role in ["melee", "ranged", "tank", "support", "melee", "ranged"]:
+		var unit := world.make_unit(0, role)
+		var at: Vector2 = base - away * (11.0 + (i % 3) * 1.4) + away.orthogonal() * (i / 3 * 1.6 - 0.8)
+		unit.position = Vector3(at.x, 0, at.y)
+		unit.rotation.y = atan2(away.x, away.y)
+		world.add_child(unit)
+		i += 1
+	_cam = Camera3D.new()
+	_cam.fov = 42.0
+	vp.add_child(_cam)
+
+
+func _process(delta: float) -> void:
+	if _cam == null:
+		return
+	_orbit += delta * ORBIT_SPEED
+	var base: Vector2 = Cfg.BASE_POS[0]
+	var focus := Vector3(base.x + 6.0, 0, base.y - 6.0)
+	_cam.position = focus + Vector3(cos(_orbit) * 26.0, 15.0, sin(_orbit) * 26.0)
+	_cam.look_at(focus + Vector3(0, 2.0, 0))
+	_cam.rotate_object_local(Vector3.UP, deg_to_rad(16.0))
+
+
+func _build_shade() -> void:
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.03, 0.025, 0.02, 0.93))
+	grad.set_color(1, Color(0.03, 0.025, 0.02, 0.0))
+	grad.add_point(0.55, Color(0.03, 0.025, 0.02, 0.8))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 256
+	tex.height = 4
+	var shade := TextureRect.new()
+	shade.texture = tex
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	shade.offset_right = 900
+	add_child(shade)
+
+
+func _build_left() -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	margin.offset_right = 600
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 56 if side == "left" else 36)
+	add_child(margin)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	margin.add_child(vb)
+
+	var title := Label.new()
+	title.text = "LIEGESWORN"
+	title.add_theme_font_override("font", Ui.title_font(800))
+	title.add_theme_font_size_override("font_size", 64)
+	title.add_theme_color_override("font_color", Ui.GOLD)
+	title.add_theme_constant_override("outline_size", 8)
+	vb.add_child(title)
+	var sub := Label.new()
+	sub.text = "WAR FOR THE SUNDERED VALE"
+	sub.add_theme_font_override("font", Ui.title_font(500))
+	sub.add_theme_font_size_override("font_size", 18)
+	sub.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.75))
+	vb.add_child(sub)
+	vb.add_child(_spacer(10))
+
+	vb.add_child(_heading("Your name"))
+	name_edit = LineEdit.new()
+	name_edit.text = "Commander"
+	name_edit.custom_minimum_size = Vector2(0, 40)
+	vb.add_child(name_edit)
+
+	vb.add_child(_heading("Choose your role"))
+	var roles := HBoxContainer.new()
+	roles.add_theme_constant_override("separation", 12)
+	vb.add_child(roles)
+	_role_cards["hero"] = _choice_card(roles, "bastion/captain", "Hero", "Lead a champion in the lanes.",
+		_select_role.bind("hero"), Vector2(236, 92))
+	_role_cards["commander"] = _choice_card(roles, "bastion/keep", "Commander", "Build, train and command.",
+		_select_role.bind("commander"), Vector2(236, 92))
+
+	_class_box = VBoxContainer.new()
+	_class_box.add_theme_constant_override("separation", 8)
+	vb.add_child(_class_box)
+	_class_box.add_child(_heading("Hero class"))
+	var classes := HBoxContainer.new()
+	classes.add_theme_constant_override("separation", 8)
+	_class_box.add_child(classes)
+	for k in Cfg.CLASS_KEYS:
+		_class_cards[k] = _portrait(classes, Models.hero_key(Cfg.TEAM_FACTIONS[0], k), Cfg.HERO_CLASSES[k]["name"], _select_class.bind(k))
+	_class_desc = Label.new()
+	_class_desc.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
+	_class_box.add_child(_class_desc)
+
+	vb.add_child(_spacer(6))
+	var play := Button.new()
+	play.text = "PLAY VS BOTS"
+	play.custom_minimum_size = Vector2(0, 58)
+	play.add_theme_font_override("font", Ui.title_font(700))
+	play.add_theme_font_size_override("font_size", 24)
+	var gold := Ui.panel(Color("#f5d27a"), Color("#a8741f"), 4, 8)
+	gold.shadow_size = 6
+	play.add_theme_stylebox_override("normal", gold)
+	var gold_hover := gold.duplicate()
+	gold_hover.bg_color = Color("#c48a2a")
+	play.add_theme_stylebox_override("hover", gold_hover)
+	play.add_theme_stylebox_override("pressed", gold)
+	play.add_theme_color_override("font_color", Color("#1c1206"))
+	play.add_theme_color_override("font_hover_color", Color("#1c1206"))
+	play.pressed.connect(func(): Net.start_solo(_name(), _cls, _role))
+	vb.add_child(play)
+
+	var net_row := HBoxContainer.new()
+	net_row.add_theme_constant_override("separation", 8)
+	vb.add_child(net_row)
+	var host := _btn(net_row, "Host game")
+	host.pressed.connect(func(): Net.host(_name(), _cls, _role))
+	ip_edit = LineEdit.new()
+	ip_edit.text = "127.0.0.1"
+	ip_edit.placeholder_text = "Host IP"
+	ip_edit.custom_minimum_size = Vector2(150, 42)
+	ip_edit.tooltip_text = "IP address of the host to join (port %d)." % Net.PORT
+	net_row.add_child(ip_edit)
+	var join := _btn(net_row, "Join")
+	join.pressed.connect(func(): Net.join(ip_edit.text.strip_edges(), _name(), _cls, _role))
+
+	var misc := HBoxContainer.new()
+	misc.add_theme_constant_override("separation", 8)
+	vb.add_child(misc)
+	var controls := _btn(misc, "Controls")
+	controls.pressed.connect(func(): add_child(ControlsMenu.new()))
+	var quit := _btn(misc, "Quit")
+	quit.pressed.connect(func(): get_tree().quit())
+
+	status_lbl = Label.new()
+	status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	status_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
+	vb.add_child(status_lbl)
+
+
+func _build_lobby() -> void:
+	lobby_panel = PanelContainer.new()
+	lobby_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	lobby_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	lobby_panel.offset_left = -440
+	lobby_panel.offset_right = -40
+	lobby_panel.offset_top = 40
+	add_child(lobby_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	lobby_panel.add_child(vb)
+	var head := _heading("War council")
+	head.add_theme_font_size_override("font_size", 22)
+	vb.add_child(head)
+	lobby_list = ItemList.new()
+	lobby_list.custom_minimum_size = Vector2(360, 260)
+	vb.add_child(lobby_list)
+	start_btn = _btn(vb, "Start match (empty slots become bots)")
+	start_btn.pressed.connect(func(): Net.host_start())
+
+
+func _heading(t: String) -> Label:
 	var l := Label.new()
-	l.text = t
+	l.text = t.to_upper()
+	l.add_theme_font_override("font", Ui.title_font(600))
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", Ui.GOLD)
 	return l
+
+
+func _spacer(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	return c
 
 
 func _btn(parent: Control, t: String) -> Button:
 	var b := Button.new()
 	b.text = t
-	b.custom_minimum_size = Vector2(0, 38)
+	b.custom_minimum_size = Vector2(0, 42)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(b)
 	return b
+
+
+func _choice_card(parent: Control, icon_key: String, title: String, desc: String, on_pick: Callable, size: Vector2) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = size
+	b.toggle_mode = true
+	b.pressed.connect(on_pick)
+	parent.add_child(b)
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 8
+	hb.offset_right = -8
+	hb.add_theme_constant_override("separation", 10)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(hb)
+	var pic := TextureRect.new()
+	pic.texture = Ui.icon(icon_key)
+	pic.custom_minimum_size = Vector2(76, 76)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(pic)
+	var text := VBoxContainer.new()
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(text)
+	var t := Label.new()
+	t.text = title
+	t.add_theme_font_override("font", Ui.title_font(700))
+	t.add_theme_font_size_override("font_size", 20)
+	text.add_child(t)
+	var d := Label.new()
+	d.text = desc
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD
+	d.add_theme_font_size_override("font_size", 15)
+	d.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
+	text.add_child(d)
+	return b
+
+
+func _portrait(parent: Control, icon_key: String, title: String, on_pick: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(88, 108)
+	b.toggle_mode = true
+	b.tooltip_text = title
+	b.pressed.connect(on_pick)
+	parent.add_child(b)
+	var pic := TextureRect.new()
+	pic.texture = Ui.icon(icon_key)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.offset_left = 4
+	pic.offset_top = 4
+	pic.offset_right = -4
+	pic.offset_bottom = -24
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(pic)
+	var l := Label.new()
+	l.text = title
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 14)
+	l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	l.offset_top = -24
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(l)
+	return b
+
+
+func _select_role(role: String) -> void:
+	_role = role
+	for k in _role_cards:
+		_role_cards[k].button_pressed = k == role
+	_class_box.modulate.a = 1.0 if role == "hero" else 0.35
+	for k in _class_cards:
+		_class_cards[k].disabled = role != "hero"
+
+
+func _select_class(cls: String) -> void:
+	_cls = cls
+	for k in _class_cards:
+		_class_cards[k].button_pressed = k == cls
+	var ab: Dictionary = Cfg.ABILITIES[Cfg.ability_for_class(cls)]
+	_class_desc.text = "%s  -  ability: %s" % [Cfg.HERO_CLASSES[cls]["name"], ab["name"]]
 
 
 func _name() -> String:
 	var n := name_edit.text.strip_edges()
 	return n if n != "" else "Player"
-
-
-func _cls() -> String:
-	return Cfg.CLASS_KEYS[class_opt.selected]
-
-
-func _role() -> String:
-	return "commander" if role_opt.selected == 1 else "hero"
 
 
 func _refresh() -> void:
@@ -132,6 +349,5 @@ func _refresh() -> void:
 		var p: Dictionary = Net.players[id]
 		var what: String = "Commander" if p.get("role", "hero") == "commander" else Cfg.HERO_CLASSES[p["cls"]]["name"]
 		lobby_list.add_item("%s team - %s - %s%s" % [Cfg.TEAM_NAMES[p["team"]], p["name"], what, "  [host]" if int(id) == 1 else ""])
-	var in_lobby := Net.online
-	start_btn.visible = in_lobby and multiplayer.is_server()
-	lobby_list.visible = in_lobby
+	lobby_panel.visible = Net.online
+	start_btn.visible = Net.online and multiplayer.is_server()

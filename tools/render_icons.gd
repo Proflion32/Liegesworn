@@ -3,10 +3,12 @@ extends SceneTree
 const Cfg = preload("res://scripts/config.gd")
 const Models = preload("res://scripts/models.gd")
 
-const SIZE := 128
+const SIZE := 256
+const OUT_SIZE := 128
 const OUT := "res://ui/icons/"
 const PROPS := {"ui/attack": "bastion/captain-sword.glb", "ui/weapons": "horde/brawler-axe.glb",
-	"ui/armor": "bastion/warden-shield.glb", "ui/rally": "bastion/banner.glb", "env/gold-mine": "env/gold-mine.glb"}
+	"ui/armor": "bastion/warden-shield.glb", "ui/rally": "bastion/banner.glb", "env/gold-mine": "env/gold-mine.glb",
+	"env/gold-sack": "env/gold-sack.glb"}
 const BUILDINGS := ["keep", "watchtower", "barracks", "supply", "workshop", "tower", "shrine"]
 
 var _vp: SubViewport
@@ -58,18 +60,27 @@ func _render_all() -> void:
 	quit()
 
 
+func _head(skel: Skeleton3D) -> Vector3:
+	for b in skel.get_bone_count():
+		if skel.get_bone_name(b).ends_with("Head"):
+			return skel.global_transform * skel.get_bone_global_pose(b).origin
+	return Vector3(0, 1.6, 0)
+
+
 func _shoot(key: String, node: Node3D, portrait: bool, rig = null) -> void:
 	if _stage != null:
 		_stage.queue_free()
 	_stage = Node3D.new()
 	_stage.add_child(node)
-	_stage.rotation_degrees.y = 205.0 if portrait else 30.0
+	_stage.rotation_degrees.y = 180.0 if portrait else 30.0
 	_vp.add_child(_stage)
 	await process_frame
 	if portrait:
 		rig.pose_idle(0.6)
-		var focus := Vector3(0, 1.3, 0)
-		_cam.position = focus + Vector3(0, 0.15, 3.1)
+		var head := _head(rig.skeleton)
+		var focus := head + Vector3(0, 0.02, 0)
+		var dir := Vector3(sin(deg_to_rad(18.0)), 0.12, cos(deg_to_rad(18.0))).normalized()
+		_cam.position = focus + dir * 2.7
 		_cam.look_at(focus)
 	else:
 		var box := Models.bounds(node)
@@ -82,5 +93,6 @@ func _shoot(key: String, node: Node3D, portrait: bool, rig = null) -> void:
 	for i in 4:
 		await process_frame
 	var img := _vp.get_texture().get_image()
+	img.resize(OUT_SIZE, OUT_SIZE, Image.INTERPOLATE_LANCZOS)
 	img.save_png(ProjectSettings.globalize_path(OUT + key.replace("/", "_") + ".png"))
 	print("icon ", key)

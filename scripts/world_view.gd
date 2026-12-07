@@ -8,7 +8,6 @@ const Sfx = preload("res://scripts/sfx.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
 const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER]
-const BANNER_HEIGHT := 2.2
 
 var map: MapData
 var visuals := {}
@@ -53,6 +52,10 @@ func _make_materials() -> void:
 		mats["team%d" % team] = _mat(Cfg.TEAM_COLORS[team], 0.55)
 		mats["dark%d" % team] = _mat(Cfg.TEAM_DARK[team], 0.6)
 		mats["glow%d" % team] = _mat(Cfg.TEAM_COLORS[team], 0.3, 0.0, 2.2)
+		var ring := _mat(Cfg.TEAM_COLORS[team], 0.6, 0.0, 0.6)
+		ring.albedo_color.a = 0.7
+		ring.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mats["ring%d" % team] = ring
 	mats["steel"] = _mat(Color("#c9ced6"), 0.3, 0.8)
 	mats["skin"] = _mat(Color("#e8c39a"), 0.7)
 	mats["stone"] = _mat(Color("#8b8f98"), 0.9)
@@ -62,7 +65,10 @@ func _make_materials() -> void:
 	mats["proj_arrow"] = _mat(Color("#f5e6c4"), 0.5, 0.0, 1.0)
 	mats["proj_bolt"] = _mat(Color("#a78bfa"), 0.2, 0.0, 4.0)
 	mats["ring_me"] = _mat(Color("#facc15"), 0.4, 0.0, 1.5)
-	mats["ring_sel"] = _mat(Color("#bbf7d0"), 0.4, 0.0, 2.6)
+	var sel := _mat(Color("#86efac"), 0.5, 0.0, 1.2)
+	sel.albedo_color.a = 0.85
+	sel.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mats["ring_sel"] = sel
 	var ghosts := {"ghost_ok": Color(0.3, 1.0, 0.4, 0.35), "ghost_bad": Color(1.0, 0.25, 0.2, 0.35)}
 	for k in ghosts:
 		var m := _mat(ghosts[k], 0.5, 0.0, 0.8)
@@ -83,7 +89,9 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
+	env.ambient_light_color = Color("#d9cdb4")
+	env.ambient_light_sky_contribution = 0.45
+	env.ambient_light_energy = 1.15
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -264,24 +272,7 @@ func _primitive_foliage(key: String, spots: Array, mat: Material) -> void:
 func _build_base_decor() -> void:
 	for team in 2:
 		var b: Vector2 = Cfg.BASE_POS[team]
-		var ring := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = Cfg.FOUNTAIN_RADIUS + 2.2
-		tm.outer_radius = Cfg.FOUNTAIN_RADIUS + 2.5
-		ring.mesh = tm
-		ring.material_override = mats["glow%d" % team]
-		ring.position = Vector3(b.x, 0.02, b.y)
-		ring.scale = Vector3(1, 0.05, 1)
-		add_child(ring)
-		var faction: String = Cfg.TEAM_FACTIONS[team]
 		var away := (b - Vector2(map.w / 2.0, map.h / 2.0)).normalized()
-		var banner := Models.fitted("%s/banner.glb" % faction, BANNER_HEIGHT)
-		if banner != null:
-			var bdir := away.rotated(deg_to_rad(6.0))
-			var bpos: Vector2 = b + bdir * 7.0
-			banner.position = Vector3(bpos.x, 0, bpos.y)
-			banner.rotation.y = atan2(-bdir.x, -bdir.y)
-			add_child(banner)
 		for side in [-1.0, 1.0]:
 			var brazier := Models.fitted("env/brazier.glb", 1.2)
 			if brazier != null:
@@ -350,10 +341,10 @@ func _rigged(key: String, height: float) -> Node3D:
 func _team_ring(root: Node3D, team: int, radius: float, is_me: bool) -> void:
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = radius + 0.18
-	tm.outer_radius = radius + 0.3
+	tm.inner_radius = radius + 0.12
+	tm.outer_radius = radius + 0.2
 	ring.mesh = tm
-	ring.material_override = mats["ring_me"] if is_me else mats["glow%d" % team]
+	ring.material_override = mats["ring_me"] if is_me else mats["ring%d" % team]
 	ring.position = Vector3(0, 0.03, 0)
 	ring.scale = Vector3(1, 0.1, 1)
 	root.add_child(ring)
@@ -531,8 +522,8 @@ func set_selection(ids: Array) -> void:
 			var mi := MeshInstance3D.new()
 			var tm := TorusMesh.new()
 			var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE] else float(v["radius"])
-			tm.inner_radius = r + 0.34
-			tm.outer_radius = r + 0.56
+			tm.inner_radius = r + 0.3
+			tm.outer_radius = r + 0.42
 			mi.mesh = tm
 			mi.material_override = mats["ring_sel"]
 			mi.position = Vector3(0, 0.05, 0)

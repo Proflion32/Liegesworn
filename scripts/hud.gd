@@ -4,6 +4,7 @@ const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const CommandCard = preload("res://scripts/command_card.gd")
+const Ui = preload("res://scripts/ui_theme.gd")
 
 signal ability_pressed
 signal minimap_clicked(tile: Vector2, right: bool)
@@ -15,7 +16,9 @@ var card: CommandCard
 var hero_panel: PanelContainer
 var bars: Control
 var minimap: Control
-var lbl_top: Label
+var lbl_clock: Label
+var lbl_wave: Label
+var lbl_kills: Array = []
 var lbl_name: Label
 var lbl_stats: Label
 var hp_bar: ProgressBar
@@ -25,7 +28,6 @@ var btn_q: Button
 var lbl_center: Label
 var end_panel: PanelContainer
 var lbl_end: Label
-var lbl_help: Label
 
 
 class Bars extends Control:
@@ -140,21 +142,16 @@ func _ready() -> void:
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bars)
 
-	var top := PanelContainer.new()
-	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	top.position = Vector2(-220, 6)
-	top.custom_minimum_size = Vector2(440, 0)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top)
-	lbl_top = Label.new()
-	lbl_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_top.add_theme_font_size_override("font_size", 18)
-	top.add_child(lbl_top)
+	_build_match_bar()
 
 	hero_panel = PanelContainer.new()
 	hero_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hero_panel.position = Vector2(12, -150)
 	hero_panel.custom_minimum_size = Vector2(330, 138)
+	hero_panel.tooltip_text = ("Right-click: move or attack\n%s + click: attack-move    %s: stop    %s: ability\n"
+		+ "%s: follow hero    %s: centre    Wheel: zoom    %s: menu\nKeys can be changed under Controls in the main menu.") % [
+		Keybinds.label("order_attack_move"), Keybinds.label("order_stop"), Keybinds.label("ability_q"),
+		Keybinds.label("cam_follow"), Keybinds.label("cam_center"), Keybinds.label("game_menu")]
 	add_child(hero_panel)
 	var vb := VBoxContainer.new()
 	hero_panel.add_child(vb)
@@ -195,15 +192,6 @@ func _ready() -> void:
 	lbl_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(lbl_center)
 
-	lbl_help = Label.new()
-	lbl_help.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	lbl_help.position = Vector2(12, 8)
-	lbl_help.text = _help_text()
-	lbl_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
-	lbl_help.add_theme_color_override("font_outline_color", Color.BLACK)
-	lbl_help.add_theme_constant_override("outline_size", 4)
-	lbl_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(lbl_help)
 
 	end_panel = PanelContainer.new()
 	end_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -216,7 +204,8 @@ func _ready() -> void:
 	end_panel.add_child(evb)
 	lbl_end = Label.new()
 	lbl_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_end.add_theme_font_size_override("font_size", 34)
+	lbl_end.add_theme_font_override("font", Ui.title_font(800))
+	lbl_end.add_theme_font_size_override("font_size", 40)
 	evb.add_child(lbl_end)
 	if commander != null:
 		hero_panel.visible = false
@@ -224,6 +213,7 @@ func _ready() -> void:
 		card = CommandCard.new()
 		card.game = game
 		card.cmd = commander
+		card.minimap = minimap
 		add_child(card)
 		move_child(card, end_panel.get_index())
 	var back := Button.new()
@@ -232,16 +222,51 @@ func _ready() -> void:
 	evb.add_child(back)
 
 
-func _help_text() -> String:
-	var k := func(a: String) -> String: return Keybinds.label(a)
-	if commander != null:
-		return ("Drag: select   Right-click: move, attack, gather, build\n%s: attack-move   %s: stop   %s: idle worker   %s: army\n"
-			+ "Ctrl+number: set group   Number: select group   %s: menu") % [
-			k.call("card_3"), k.call("card_2"), k.call("select_idle_worker"), k.call("select_army"), k.call("game_menu")]
-	return ("Right-click: move / attack   %s + click: attack-move   %s: stop   %s: ability\n"
-		+ "%s%s%s%s / arrows / edge: pan   Wheel: zoom   %s: follow hero   %s: centre   %s: menu") % [
-		k.call("order_attack_move"), k.call("order_stop"), k.call("ability_q"), k.call("pan_up"), k.call("pan_left"),
-		k.call("pan_down"), k.call("pan_right"), k.call("cam_follow"), k.call("cam_center"), k.call("game_menu")]
+func _build_match_bar() -> void:
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD_DIM, Ui.INK, 6, 6))
+	bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	bar.offset_left = -190
+	bar.offset_right = 190
+	bar.offset_top = 6
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 14)
+	bar.add_child(hb)
+	for team in 2:
+		var side := VBoxContainer.new()
+		side.custom_minimum_size = Vector2(110, 0)
+		side.add_theme_constant_override("separation", -4)
+		var faction := Label.new()
+		faction.text = Cfg.FACTIONS[Cfg.TEAM_FACTIONS[team]]["name"]
+		faction.add_theme_font_size_override("font_size", 13)
+		faction.add_theme_color_override("font_color", Cfg.TEAM_COLORS[team].lightened(0.3))
+		var kills := Label.new()
+		kills.add_theme_font_override("font", Ui.title_font(800))
+		kills.add_theme_font_size_override("font_size", 26)
+		kills.add_theme_color_override("font_color", Cfg.TEAM_COLORS[team].lightened(0.15))
+		kills.tooltip_text = "Hero kills"
+		for l in [faction, kills]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if team == 0 else HORIZONTAL_ALIGNMENT_LEFT
+			side.add_child(l)
+		lbl_kills.append(kills)
+		if team == 1:
+			var mid := VBoxContainer.new()
+			mid.add_theme_constant_override("separation", -4)
+			lbl_clock = Label.new()
+			lbl_clock.add_theme_font_override("font", Ui.title_font(700))
+			lbl_clock.add_theme_font_size_override("font_size", 24)
+			lbl_clock.add_theme_color_override("font_color", Ui.GOLD)
+			lbl_wave = Label.new()
+			lbl_wave.add_theme_font_size_override("font_size", 13)
+			lbl_wave.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
+			for l in [lbl_clock, lbl_wave]:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				mid.add_child(l)
+			hb.add_child(mid)
+		hb.add_child(side)
 
 
 func _bar(parent: Control, col: Color) -> ProgressBar:
@@ -262,7 +287,10 @@ func refresh(snap: Dictionary) -> void:
 	var t := int(snap["time"])
 	var kills: Array = snap["kills"]
 	var to_wave := maxi(0, int(ceil(float(snap["next_wave"]) - float(snap["time"]))))
-	lbl_top.text = "%02d:%02d     Blue %d  -  %d Red     next wave %ds" % [t / 60, t % 60, kills[0], kills[1], to_wave]
+	lbl_clock.text = "%02d:%02d" % [t / 60, t % 60]
+	lbl_wave.text = "next wave %ds" % to_wave
+	for team in 2:
+		lbl_kills[team].text = str(kills[team])
 	var me: Array = game.hero_info.get(game.my_hero_id, [])
 	if me.size() > 14:
 		var cls: String = me[4]
@@ -281,7 +309,7 @@ func refresh(snap: Dictionary) -> void:
 		lbl_stats.text = "HP %d/%d   Mana %d/%d   Gold %d   K/D %d/%d" % [hp, max_hp, me[9], me[10], me[8], me[13], me[14]]
 		var cd: float = me[11]
 		var ready_now: bool = cd <= 0.0 and float(me[9]) >= float(ab["mana"])
-		btn_q.text = "[Q] %s\n%s" % [ab["name"], ("%.1fs" % cd) if cd > 0.0 else ("%d mana" % int(ab["mana"]))]
+		btn_q.text = "[%s] %s\n%s" % [Keybinds.label("ability_q"), ab["name"], ("%.1fs" % cd) if cd > 0.0 else ("%d mana" % int(ab["mana"]))]
 		btn_q.disabled = not ready_now
 		var respawn: float = me[12]
 		if not v.get("alive", true):
