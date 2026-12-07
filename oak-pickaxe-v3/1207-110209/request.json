@@ -1,0 +1,15 @@
+{
+  "name": "oak-pickaxe-v3",
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its rendering, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 shows the exact pickaxe shape to copy; repaint it in new colours. A classic miner's pickaxe sized for his paws, shaped like a letter T: a short thick warm wood brown handle going straight up, and across the top a long thin crescent-shaped pick head, steel grey with a sky blue band, curving gently downward at both ends into two long blunt rounded spikes. Not an axe: no blade, no flat cutting edge. Shown upright with the pick head at the top. A single tool only, no character, no animal.",
+  "refs": [
+    "ember-pickaxe-v2/1207-110005/image_0.png"
+  ],
+  "count": 3,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    510838960,
+    510838961,
+    510838962
+  ],
+  "errors": []
+}
