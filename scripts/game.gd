@@ -10,6 +10,8 @@ const Commander = preload("res://scripts/commander.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 
 const INTRO_SECONDS := 45.0
+const COMMANDED := [Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.KEEP]
+const FIGHTERS := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.SOLDIER]
 
 signal exit_to_menu
 
@@ -26,7 +28,7 @@ var authority := true
 var _acc := 0.0
 var _attack_mode := false
 var last_snap := {}
-var _quiet_since := -1.0
+var _fight_at := -100.0
 var _intro_over := false
 
 
@@ -86,7 +88,7 @@ func on_peer_left(peer: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not authority or sim == null:
+	if not authority or sim == null or (hud != null and hud.paused and not Net.online):
 		return
 	_acc += delta
 	var steps := 0
@@ -149,44 +151,57 @@ func _update_music(snap: Dictionary) -> void:
 		return
 	var ents: PackedFloat32Array = snap["ents"]
 	var towers := 0
-	var me := Vector2.INF
+	var mine := []
 	var enemies := []
 	for i in range(0, ents.size(), Sim.ENT_STRIDE):
 		if ents[i + 8] < 0.5:
 			continue
-		if int(ents[i + 1]) == Sim.Kind.TOWER:
+		var kind := int(ents[i + 1])
+		var team := int(ents[i + 2])
+		if kind == Sim.Kind.TOWER:
 			towers += 1
 		var at := Vector2(ents[i + 3], ents[i + 4])
-		if int(ents[i]) == my_hero_id:
-			me = at
-		elif int(ents[i + 2]) != my_team:
+		if team == my_team:
+			if int(ents[i]) == my_hero_id or (commander != null and kind in COMMANDED):
+				mine.append(at)
+		elif team in [0, 1] and kind in FIGHTERS:
 			enemies.append(at)
-	if commander != null:
-		me = Vector2(rig.focus.x, rig.focus.z)
 	var now := float(snap["time"])
 	var near_enemy := false
 	for e: Vector2 in enemies:
-		if me != Vector2.INF and e.distance_to(me) < 14.0:
-			near_enemy = true
+		for m: Vector2 in mine:
+			if e.distance_to(m) < 14.0:
+				near_enemy = true
+				break
+		if near_enemy:
+			break
 	if near_enemy:
 		_intro_over = true
-	var quiet := me != Vector2.INF and not near_enemy and not world.map.tile_at(int(me.x), int(me.y)) in [MapData.T_PATH, MapData.T_PLAZA]
-	if not quiet:
-		_quiet_since = -1.0
-	elif _quiet_since < 0.0:
-		_quiet_since = now
+		_fight_at = now
+	var calm := now - _fight_at > 8.0
+	if commander != null:
+		Music.play(_theme() if calm else ("battle_intense" if now > 900.0 else "battle"))
+		return
+	var me: Vector2 = mine[0] if not mine.is_empty() else Vector2.INF
+	var off_lane := me != Vector2.INF and not world.map.tile_at(int(me.x), int(me.y)) in [MapData.T_PATH, MapData.T_PLAZA]
 	if now < INTRO_SECONDS and not _intro_over:
-		Music.play(Cfg.FACTIONS[Cfg.TEAM_FACTIONS[my_team]]["theme"])
-	elif _quiet_since >= 0.0 and now - _quiet_since > 6.0:
+		Music.play(_theme())
+	elif calm and off_lane:
 		Music.play("jungle")
 	else:
 		Music.play("battle_intense" if towers < 10 or now > 900.0 else "battle")
 
 
+func _theme() -> String:
+	return Cfg.FACTIONS[Cfg.TEAM_FACTIONS[my_team]]["theme"]
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("game_menu") and (commander != null or not _attack_mode):
+		hud.toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
 	if commander != null:
-		if event.is_action_pressed("game_menu"):
-			exit_to_menu.emit()
 		return
 	if event.is_action_pressed("ability_q"):
 		_cast_at_cursor()
@@ -197,10 +212,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_attack_mode = true
 		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 	elif event.is_action_pressed("game_menu"):
-		if _attack_mode:
-			_cancel_attack_mode()
-		else:
-			exit_to_menu.emit()
+		_cancel_attack_mode()
 	elif event is InputEventMouseButton and event.pressed:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:

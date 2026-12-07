@@ -4,10 +4,11 @@ const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const CommanderAI = preload("res://scripts/commander_ai.gd")
 
-enum Kind { HERO, LEVY, TOWER, KEEP, WORKER, SOLDIER, STRUCT, MINE }
+enum Kind { HERO, LEVY, TOWER, KEEP, WORKER, SOLDIER, STRUCT, MINE, CREEP }
 
 const UNIT_KINDS := [Kind.WORKER, Kind.SOLDIER]
-const SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine"]
+const SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine",
+	"thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback"]
 
 
 class Ent:
@@ -75,6 +76,7 @@ class Ent:
 	var heal_t := 0.0
 	var magic := false
 	var splash := 0.0
+	var camp := -1
 
 
 var map: MapData
@@ -94,6 +96,7 @@ var commander_peer := [0, 0]
 var gold_mined := [0.0, 0.0]
 var _builders := {}
 var _ai: Array = []
+var camp_respawn: Array = []
 
 
 func _init(map_seed: int = 1, slots: Array = []) -> void:
@@ -103,6 +106,7 @@ func _init(map_seed: int = 1, slots: Array = []) -> void:
 		var k := _add(Kind.KEEP, team, Cfg.BASE_POS[team])
 		var b: Dictionary = Cfg.BUILDINGS["keep"]
 		k.max_hp = b["hp"]; k.hp = k.max_hp; k.armor = b["armor"]; k.radius = b["radius"]; k.sight = b["sight"]
+		map.occupy(k.pos, path_block(Kind.KEEP, ""), true)
 	for t in map.towers:
 		var e := _add(Kind.TOWER, t["team"], t["pos"])
 		var b: Dictionary = Cfg.BUILDINGS["tower"]
@@ -120,6 +124,7 @@ func _init(map_seed: int = 1, slots: Array = []) -> void:
 		mine.max_hp = 1.0
 		mine.hp = 1.0
 		mine.spawn = Vector2(team, 0)
+		map.occupy(mine.pos, path_block(Kind.MINE, ""), true)
 		var info: Dictionary = taken.get(Cfg.COMMANDER_SLOTS[team], {})
 		commander_peer[team] = int(info.get("peer", 0))
 		_ai.append(CommanderAI.new(self, team) if commander_peer[team] == 0 else null)
@@ -128,6 +133,9 @@ func _init(map_seed: int = 1, slots: Array = []) -> void:
 			var w := _spawn_worker(team, keep.pos.lerp(mine.pos, 0.45) + Vector2(i * 0.7 - 0.7, 0.5))
 			w.task = "mine"
 			w.task_id = mine.id
+	for i in Cfg.CREEP_CAMPS.size():
+		camp_respawn.append(0.0)
+		_spawn_camp(i)
 	for slot in Cfg.HEROES_PER_TEAM * 2:
 		var team := slot % 2
 		var idx := slot / 2
@@ -282,9 +290,12 @@ func step() -> void:
 				_struct_ai(e, dt)
 			Kind.KEEP:
 				_production(e, dt)
+			Kind.CREEP:
+				_creep_ai(e, dt)
 
 	for id in _builders:
 		_construct(ents[id], _builders[id], dt)
+	_respawn_camps(dt)
 	_separate()
 	_update_projectiles(dt)
 
@@ -295,7 +306,7 @@ func step() -> void:
 
 	for id in ents.keys():
 		var e: Ent = ents[id]
-		if not e.alive and e.kind in [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT]:
+		if not e.alive and e.kind in [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT, Kind.CREEP]:
 			ents.erase(id)
 
 
@@ -403,6 +414,11 @@ func _unit_act(e: Ent, dt: float, idle_range: float) -> void:
 			var t := _valid_target(e)
 			if t == null:
 				t = _nearest_enemy(e, idle_range if e.order == "idle" else 7.0, false)
+				if t == null and e.order == "amove":
+					t = _nearest_enemy(e, 7.0, true)
+				if t == null and ents.has(e.last_hitter) and ents[e.last_hitter].alive and ents[e.last_hitter].team != e.team \
+						and ents[e.last_hitter].pos.distance_to(e.pos) < idle_range + 3.0:
+					t = ents[e.last_hitter]
 				e.target_id = t.id if t != null else -1
 			if t != null:
 				if e.order == "idle" and e.pos.distance_to(t.pos) > idle_range + 2.0:
@@ -456,8 +472,31 @@ func _hero_bot(e: Ent) -> void:
 			return
 
 	if e.order != "attack":
+		var creep := _farm_target(e, 40.0 if e.cls == "bruiser" else 8.0)
+		if creep != null and hp_frac > 0.65:
+			e.order = "attack"
+			e.target_id = creep.id
+			return
 		e.order = "amove"
 		e.order_pos = _lane_front(e)
+
+
+func nearest_creep(at: Vector2, within: float) -> Ent:
+	var best: Ent = null
+	var best_d := within
+	for o: Ent in ents.values():
+		if o.alive and o.kind == Kind.CREEP:
+			var d := at.distance_to(o.pos)
+			if d < best_d:
+				best_d = d
+				best = o
+	return best
+
+
+func _farm_target(e: Ent, within: float) -> Ent:
+	if _nearest_enemy(e, 10.0, false) != null:
+		return null
+	return nearest_creep(e.pos, within)
 
 
 func _lane_front(e: Ent) -> Vector2:
@@ -466,7 +505,7 @@ func _lane_front(e: Ent) -> Vector2:
 	for o: Ent in ents.values():
 		if o.alive and o.kind == Kind.LEVY and o.team == e.team and o.lane == e.lane:
 			best_i = maxi(best_i, o.wp_i - 1)
-	var idx := clampi(best_i, int(wps.size() * 0.2), wps.size() - 1)
+	var idx := clampi(best_i + 3, int(wps.size() * 0.2), wps.size() - 1)
 	return wps[idx]
 
 
@@ -521,7 +560,7 @@ func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only:
 	var best: Ent = null
 	var best_d := within
 	for o: Ent in ents.values():
-		if not o.alive or o.team == e.team or o.kind == Kind.MINE:
+		if not o.alive or o.team == e.team or o.kind == Kind.MINE or o.kind == Kind.CREEP:
 			continue
 		if heroes_only and o.kind != Kind.HERO:
 			continue
@@ -532,6 +571,81 @@ func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only:
 			best_d = d
 			best = o
 	return best
+
+
+func _spawn_camp(i: int) -> void:
+	var home: Vector2 = Cfg.CREEP_CAMPS[i][0]
+	var members: Array = Cfg.CAMP_TYPES[Cfg.CREEP_CAMPS[i][1]]
+	for j in members.size():
+		var c: Dictionary = Cfg.CREEPS[members[j]]
+		var at := home + Vector2.RIGHT.rotated(TAU * j / members.size()) * (0.0 if members.size() == 1 else 1.3)
+		var e := _add(Kind.CREEP, Cfg.CREEP_TEAM, at)
+		e.sub = members[j]
+		e.camp = i
+		e.spawn = at
+		e.max_hp = c["hp"]
+		e.hp = e.max_hp
+		e.dmg = c["dmg"]
+		e.atk_range = c["range"]
+		e.atk_cd = c["atk_cd"]
+		e.speed = c["speed"]
+		e.armor = c["armor"]
+		e.radius = c["radius"]
+		e.bounty = c["bounty"]
+		e.xp_reward = c["xp"]
+		e.ranged = c.get("ranged", false)
+		e.magic = c.get("magic", false)
+		e.facing = rng.randf() * TAU
+
+
+func camp_alive(i: int) -> bool:
+	for e: Ent in ents.values():
+		if e.kind == Kind.CREEP and e.camp == i and e.alive:
+			return true
+	return false
+
+
+func _respawn_camps(dt: float) -> void:
+	if tick % Cfg.TICK_RATE != 3:
+		return
+	for i in camp_respawn.size():
+		if camp_alive(i):
+			camp_respawn[i] = 0.0
+			continue
+		camp_respawn[i] += 1.0
+		if camp_respawn[i] >= Cfg.CREEP_RESPAWN:
+			camp_respawn[i] = 0.0
+			_spawn_camp(i)
+
+
+# Creeps stay home until someone hits them or their campmates, chase within a leash, then walk home healed.
+func _creep_ai(e: Ent, dt: float) -> void:
+	var t := _valid_target(e)
+	if t == null and e.last_hitter >= 0 and ents.has(e.last_hitter):
+		t = ents[e.last_hitter]
+	if t == null:
+		for o: Ent in ents.values():
+			if o.kind == Kind.CREEP and o.camp == e.camp and o.alive and o.target_id >= 0 and ents.has(o.target_id):
+				t = ents[o.target_id]
+				break
+	if t != null and (not t.alive or t.pos.distance_to(e.spawn) > Cfg.CREEP_LEASH or e.pos.distance_to(e.spawn) > Cfg.CREEP_LEASH):
+		t = null
+		e.last_hitter = -1
+		e.order = "home"
+	e.target_id = t.id if t != null else -1
+	if t != null:
+		e.order = "idle"
+		if _in_range(e, t):
+			_attack(e, t)
+		else:
+			_move_toward(e, t.pos, dt, false)
+		return
+	if e.pos.distance_to(e.spawn) > 0.3:
+		_follow_path(e, e.spawn, dt)
+	elif e.order == "home":
+		e.order = "idle"
+	if e.order == "home" or e.pos.distance_to(e.spawn) < 0.5:
+		e.hp = minf(e.max_hp, e.hp + e.max_hp * (0.25 if e.order == "home" else 0.02) * dt)
 
 
 func _nearest_enemy_tower(e: Ent, within: float) -> Ent:
@@ -599,6 +713,7 @@ func _damage(t: Ent, amount: float, src_id: int, magic: bool) -> void:
 			armor += Cfg.UPGRADES["armor"]["armor"] * upgrades[t.team]["armor"]
 		dealt *= 1.0 - Cfg.armor_reduction(armor)
 	t.hp -= dealt
+	events.append(["hit", t.id, int(roundf(dealt))])
 	if src_id >= 0:
 		t.last_hitter = src_id
 	if t.hp <= 0.0:
@@ -610,7 +725,7 @@ func _kill(t: Ent) -> void:
 	t.alive = false
 	events.append(["die", t.id])
 	var killer: Ent = ents.get(t.last_hitter)
-	var enemy_team := 1 - t.team
+	var enemy_team := 1 - t.team if t.team in [0, 1] else -1
 	match t.kind:
 		Kind.KEEP:
 			winner = enemy_team
@@ -631,7 +746,15 @@ func _kill(t: Ent) -> void:
 			if killer != null and killer.kind == Kind.HERO:
 				killer.gold += t.bounty
 			_share_xp(t.pos, enemy_team, t.xp_reward)
+		Kind.CREEP:
+			if killer != null and killer.team in [0, 1]:
+				if killer.kind == Kind.HERO:
+					killer.gold += t.bounty
+				else:
+					gold[killer.team] += t.bounty
+				_share_xp(t.pos, killer.team, t.xp_reward)
 		Kind.STRUCT:
+			map.occupy(t.pos, path_block(Kind.STRUCT, t.sub), false)
 			gold[enemy_team] += t.bounty
 			_share_xp(t.pos, enemy_team, t.xp_reward)
 
@@ -724,8 +847,10 @@ func _separate() -> void:
 			var l := d.length()
 			if l < min_d and l > 0.0001:
 				var push := d / l * (min_d - l) * 0.5
-				a.pos -= push
-				b.pos += push
+				if map.is_walkable(a.pos - push):
+					a.pos -= push
+				if map.is_walkable(b.pos + push):
+					b.pos += push
 		for s in statics:
 			var d2: Vector2 = a.pos - s.pos
 			var min2: float = a.radius + s.radius
@@ -794,6 +919,7 @@ func place_struct(team: int, key: String, pos: Vector2) -> Ent:
 	e.facing = (Vector2(map.w / 2.0, map.h / 2.0) - pos).angle()
 	if key == "tower":
 		e.dmg = b["dmg"]; e.atk_range = b["range"]; e.atk_cd = b["atk_cd"]; e.ranged = true; e.proj_speed = b["proj_speed"]
+	map.occupy(pos, path_block(Kind.STRUCT, key), true)
 	return e
 
 
@@ -803,6 +929,17 @@ func obstacles() -> Array:
 		if e.alive and e.kind in [Kind.STRUCT, Kind.KEEP, Kind.TOWER, Kind.MINE]:
 			out.append([e.pos, footprint(e.kind, e.sub, e.radius)])
 	return out
+
+
+# How much of a building blocks movement: a little inside its placement footprint, so units can pass
+# between buildings that stand at the minimum spacing.
+static func path_block(kind: int, sub: String) -> float:
+	match kind:
+		Kind.KEEP:
+			return Cfg.STRUCT_SIZE["keep"] * 0.36
+		Kind.MINE:
+			return Cfg.MINE_RADIUS
+	return Cfg.STRUCT_SIZE[sub] * 0.4
 
 
 static func footprint(kind: int, sub: String, radius: float) -> float:
@@ -839,6 +976,16 @@ func supply_used(team: int) -> int:
 				n += Cfg.WORKER["supply"]
 			elif e.kind == Kind.SOLDIER:
 				n += Cfg.SOLDIERS[e.sub]["supply"]
+	return n
+
+
+# Supply in use plus what is already queued, which is what a new order must fit under.
+func supply_reserved(team: int) -> int:
+	var n := supply_used(team)
+	for e: Ent in ents.values():
+		if e.alive and e.team == team and not e.queue.is_empty():
+			for key in e.queue:
+				n += int(unit_cost(key)["supply"])
 	return n
 
 
@@ -894,7 +1041,7 @@ func _commander_command(team: int, cmd: Dictionary) -> void:
 			if not ((b.kind == Kind.KEEP and key == "worker") or (b.sub == "barracks" and key in Cfg.ROLE_KEYS)):
 				return
 			var cost: float = unit_cost(key)["cost"]
-			if gold[team] < cost:
+			if gold[team] < cost or supply_reserved(team) + int(unit_cost(key)["supply"]) > supply_cap(team):
 				return
 			gold[team] -= cost
 			b.queue.append(key)
@@ -1164,7 +1311,7 @@ func snapshot() -> Dictionary:
 			queues[e.id] = [e.queue.duplicate(), _queue_frac(e), e.research, _research_frac(e)]
 	var cmd := []
 	for team in 2:
-		cmd.append([gold[team], supply_used(team), supply_cap(team), upgrades[team]["weapons"], upgrades[team]["armor"],
+		cmd.append([gold[team], supply_reserved(team), supply_cap(team), upgrades[team]["weapons"], upgrades[team]["armor"],
 			commander_peer[team]])
 	var heroes := []
 	for e: Ent in ents.values():

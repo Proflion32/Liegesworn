@@ -45,7 +45,9 @@ python tools/sync_assets.py ../assets-src
 
 Without them the game falls back to simple placeholder shapes.
 
-Ready-to-play Windows builds: every push to `main` publishes one on the repo's Releases page (unzip, run
+Online play goes through Steam (the Spacewar test app, 480) with the GodotSteam plug-in, which the build
+fetches into `addons/godotsteam` (`python tools/fetch_godotsteam.py` when running from source); direct IP host/join
+stays as a fallback. Ready-to-play Windows builds: every push to `main` publishes one on the repo's Releases page (unzip, run
 `Liegesworn.exe`). Run locally with Godot 4.5: open the folder in the editor and press Play, or
 `godot --headless --script res://tests/run_tests.gd` for the tests.
 

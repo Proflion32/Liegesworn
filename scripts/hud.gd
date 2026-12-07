@@ -5,6 +5,7 @@ const Sim = preload("res://scripts/sim.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const CommandCard = preload("res://scripts/command_card.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
+const ControlsMenu = preload("res://scripts/controls_menu.gd")
 
 signal ability_pressed
 signal minimap_clicked(tile: Vector2, right: bool)
@@ -27,6 +28,10 @@ var xp_bar: ProgressBar
 var btn_q: Button
 var lbl_center: Label
 var end_panel: PanelContainer
+var pause_panel: PanelContainer
+var paused := false
+var _alert: Label
+var _alert_t := 0.0
 var lbl_end: Label
 
 
@@ -61,10 +66,10 @@ class Bars extends Control:
 				w = 90.0 if kind != Sim.Kind.STRUCT else 70.0
 				h = 7.0
 			var frac := clampf(float(v["hp"]) / maxf(1.0, float(v["max_hp"])), 0.0, 1.0)
-			if kind in [Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT] and frac >= 0.999 and (kind != Sim.Kind.STRUCT or v["progress"] >= 1.0) and not game.world.selected.has(v["id"]):
+			if kind in [Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.CREEP] and frac >= 0.999 and (kind != Sim.Kind.STRUCT or v["progress"] >= 1.0) and not game.world.selected.has(v["id"]):
 				continue
 			var mine: bool = v["team"] == game.my_team
-			var col := Color("#4ade80") if mine else Color("#f87171")
+			var col := Color("#4ade80") if mine else (Color("#f59e0b") if kind == Sim.Kind.CREEP else Color("#f87171"))
 			if v["id"] == game.my_hero_id:
 				col = Color("#facc15")
 			var r := Rect2(sp - Vector2(w / 2, 0), Vector2(w, h))
@@ -120,6 +125,9 @@ class Minimap extends Control:
 					draw_circle(pt, 3.0, c2)
 				Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER:
 					draw_rect(Rect2(pt - Vector2(1.5, 1.5), Vector2(3, 3)), Color.WHITE if game.world.selected.has(v["id"]) else col)
+				Sim.Kind.CREEP:
+					draw_circle(pt, 2.5, Color.BLACK)
+					draw_circle(pt, 1.8, Color("#f59e0b"))
 				Sim.Kind.STRUCT, Sim.Kind.MINE:
 					draw_rect(Rect2(pt - Vector2(3, 3), Vector2(6, 6)), Color.BLACK)
 					draw_rect(Rect2(pt - Vector2(2, 2), Vector2(4, 4)), col)
@@ -220,6 +228,59 @@ func _ready() -> void:
 	back.text = "Back to menu"
 	back.pressed.connect(func(): leave_pressed.emit())
 	evb.add_child(back)
+	_build_pause()
+	_alert = Label.new()
+	_alert.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_alert.offset_left = -400
+	_alert.offset_right = 400
+	_alert.offset_top = -330 if commander != null else -200
+	_alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_alert.add_theme_font_override("font", Ui.BOLD)
+	_alert.add_theme_font_size_override("font_size", 22)
+	_alert.add_theme_color_override("font_color", Color("#fca5a5"))
+	_alert.add_theme_constant_override("outline_size", 6)
+	_alert.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_alert)
+
+
+func alert(text: String) -> void:
+	_alert.text = text
+	_alert.modulate.a = 1.0
+	_alert_t = 2.0
+
+
+func _build_pause() -> void:
+	pause_panel = PanelContainer.new()
+	pause_panel.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD, Color(0.07, 0.06, 0.05, 0.97), 8, 24))
+	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_panel.offset_left = -170
+	pause_panel.offset_right = 170
+	pause_panel.offset_top = -150
+	pause_panel.offset_bottom = 150
+	pause_panel.visible = false
+	add_child(pause_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	pause_panel.add_child(vb)
+	var title := Label.new()
+	title.text = "Game menu" if Net.online else "Paused"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", Ui.title_font(700))
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_color_override("font_color", Ui.GOLD)
+	vb.add_child(title)
+	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())],
+			["Leave match", func(): leave_pressed.emit()]]:
+		var b := Button.new()
+		b.text = item[0]
+		b.custom_minimum_size = Vector2(0, 46)
+		b.pressed.connect(item[1])
+		vb.add_child(b)
+
+
+func toggle_pause() -> void:
+	paused = not paused
+	pause_panel.visible = paused
 
 
 func _build_match_bar() -> void:
@@ -326,5 +387,8 @@ func refresh(snap: Dictionary) -> void:
 	minimap.queue_redraw()
 
 
-func _process(_d: float) -> void:
+func _process(delta: float) -> void:
 	bars.queue_redraw()
+	if _alert_t > 0.0:
+		_alert_t -= delta
+		_alert.modulate.a = clampf(_alert_t / 0.6, 0.0, 1.0)

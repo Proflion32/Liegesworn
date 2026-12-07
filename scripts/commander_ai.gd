@@ -33,7 +33,7 @@ func think() -> void:
 
 	var cap: int = sim.supply_cap(team)
 	var building_supply: bool = sim.structs(team, "supply").size() > sim.structs(team, "supply", true).size()
-	if sim.supply_used(team) + 4 >= cap and cap < Cfg.MAX_SUPPLY and not building_supply:
+	if sim.supply_reserved(team) + 4 >= cap and cap < Cfg.MAX_SUPPLY and not building_supply:
 		_build("supply", workers)
 	elif sim.structs(team, "barracks").size() < (2 if minutes > 5.0 else 1):
 		_build("barracks", workers)
@@ -124,6 +124,11 @@ func _command_army(soldiers: Array, keep) -> void:
 	if threat != null:
 		sim._order_units(team, soldiers, "amove", threat.pos, -1)
 		return
+	if idle.size() >= 3 and idle.size() < ATTACK_ARMY:
+		var creep = sim.nearest_creep(keep.pos, 45.0)
+		if creep != null and creep.pos.distance_to(keep.pos) < creep.pos.distance_to(sim._keep(1 - team).pos):
+			sim._order_units(team, idle, "attack", creep.pos, creep.id)
+			return
 	if idle.size() >= ATTACK_ARMY:
 		var lane: String = Cfg.LANES[_attack_lane]
 		_attack_lane = (_attack_lane + 1) % Cfg.LANES.size()

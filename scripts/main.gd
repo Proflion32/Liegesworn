@@ -148,6 +148,35 @@ func _commander_tour(dir: String) -> void:
 	await _frames(20)
 	_save(dir + "/09_build_placement.png")
 	cmd.cancel_placing()
+	await _battle_shot(dir + "/10_battle.png")
+
+
+func _battle_shot(path: String) -> void:
+	for attempt in 40:
+		game.fast_forward(1.0)
+		await _frames(2)
+		var spot := _fight_spot()
+		if spot != Vector3.INF:
+			game.rig.zoom = 14.0
+			game.rig.center_on(spot)
+			await _frames(4)
+			_save(path)
+			return
+
+
+func _fight_spot() -> Vector3:
+	var units := []
+	for v in game.world.visuals.values():
+		if v["alive"] and v["kind"] in [game.Sim.Kind.SOLDIER, game.Sim.Kind.HERO, game.Sim.Kind.LEVY] and v["rig"] != null:
+			units.append(v)
+	for a in units:
+		var n := 0
+		for b in units:
+			if a["team"] != b["team"] and a["node"].position.distance_to(b["node"].position) < 3.0:
+				n += 1
+		if n >= 2:
+			return a["node"].position
+	return Vector3.INF
 
 
 func _frames(n: int) -> void:

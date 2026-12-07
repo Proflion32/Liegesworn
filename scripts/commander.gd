@@ -13,7 +13,7 @@ const DRAG_PX := 6.0
 const UNIT_KINDS := [Sim.Kind.WORKER, Sim.Kind.SOLDIER]
 const BUILDING_KINDS := [Sim.Kind.KEEP, Sim.Kind.STRUCT]
 const PICKABLE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.WORKER, Sim.Kind.SOLDIER,
-	Sim.Kind.STRUCT, Sim.Kind.MINE]
+	Sim.Kind.STRUCT, Sim.Kind.MINE, Sim.Kind.CREEP]
 
 var game
 var selected: Array = []
@@ -28,6 +28,8 @@ var _double := false
 var _last_group := -1
 var _last_group_t := 0.0
 var _idle_cycle := 0
+var rallies := {}
+var _flag: Node3D
 
 
 func _ready() -> void:
@@ -77,6 +79,8 @@ func icon_key(v: Dictionary) -> String:
 			return fac + "/watchtower"
 		Sim.Kind.MINE:
 			return "env/gold-mine"
+		Sim.Kind.CREEP:
+			return "monsters/" + v["sub"]
 		Sim.Kind.HERO:
 			return Models.hero_key(fac, v["cls"])
 	return fac + "/levy"
@@ -95,6 +99,8 @@ func display_name(v: Dictionary) -> String:
 			return "Watchtower"
 		Sim.Kind.MINE:
 			return "Gold Mine"
+		Sim.Kind.CREEP:
+			return Cfg.CREEPS[v["sub"]]["name"]
 		Sim.Kind.HERO:
 			var info: Array = game.hero_info.get(v["id"], [])
 			return String(info[3]) if info.size() > 3 else "Hero"
@@ -118,6 +124,19 @@ func select(ids: Array) -> void:
 	selected = ids
 	game.world.set_selection(selected)
 	selection_changed.emit()
+	_show_rally()
+
+
+func _show_rally() -> void:
+	if _flag == null:
+		_flag = Models.fitted("%s/banner.glb" % faction(), 1.6)
+		if _flag == null:
+			return
+		game.world.add_child(_flag)
+	var b := selected_of(BUILDING_KINDS)
+	_flag.visible = not b.is_empty() and rallies.has(b[0])
+	if _flag.visible:
+		_flag.position = rallies[b[0]]
 
 
 func prune() -> void:
@@ -202,7 +221,8 @@ func _train_act(buildings: Array, role: String) -> Dictionary:
 		a["enabled"] = false
 		a["reason"] = "Queue full"
 	elif int(st[1]) + int(info["supply"]) > int(st[2]):
-		a["reason"] = "Supply blocked: build a Supply Post"
+		a["enabled"] = false
+		a["reason"] = "Supply limit reached (%d/%d). Build a Supply Post." % [st[1], st[2]] if int(st[2]) < Cfg.MAX_SUPPLY else "Army at the maximum supply of %d." % Cfg.MAX_SUPPLY
 	return a
 
 
@@ -348,6 +368,7 @@ func _process(_delta: float) -> void:
 
 func _try_place(keep_going: bool) -> void:
 	if not _ghost_ok:
+		game.hud.alert("Not enough gold" if gold() < Cfg.STRUCTURES[placing]["cost"] else "Can't build there")
 		return
 	var at := _place_spot()
 	var workers := selected_of([Sim.Kind.WORKER])
@@ -364,11 +385,24 @@ func _dist(id: int, at: Vector2) -> float:
 	return Vector2(p.x, p.z).distance_to(at)
 
 
+func _input(event: InputEvent) -> void:
+	if _drag_from == Vector2.INF:
+		return
+	if event is InputEventMouseMotion:
+		drag_rect = Rect2(_drag_from, Vector2.ZERO).expand(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if drag_rect.size.length() > DRAG_PX:
+			_box_select(drag_rect.abs(), event.shift_pressed)
+		else:
+			_click_select(event.position, event.shift_pressed, _double)
+		_drag_from = Vector2.INF
+		drag_rect = Rect2()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		_mouse(event as InputEventMouseButton)
-	elif event is InputEventMouseMotion and _drag_from != Vector2.INF:
-		drag_rect = Rect2(_drag_from, Vector2.ZERO).expand(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		_key(event)
 
@@ -385,13 +419,6 @@ func _mouse(mb: InputEventMouseButton) -> void:
 			else:
 				_drag_from = mb.position
 				_double = mb.double_click
-		elif _drag_from != Vector2.INF:
-			if drag_rect.size.length() > DRAG_PX:
-				_box_select(drag_rect.abs(), mb.shift_pressed)
-			else:
-				_click_select(mb.position, mb.shift_pressed, _double)
-			_drag_from = Vector2.INF
-			drag_rect = Rect2()
 		get_viewport().set_input_as_handled()
 	elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 		if placing != "" or mode != "":
@@ -408,6 +435,8 @@ func _key(event: InputEventKey) -> void:
 			var slot: Dictionary = card()[i]
 			if not slot.is_empty() and slot["enabled"]:
 				slot["run"].call()
+			elif not slot.is_empty():
+				game.hud.alert(slot["reason"])
 			get_viewport().set_input_as_handled()
 			return
 	for i in 10:
@@ -577,7 +606,9 @@ func _target_order(screen: Vector2, m: String) -> void:
 	if m == "rally":
 		for id in selected_of(BUILDING_KINDS):
 			Net.send_command({"t": "rally", "b": id, "x": at.x, "y": at.y})
+			rallies[id] = g
 		game.ping(g, Color("#60a5fa"))
+		_show_rally()
 		return
 	var units := selected_of(UNIT_KINDS)
 	if m == "amove":
@@ -595,6 +626,8 @@ func minimap_order(tile: Vector2) -> void:
 	if units.is_empty():
 		for id in selected_of(BUILDING_KINDS):
 			Net.send_command({"t": "rally", "b": id, "x": tile.x, "y": tile.y})
+			rallies[id] = Vector3(tile.x, 0, tile.y)
+		_show_rally()
 	else:
 		_order(units, "amove" if mode == "amove" else "move", tile, -1)
 	cancel_mode()

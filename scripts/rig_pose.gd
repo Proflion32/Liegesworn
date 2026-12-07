@@ -3,13 +3,20 @@ extends RefCounted
 # Procedural poses for the Mixamo skeleton the rig factory produces. Rotations are written in the
 # model's own frame (Y up, facing +Z) and converted to each bone's local space at its rest pose.
 
-const BONES := ["LeftArm", "RightArm", "Spine1", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg"]
+const BONES := ["LeftArm", "RightArm", "Spine1", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "RightHand"]
 const X := Vector3.RIGHT
+const Y := Vector3.UP
 const Z := Vector3.BACK
+const ATTACK_TIME := 0.5
+const STRIKE := 0.3
+const STYLES := {"sword": "swing", "axe": "swing", "hammer": "swing", "club": "swing", "maul": "swing",
+	"scythe": "swing", "dagger": "swing", "drumstick": "swing", "spear": "thrust", "pike": "thrust",
+	"javelin": "throw", "sling": "throw", "bow": "shoot", "crossbow": "shoot", "staff": "cast", "lantern": "cast"}
 
 var fit: Node3D
 var skeleton: Skeleton3D
 var height := 1.0
+var style := "punch"
 var _to_skel: Basis
 var _from_skel: Basis
 var _idx := {}
@@ -32,7 +39,7 @@ func _init(fit_node: Node3D) -> void:
 	_to_skel = _from_skel.inverse()
 	for b in skeleton.get_bone_count():
 		var full := skeleton.get_bone_name(b)
-		for short in BONES + ["LeftHand", "RightHand"]:
+		for short in BONES + ["LeftHand"]:
 			if full == short or full.ends_with("_" + short) or full.ends_with(":" + short):
 				_idx[short] = b
 	for short in _idx:
@@ -82,12 +89,49 @@ func pose_walk(phase: float) -> void:
 	_apply(r, absf(s) * 0.035)
 
 
-func pose_attack(a: float) -> void:
-	var windup := sin(PI * minf(a / 0.55, 1.0))
+# `a` runs 0..1 over ATTACK_TIME: wind up, strike at STRIKE, recover. Returns how far the body steps in.
+func pose_attack(a: float) -> float:
+	var up := smoothstep(0.0, STRIKE, a) * (1.0 - smoothstep(STRIKE, STRIKE + 0.12, a))
+	var hit := smoothstep(STRIKE - 0.05, STRIKE + 0.06, a) * (1.0 - smoothstep(0.55, 1.0, a))
 	var r := _arms_down()
-	r["RightArm"].append([X, -110.0 * windup])
-	r["Spine1"] = [[X, 10.0 * windup]]
+	var step := 0.0
+	match style:
+		"swing":
+			r["RightArm"].append([X, -165.0 * up - 70.0 * hit])
+			r["LeftArm"].append([X, -25.0 * up])
+			r["Spine1"] = [[X, -10.0 * up + 16.0 * hit], [Y, 22.0 * up - 18.0 * hit]]
+			step = 0.18 * hit
+		"thrust":
+			var reach := 55.0 * up + 85.0 * hit
+			r["RightArm"].append([X, -reach])
+			r["RightHand"] = [[X, 2.0 * minf(reach, 90.0)]]
+			r["LeftArm"].append([X, -40.0 * up - 50.0 * hit])
+			r["Spine1"] = [[X, -6.0 * up + 14.0 * hit], [Y, 28.0 * up - 20.0 * hit]]
+			step = 0.32 * hit
+		"throw":
+			r["RightArm"].append([X, -170.0 * up - 30.0 * hit])
+			r["Spine1"] = [[X, -12.0 * up + 18.0 * hit], [Y, 30.0 * up - 25.0 * hit]]
+			step = 0.12 * hit
+		"shoot":
+			var aim := smoothstep(0.0, 0.2, a) * (1.0 - smoothstep(0.7, 1.0, a))
+			r["LeftArm"].append([X, -88.0 * aim])
+			r["RightArm"].append([X, -80.0 * aim])
+			r["RightArm"].append([Y, -35.0 * aim * (1.0 - hit)])
+			r["Spine1"] = [[X, -7.0 * hit], [Y, 12.0 * aim]]
+			step = -0.08 * hit
+		"cast":
+			r["RightArm"].append([X, -150.0 * up - 20.0 * hit])
+			r["LeftArm"].append([X, -60.0 * up - 40.0 * hit])
+			r["Spine1"] = [[X, -12.0 * up + 12.0 * hit]]
+			step = 0.1 * hit
+		_:
+			var left := int(a * 3.0) % 2 == 1
+			var jab := sin(PI * fmod(a * 3.0, 1.0))
+			r["LeftArm" if left else "RightArm"].append([X, -95.0 * jab])
+			r["Spine1"] = [[Y, (14.0 if left else -14.0) * jab], [X, 8.0 * jab]]
+			step = 0.15 * jab
 	_apply(r, 0.0)
+	return step * height
 
 
 # Holds `model` in a hand. `held` places the model relative to the hand in the model frame,

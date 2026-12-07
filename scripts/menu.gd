@@ -16,6 +16,10 @@ var status_lbl: Label
 var lobby_panel: PanelContainer
 var lobby_list: ItemList
 var start_btn: Button
+var invite_btn: Button
+var steam_panel: PanelContainer
+var steam_list: ItemList
+var _steam_lobbies: Array = []
 var _role := "hero"
 var _cls := "melee"
 var _role_cards := {}
@@ -34,6 +38,7 @@ func _ready() -> void:
 	_build_lobby()
 	Net.lobby_changed.connect(_refresh)
 	Net.status.connect(func(m: String): status_lbl.text = m)
+	Net.steam_lobbies.connect(_show_steam_lobbies)
 	_select_role("hero")
 	_select_class(_cls)
 	_refresh()
@@ -135,7 +140,9 @@ func _build_left() -> void:
 
 	vb.add_child(_heading("Your name"))
 	name_edit = LineEdit.new()
-	name_edit.text = "Commander"
+	name_edit.text = Net.steam.persona if Net.steam.persona != "" else "Commander"
+	name_edit.text_changed.connect(func(t: String): Net.profile["name"] = t)
+	Net.profile["name"] = name_edit.text
 	name_edit.custom_minimum_size = Vector2(0, 40)
 	vb.add_child(name_edit)
 
@@ -179,11 +186,30 @@ func _build_left() -> void:
 	play.pressed.connect(func(): Net.start_solo(_name(), _cls, _role))
 	vb.add_child(play)
 
+	var steam_row := HBoxContainer.new()
+	steam_row.add_theme_constant_override("separation", 8)
+	vb.add_child(steam_row)
+	var steam_host := _btn(steam_row, "Host on Steam")
+	steam_host.pressed.connect(func(): Net.steam_host(_name(), _cls, _role))
+	var steam_find := _btn(steam_row, "Find Steam games")
+	steam_find.pressed.connect(func():
+		steam_panel.visible = true
+		Net.steam_find())
+	for b in [steam_host, steam_find]:
+		b.disabled = not Net.steam.ok
+		b.tooltip_text = Net.steam.reason if not Net.steam.ok else "Plays through Steam (Spacewar test app), no port forwarding needed."
+	var steam_lbl := Label.new()
+	steam_lbl.text = ("Steam: signed in as %s" % Net.steam.persona) if Net.steam.ok else Net.steam.reason
+	steam_lbl.add_theme_font_size_override("font_size", 14)
+	steam_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.6))
+	vb.add_child(steam_lbl)
+
 	var net_row := HBoxContainer.new()
 	net_row.add_theme_constant_override("separation", 8)
 	vb.add_child(net_row)
 	var host := _btn(net_row, "Host game")
 	host.pressed.connect(func(): Net.host(_name(), _cls, _role))
+	host.text = "Host (IP)"
 	ip_edit = LineEdit.new()
 	ip_edit.text = "127.0.0.1"
 	ip_edit.placeholder_text = "Host IP"
@@ -226,6 +252,41 @@ func _build_lobby() -> void:
 	vb.add_child(lobby_list)
 	start_btn = _btn(vb, "Start match (empty slots become bots)")
 	start_btn.pressed.connect(func(): Net.host_start())
+	invite_btn = _btn(vb, "Invite Steam friends")
+	invite_btn.pressed.connect(func(): Net.steam.invite_friends())
+
+	steam_panel = PanelContainer.new()
+	steam_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	steam_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	steam_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	steam_panel.offset_left = -440
+	steam_panel.offset_right = -40
+	steam_panel.offset_top = -380
+	steam_panel.offset_bottom = -40
+	steam_panel.visible = false
+	add_child(steam_panel)
+	var svb := VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 10)
+	steam_panel.add_child(svb)
+	var shead := _heading("Steam games")
+	shead.add_theme_font_size_override("font_size", 22)
+	svb.add_child(shead)
+	steam_list = ItemList.new()
+	steam_list.custom_minimum_size = Vector2(360, 200)
+	steam_list.item_activated.connect(_join_steam)
+	svb.add_child(steam_list)
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 8)
+	svb.add_child(srow)
+	var refresh := _btn(srow, "Refresh")
+	refresh.pressed.connect(func(): Net.steam_find())
+	var join_sel := _btn(srow, "Join")
+	join_sel.pressed.connect(func():
+		var sel := steam_list.get_selected_items()
+		if not sel.is_empty():
+			_join_steam(sel[0]))
+	var close := _btn(srow, "Close")
+	close.pressed.connect(func(): steam_panel.visible = false)
 
 
 func _heading(t: String) -> Label:
@@ -321,8 +382,23 @@ func _portrait(parent: Control, icon_key: String, title: String, on_pick: Callab
 	return b
 
 
+func _show_steam_lobbies(list: Array) -> void:
+	_steam_lobbies = list
+	steam_list.clear()
+	for l in list:
+		steam_list.add_item("%s   %d/%d" % [l["name"] if l["name"] != "" else "Liegesworn game", l["players"], l["max"]])
+	status_lbl.text = "Found %d Steam game%s." % [list.size(), "" if list.size() == 1 else "s"]
+
+
+func _join_steam(index: int) -> void:
+	if index < _steam_lobbies.size():
+		Net.steam_join(int(_steam_lobbies[index]["id"]), _name(), _cls, _role)
+		steam_panel.visible = false
+
+
 func _select_role(role: String) -> void:
 	_role = role
+	Net.profile["role"] = role
 	for k in _role_cards:
 		_role_cards[k].button_pressed = k == role
 	_class_box.modulate.a = 1.0 if role == "hero" else 0.35
@@ -332,6 +408,7 @@ func _select_role(role: String) -> void:
 
 func _select_class(cls: String) -> void:
 	_cls = cls
+	Net.profile["cls"] = cls
 	for k in _class_cards:
 		_class_cards[k].button_pressed = k == cls
 	var ab: Dictionary = Cfg.ABILITIES[Cfg.ability_for_class(cls)]
@@ -351,3 +428,4 @@ func _refresh() -> void:
 		lobby_list.add_item("%s team - %s - %s%s" % [Cfg.TEAM_NAMES[p["team"]], p["name"], what, "  [host]" if int(id) == 1 else ""])
 	lobby_panel.visible = Net.online
 	start_btn.visible = Net.online and multiplayer.is_server()
+	invite_btn.visible = Net.on_steam

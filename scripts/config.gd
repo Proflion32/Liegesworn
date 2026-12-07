@@ -200,3 +200,33 @@ static func hero_kill_xp(level: int) -> float:
 
 static func respawn_time(level: int) -> float:
 	return 6.0 + 2.2 * level
+
+const CREEP_TEAM := 2
+const CREEP_RESPAWN := 90.0
+const CREEP_LEASH := 9.0
+const CREEPS := {
+	"thornling": {"name": "Thornling", "hp": 300.0, "dmg": 16.0, "range": 0.9, "atk_cd": 1.1, "speed": 2.8, "armor": 1.0,
+		"radius": 0.35, "height": 1.0, "bounty": 22.0, "xp": 35.0},
+	"toadstool-sprout": {"name": "Toadstool Sprout", "hp": 260.0, "dmg": 13.0, "range": 0.9, "atk_cd": 1.0, "speed": 2.6,
+		"armor": 0.0, "radius": 0.33, "height": 0.9, "bounty": 18.0, "xp": 28.0},
+	"puffcap-caller": {"name": "Puffcap Caller", "hp": 240.0, "dmg": 18.0, "range": 4.5, "atk_cd": 1.6, "speed": 2.4,
+		"armor": 0.0, "radius": 0.33, "height": 1.0, "bounty": 26.0, "xp": 40.0, "ranged": true, "magic": true},
+	"shellback-crab": {"name": "Shellback Crab", "hp": 620.0, "dmg": 24.0, "range": 1.0, "atk_cd": 1.4, "speed": 2.2,
+		"armor": 5.0, "radius": 0.55, "height": 1.1, "bounty": 45.0, "xp": 70.0},
+	"stag-beetle-brute": {"name": "Stag Beetle Brute", "hp": 1000.0, "dmg": 38.0, "range": 1.2, "atk_cd": 1.6, "speed": 2.4,
+		"armor": 4.0, "radius": 0.7, "height": 1.6, "bounty": 90.0, "xp": 140.0},
+	"mossback": {"name": "Mossback", "hp": 1600.0, "dmg": 48.0, "range": 1.4, "atk_cd": 1.8, "speed": 2.0,
+		"armor": 6.0, "radius": 0.9, "height": 2.2, "bounty": 160.0, "xp": 240.0},
+}
+const CAMP_TYPES := {
+	"small": ["thornling", "thornling", "puffcap-caller"],
+	"medium": ["shellback-crab", "toadstool-sprout", "toadstool-sprout"],
+	"large": ["stag-beetle-brute", "thornling", "puffcap-caller"],
+	"ancient": ["mossback"],
+}
+const CREEP_CAMPS := [
+	[Vector2(30, 58), "small"], [Vector2(74, 46), "small"],
+	[Vector2(46, 62), "medium"], [Vector2(58, 42), "medium"],
+	[Vector2(38, 30), "small"], [Vector2(66, 74), "small"],
+	[Vector2(26, 44), "large"], [Vector2(78, 60), "large"],
+]

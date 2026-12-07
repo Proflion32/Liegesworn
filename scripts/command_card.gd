@@ -382,6 +382,8 @@ func _describe(v: Dictionary) -> String:
 			return "Trains workers. Lose it and the war is lost."
 		Sim.Kind.MINE:
 			return "Workers carry %d gold per trip." % int(Cfg.MINE_LOAD)
+		Sim.Kind.CREEP:
+			return "Neutral monster. Worth %d gold. Respawns %ds after its camp is cleared." % [Cfg.CREEPS[v["sub"]]["bounty"], Cfg.CREEP_RESPAWN]
 		Sim.Kind.TOWER:
 			return "Lane defence."
 	return ""

@@ -22,9 +22,12 @@ const WEAPONS := {
 	"staff": [0.65, "R", 0.4, 5.0, 12.0], "hammer": [0.45, "R", 0.15, 30.0, 25.0], "bow": [0.45, "L", 0.5, 0.0, 10.0],
 	"axe": [0.45, "R", 0.15, 30.0, 25.0], "club": [0.35, "R", 0.15, 30.0, 25.0], "sling": [0.25, "R", 0.9, 0.0, 0.0],
 	"maul": [0.5, "R", 0.2, 25.0, 20.0], "scythe": [0.7, "R", 0.4, 10.0, 15.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
-	"pike": [0.85, "R", 0.4, 10.0, 10.0], "crossbow": [0.35, "R", 0.5, 70.0, 10.0], "javelin": [0.6, "R", 0.4, 10.0, 10.0],
+	"pike": [0.85, "R", 0.4, 10.0, 10.0], "crossbow": [0.4, "R", 0.1, 0.0, 10.0], "javelin": [0.6, "R", 0.4, 10.0, 10.0],
 	"drumstick": [0.2, "R", 0.2, 30.0, 25.0], "dagger": [0.22, "R", 0.15, 30.0, 25.0],
 }
+
+const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
+	"covenant/levy": "covenant/ravenblade-dagger.glb"}
 
 static var _scenes := {}
 
@@ -56,12 +59,16 @@ static func bounds(node: Node3D) -> AABB:
 
 
 # Wraps a model so its base sits on y=0, centred, scaled to a height or a footprint width.
-static func fitted(rel: String, height := 0.0, width := 0.0) -> Node3D:
+static func fitted(rel: String, height := 0.0, width := 0.0, longest := 0.0) -> Node3D:
 	var inst := instance(rel)
 	if inst == null:
 		return null
 	var box := bounds(inst)
-	var k := height / box.size.y if height > 0.0 else width / maxf(box.size.x, box.size.z)
+	var k := width / maxf(box.size.x, box.size.z)
+	if height > 0.0:
+		k = height / box.size.y
+	elif longest > 0.0:
+		k = longest / box.get_longest_axis_size()
 	var fit := Node3D.new()
 	fit.name = "Fit"
 	fit.add_child(inst)
@@ -101,22 +108,31 @@ static func rigged_unit(key: String, height: float) -> Array:
 		return []
 	rig.set_height(height)
 	rig.pose_idle(0.0)
+	for rel in weapons_of(key):
+		_attach_weapon(rig, rel, height)
+	return [facing, rig]
+
+
+# Weapon files are named `<unit>-<kind>.glb`. Exported builds list imported resources with an `.import`
+# suffix, so the directory is read through ResourceLoader rather than DirAccess.
+static func weapons_of(key: String) -> Array:
 	var faction := key.get_slice("/", 0)
 	var unit := key.get_slice("/", 1)
-	var dir := DirAccess.open(ROOT + faction)
-	if dir != null:
-		for f in dir.get_files():
-			if f.begins_with(unit + "-") and f.ends_with(".glb"):
-				_attach_weapon(rig, "%s/%s" % [faction, f], height)
-	return [facing, rig]
+	var out := []
+	for f in ResourceLoader.list_directory(ROOT + faction):
+		if f.begins_with(unit + "-") and f.ends_with(".glb") and WEAPONS.has(f.get_basename().get_slice("-", 1)):
+			out.append("%s/%s" % [faction, f])
+	if out.is_empty() and BORROWED.has(key) and has(BORROWED[key]):
+		out.append(BORROWED[key])
+	return out
 
 
 static func _attach_weapon(rig: RigPose, rel: String, height: float) -> void:
 	var kind := rel.get_file().get_basename().get_slice("-", 1)
-	if not WEAPONS.has(kind):
-		return
 	var spec: Array = WEAPONS[kind]
-	var model := fitted(rel, height * float(spec[0]))
+	if spec[1] == "R" or rig.style == "punch":
+		rig.style = RigPose.STYLES.get(kind, rig.style)
+	var model := fitted(rel, 0.0, 0.0, height * float(spec[0]))
 	if model == null:
 		return
 	var length := height * float(spec[0])

@@ -16,6 +16,7 @@ UNITS = {
     "covenant": ["worker", "ravenblade", "owlarcher", "catknight", "mothmage"],
 }
 BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "workshop", "tower"]
+CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback"]
 ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack"]
 
 
@@ -29,6 +30,7 @@ def wanted(src):
             files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/{faction}/{hero}-*.glb")]
         files += [f"final/{faction}/{b}.glb" for b in BUILDINGS]
     files += [f"final/env/{e}.glb" for e in ENV]
+    files += [f"final/rigged/monsters/{c}.glb" for c in CREEPS]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/lod/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/projectiles/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/textures/terrain/*.png")]

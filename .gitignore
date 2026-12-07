@@ -7,3 +7,4 @@ tools/asset-factory/dist/
 assets/
 *.uid
 *.import
+addons/godotsteam/

@@ -26,6 +26,11 @@ jobs:
             final/covenant final/env final/lod final/projectiles textures/terrain
           python3 tools/sync_assets.py ../assets-src
 
+      - name: Fetch GodotSteam
+        run: |
+          python3 tools/fetch_godotsteam.py
+          ls addons/godotsteam
+
       - name: Cache Godot
         id: cache
         uses: actions/cache@v4

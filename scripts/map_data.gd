@@ -16,6 +16,7 @@ var tiles := PackedByteArray()
 var lane_waypoints := {}
 var towers := []
 var astar := AStarGrid2D.new()
+var occupied := PackedByteArray()
 
 
 func _init(map_seed: int = 1) -> void:
@@ -34,7 +35,22 @@ func tile_at(x: int, y: int) -> int:
 
 
 func is_walkable(p: Vector2) -> bool:
-	return not blocks(tile_at(int(floor(p.x)), int(floor(p.y))))
+	var x := int(floor(p.x))
+	var y := int(floor(p.y))
+	return not blocks(tile_at(x, y)) and occupied[y * w + x] == 0
+
+
+# Marks the cells under a building as blocked (or frees them), so paths go around it.
+func occupy(center: Vector2, radius: float, on: bool) -> void:
+	for y in range(int(floor(center.y - radius)), int(ceil(center.y + radius)) + 1):
+		for x in range(int(floor(center.x - radius)), int(ceil(center.x + radius)) + 1):
+			if x < 0 or y < 0 or x >= w or y >= h:
+				continue
+			if Vector2(x + 0.5, y + 0.5).distance_to(center) > radius:
+				continue
+			var i := y * w + x
+			occupied[i] = clampi(occupied[i] + (1 if on else -1), 0, 255)
+			astar.set_point_solid(Vector2i(x, y), blocks(tiles[i]) or occupied[i] > 0)
 
 
 func _generate() -> void:
@@ -121,6 +137,8 @@ func _build_astar() -> void:
 	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.update()
+	occupied.resize(w * h)
+	occupied.fill(0)
 	for y in h:
 		for x in w:
 			if blocks(tiles[y * w + x]):

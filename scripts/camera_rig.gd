@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 		pan.y -= 1
 	if _held("pan_down"):
 		pan.y += 1
-	if edge_pan and DisplayServer.window_is_focused():
+	if edge_pan and DisplayServer.window_is_focused() and get_viewport().gui_get_hovered_control() == null:
 		var mp := get_viewport().get_mouse_position()
 		var vs := get_viewport().get_visible_rect().size
 		var m := 6.0

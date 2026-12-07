@@ -53,6 +53,10 @@ func _render_all() -> void:
 			var fit := Models.fitted("%s/%s.glb" % [faction, b], 0.0, 4.0)
 			if fit != null:
 				await _shoot("%s/%s" % [faction, b], fit, false)
+	for c in Cfg.CREEPS:
+		var made := Models.rigged_unit("monsters/" + c, 2.0)
+		if not made.is_empty():
+			await _shoot("monsters/" + c, made[0], true, made[1])
 	for key in PROPS:
 		var fit := Models.fitted(PROPS[key], 2.0)
 		if fit != null:

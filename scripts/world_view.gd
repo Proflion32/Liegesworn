@@ -7,7 +7,7 @@ const Models = preload("res://scripts/models.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
-const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER]
+const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP]
 
 var map: MapData
 var visuals := {}
@@ -16,6 +16,10 @@ var mats := {}
 var terrain_image: Image
 var my_hero_id := -1
 var _fx := []
+var _sparks := []
+var _numbers := []
+var _spark_i := 0
+var _number_i := 0
 var _arrow := []
 var _orb: Mesh
 var sfx: Sfx
@@ -69,6 +73,11 @@ func _make_materials() -> void:
 	sel.albedo_color.a = 0.85
 	sel.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mats["ring_sel"] = sel
+	var creep_ring := _mat(Color("#f59e0b"), 0.6, 0.0, 0.5)
+	creep_ring.albedo_color.a = 0.6
+	creep_ring.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mats["ring_creep"] = creep_ring
+	mats["moss"] = _mat(Color("#5b7d3a"), 0.85)
 	var ghosts := {"ghost_ok": Color(0.3, 1.0, 0.4, 0.35), "ghost_bad": Color(1.0, 0.25, 0.2, 0.35)}
 	for k in ghosts:
 		var m := _mat(ghosts[k], 0.5, 0.0, 0.8)
@@ -498,6 +507,28 @@ func make_struct(team: int, key: String) -> Node3D:
 	return root
 
 
+func make_creep(key: String) -> Node3D:
+	var info: Dictionary = Cfg.CREEPS[key]
+	var model := _rigged("monsters/" + key, info["height"])
+	if model == null:
+		model = Node3D.new()
+		var body := Node3D.new()
+		body.name = "Body"
+		model.add_child(body)
+		_part(body, _sphere(float(info["radius"]) + 0.1), mats["moss"], Vector3(0, float(info["height"]) * 0.45, 0))
+		model.set_meta("height", info["height"])
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = float(info["radius"]) + 0.12
+	tm.outer_radius = float(info["radius"]) + 0.2
+	ring.mesh = tm
+	ring.material_override = mats["ring_creep"]
+	ring.position = Vector3(0, 0.03, 0)
+	ring.scale = Vector3(1, 0.1, 1)
+	model.add_child(ring)
+	return model
+
+
 func make_mine() -> Node3D:
 	var root := Node3D.new()
 	var body := Node3D.new()
@@ -591,6 +622,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#facc15"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]], 0.8)
 			if visuals[ev[1]]["team"] == my_team:
 				sfx.play("level_up", visuals[ev[1]]["target"])
+		elif ev[0] == "hit" and visuals.has(ev[1]):
+			_hit_fx(visuals[ev[1]], int(ev[2]))
 		elif ev[0] == "heal" and visuals.has(ev[1]):
 			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#86efac"), 1.0, 0.4)
 	var me: Array = hero_info.get(my_hero_id, [])
@@ -606,7 +639,7 @@ func _attack_sound(v: Dictionary, target: Dictionary) -> void:
 	match v["kind"]:
 		Sim.Kind.TOWER, Sim.Kind.STRUCT:
 			sfx.play("tower_shot", v["target"])
-		Sim.Kind.LEVY, Sim.Kind.WORKER:
+		Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.CREEP:
 			sfx.play("hit_melee", at, -6.0)
 		Sim.Kind.SOLDIER:
 			if Cfg.SOLDIERS[v["sub"]].get("ranged", false):
@@ -628,7 +661,7 @@ func _attack_sound(v: Dictionary, target: Dictionary) -> void:
 
 func _death_sound(v: Dictionary) -> void:
 	match v["kind"]:
-		Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER:
+		Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP:
 			sfx.play("poof", v["target"])
 			_burst(v["target"] + Vector3(0, 0.6, 0), Color("#e5e7eb"), 14, 1.6, 0.18, 0.7)
 		Sim.Kind.HERO:
@@ -663,6 +696,7 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float, size: float, l
 	p.material_override = m
 	p.position = at
 	add_child(p)
+	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
 	p.emitting = true
 	get_tree().create_timer(life + 0.2).timeout.connect(p.queue_free)
 
@@ -688,6 +722,8 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array, 
 			node = make_struct(team, sub)
 		Sim.Kind.MINE:
 			node = make_mine()
+		Sim.Kind.CREEP:
+			node = make_creep(sub)
 		_:
 			node = make_keep(team)
 			height = 6.4
@@ -724,6 +760,10 @@ func _process(delta: float) -> void:
 					body.position = Vector3(0, bob, -l)
 					body.rotation.x = -l * 0.6
 				body.rotation.z = (sin(t * 30.0) * 0.08) if v["stun"] else 0.0
+				if v.get("hit_t", 0.0) > 0.0:
+					v["hit_t"] = maxf(0.0, v["hit_t"] - delta * 6.0)
+					var ht: float = v["hit_t"]
+					body.scale = Vector3(1.0 + 0.06 * ht, 1.0 - 0.09 * ht, 1.0 + 0.06 * ht)
 				var sack: Node3D = body.get_node_or_null("Sack")
 				if sack != null:
 					sack.visible = v["progress"] > 0.5
@@ -754,9 +794,11 @@ func _process(delta: float) -> void:
 
 func _animate_rig(v: Dictionary, moving: bool, t: float, delta: float) -> void:
 	var rig = v["rig"]
-	v["lunge"] = maxf(0.0, v["lunge"] - delta * 2.5)
+	var body: Node3D = v["node"].get_node("Body")
+	v["lunge"] = maxf(0.0, v["lunge"] - delta / rig.ATTACK_TIME)
+	body.position.z = 0.0
 	if v["lunge"] > 0.0:
-		rig.pose_attack(1.0 - v["lunge"])
+		body.position.z = -rig.pose_attack(1.0 - v["lunge"])
 	elif moving:
 		v["phase"] = v.get("phase", float(v["id"])) + delta * 8.5
 		rig.pose_walk(v["phase"])
@@ -822,11 +864,96 @@ func _spawn_ring_fx(at: Vector3, color: Color, size: float, dur: float) -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mi.material_override = m
 	mi.position = at + Vector3(0, 0.1, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	_fx.append({"node": mi, "t": 0.0, "dur": dur, "size": size, "mat": m})
 
 
+func _hit_fx(v: Dictionary, amount: int) -> void:
+	v["hit_t"] = 1.0
+	if _sparks.is_empty():
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.7, 0.7)
+		for i in 48:
+			var mi := MeshInstance3D.new()
+			mi.mesh = quad
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			m.albedo_texture = _spark_texture()
+			mi.material_override = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visible = false
+			add_child(mi)
+			_sparks.append({"node": mi, "mat": m, "t": 1.0})
+		for i in 32:
+			var l := Label3D.new()
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.no_depth_test = true
+			l.font = preload("res://ui/fonts/AlegreyaSans-Bold.ttf")
+			l.font_size = 64
+			l.pixel_size = 0.006
+			l.outline_size = 14
+			l.visible = false
+			add_child(l)
+			_numbers.append({"node": l, "t": 1.0, "base": Vector3.ZERO})
+	var at: Vector3 = v["node"].position + Vector3(0, float(v["height"]) * 0.55, 0)
+	var sp: Dictionary = _sparks[_spark_i]
+	_spark_i = (_spark_i + 1) % _sparks.size()
+	sp["t"] = 0.0
+	sp["node"].position = at + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
+	sp["node"].rotation.z = randf() * TAU
+	sp["node"].visible = true
+	var structure: bool = int(v["kind"]) in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]
+	sp["mat"].albedo_color = Color("#d6c7a1") if structure else Color("#fff1c1")
+	if amount <= 0 or not (int(v["kind"]) == Sim.Kind.HERO or v["id"] == my_hero_id or selected.has(v["id"])):
+		return
+	var num: Dictionary = _numbers[_number_i]
+	_number_i = (_number_i + 1) % _numbers.size()
+	num["t"] = 0.0
+	num["base"] = at + Vector3(randf_range(-0.3, 0.3), 0.5, 0)
+	var l: Label3D = num["node"]
+	l.text = str(amount)
+	l.modulate = Color("#f87171") if v["team"] == my_team else Color("#fde68a")
+	l.outline_modulate = Color(0, 0, 0, 0.9)
+	l.visible = true
+
+
+func _spark_texture() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.width = 64
+	t.height = 64
+	return t
+
+
 func _update_fx(delta: float) -> void:
+	for sp in _sparks:
+		if sp["t"] < 1.0:
+			sp["t"] = minf(1.0, sp["t"] + delta / 0.18)
+			var k: float = sp["t"]
+			sp["node"].scale = Vector3.ONE * (0.4 + k * 0.9)
+			var c: Color = sp["mat"].albedo_color
+			c.a = 1.0 - k
+			sp["mat"].albedo_color = c
+			sp["node"].visible = k < 1.0
+	for num in _numbers:
+		if num["t"] < 1.0:
+			num["t"] = minf(1.0, num["t"] + delta / 0.9)
+			var k: float = num["t"]
+			var l: Label3D = num["node"]
+			l.position = num["base"] + Vector3(0, k * 0.9, 0)
+			l.modulate.a = 1.0 - k * k
+			l.outline_modulate.a = l.modulate.a * 0.9
+			l.visible = k < 1.0
 	var keep := []
 	for f in _fx:
 		f["t"] += delta

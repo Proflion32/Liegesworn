@@ -144,6 +144,13 @@ func _init() -> void:
 	cs.gold[0] = 2000.0
 	for i in 6:
 		cs.apply_command(1, {"t": "train", "b": b.id, "u": "melee"})
+	var room: int = cs.supply_cap(0) - cs.supply_used(0)
+	check(b.queue.size() == mini(Cfg.QUEUE_MAX, room / int(Cfg.SOLDIERS["melee"]["supply"])), "supply limit refuses extra orders (%d queued, %d room)" % [b.queue.size(), room])
+	for i in 2:
+		var post := cs.place_struct(0, "supply", Cfg.BASE_POS[0] + Vector2(0, 30 + i * 4))
+		post.progress = 1.0
+	for i in 6:
+		cs.apply_command(1, {"t": "train", "b": b.id, "u": "melee"})
 	check(b.queue.size() == Cfg.QUEUE_MAX, "queue caps at %d" % Cfg.QUEUE_MAX)
 	for i in int(120 * Cfg.TICK_RATE):
 		cs.step()
@@ -153,6 +160,45 @@ func _init() -> void:
 		if e.kind == Sim.Kind.STRUCT and e.team == 1 and e.progress >= 1.0:
 			red_built += 1
 	check(red_built >= 2, "AI commander builds up its base (%d buildings)" % red_built)
+	var lane_start := Vector2.INF
+	for r in range(10, 30):
+		for a in range(0, 360, 15):
+			var p0: Vector2 = Cfg.BASE_POS[0] + Vector2.RIGHT.rotated(deg_to_rad(a)) * r
+			if lane_start == Vector2.INF and cs.map.line_clear(p0 + Vector2(0, -2), p0 + Vector2(8, -2)) \
+					and cs.map.line_clear(p0 + Vector2(0, 2), p0 + Vector2(8, 2)) and cs.map.line_clear(p0, p0 + Vector2(8, 0)):
+				lane_start = p0
+	var walker: Sim.Ent = cs._spawn_soldier(0, "melee", lane_start)
+	var wall := cs.place_struct(0, "barracks", lane_start + Vector2(4, 0))
+	wall.progress = 1.0
+	var walk_to := lane_start + Vector2(8, 0)
+	cs.apply_command(1, {"t": "order", "ids": [walker.id], "o": "move", "x": walk_to.x, "y": walk_to.y, "target": -1})
+	var closest := 99.0
+	for i in int(8 * Cfg.TICK_RATE):
+		cs.step()
+		closest = minf(closest, walker.pos.distance_to(wall.pos))
+	check(walker.pos.distance_to(walk_to) < 1.0, "soldier walks around a building (%.1f from goal)" % walker.pos.distance_to(walk_to))
+	check(closest > Sim.path_block(Sim.Kind.STRUCT, "barracks") - 0.2, "soldier never walked through the building (closest %.2f)" % closest)
+	var fresh := Sim.new(91, [{"slot": Cfg.COMMANDER_SLOTS[0], "team": 0, "cls": "melee", "name": "C", "peer": 1}])
+	var creeps := 0
+	for e in fresh.ents.values():
+		if e.kind == Sim.Kind.CREEP:
+			creeps += 1
+			check(fresh.map.is_walkable(e.pos), "creep %s stands on open ground" % e.sub)
+	var expected := 0
+	for c in Cfg.CREEP_CAMPS:
+		expected += Cfg.CAMP_TYPES[c[1]].size()
+	check(creeps == expected, "creep camps spawned (%d of %d creeps)" % [creeps, expected])
+	var camp0: Vector2 = Cfg.CREEP_CAMPS[0][0]
+	var hunter: Sim.Ent = fresh._spawn_soldier(0, "tank", camp0 + Vector2(2.5, 0))
+	hunter.max_hp = 5000.0
+	hunter.hp = 5000.0
+	var prey: Sim.Ent = fresh.nearest_creep(camp0, 4.0)
+	fresh.gold[0] = 0.0
+	fresh._order_units(0, [hunter], "attack", prey.pos, prey.id)
+	for i in int(40 * Cfg.TICK_RATE):
+		fresh.step()
+	check(not prey.alive, "a soldier can kill a creep")
+	check(fresh.gold[0] >= prey.bounty, "creep bounty goes to the commander (%d)" % fresh.gold[0])
 	var csnap := cs.snapshot()
 	check(csnap["ents"].size() % Sim.ENT_STRIDE == 0 and csnap["cmd"].size() == 2, "commander snapshot layout")
 

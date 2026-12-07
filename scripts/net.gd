@@ -1,11 +1,14 @@
 extends Node
 
 const Cfg = preload("res://scripts/config.gd")
+const SteamPeer = preload("res://scripts/steam_peer.gd")
+const SteamLobby = preload("res://scripts/steam_lobby.gd")
 
 signal lobby_changed
 signal match_started(params: Dictionary)
 signal snapshot_received(snap: Dictionary)
 signal status(msg: String)
+signal steam_lobbies(list: Array)
 
 const PORT := 7777
 const MAX_PLAYERS := 12
@@ -13,6 +16,9 @@ const MAX_PLAYERS := 12
 var online := false
 var players := {}
 var game: Node = null
+var steam: SteamLobby
+var on_steam := false
+var profile := {"name": "Player", "cls": "melee", "role": "hero"}
 
 
 func my_id() -> int:
@@ -24,6 +30,14 @@ func is_host() -> bool:
 
 
 func _ready() -> void:
+	steam = SteamLobby.new()
+	add_child(steam)
+	steam.entered.connect(_on_steam_entered)
+	steam.lobbies_found.connect(func(list: Array): steam_lobbies.emit(list))
+	steam.invite_accepted.connect(func(id: int): steam_join(id, profile["name"], profile["cls"], profile["role"]))
+	steam.peer_lost.connect(func(steam_id: int):
+		if multiplayer.multiplayer_peer is SteamPeer:
+			multiplayer.multiplayer_peer.session_failed(steam_id))
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -70,9 +84,58 @@ func join(address: String, pname: String, cls: String, role := "hero") -> Error:
 var _pending_join := {}
 
 
+func steam_host(pname: String, cls: String, role := "hero") -> void:
+	leave()
+	_pending_join = {"name": pname, "cls": cls, "role": role}
+	status.emit("Creating a Steam lobby...")
+	steam.host(MAX_PLAYERS)
+
+
+func steam_join(lobby_id: int, pname: String, cls: String, role := "hero") -> void:
+	leave()
+	_pending_join = {"name": pname, "cls": cls, "role": role}
+	status.emit("Joining the Steam lobby...")
+	steam.join(lobby_id)
+
+
+func _on_steam_entered(lobby_id: int, ok: bool) -> void:
+	if not ok:
+		_fail("Could not enter the Steam lobby.")
+		return
+	var peer := SteamPeer.new(steam.api)
+	on_steam = true
+	online = true
+	if steam.owner() == steam.my_id():
+		peer.create_host()
+		multiplayer.multiplayer_peer = peer
+		var role: String = _pending_join["role"]
+		players = {1: {"name": _pending_join["name"], "cls": _pending_join["cls"], "team": 0, "role": role,
+			"slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0}}
+		status.emit("Hosting on Steam. Friends can find the game in Steam games or join from your invite.")
+		lobby_changed.emit()
+	else:
+		peer.create_client(steam.owner())
+		multiplayer.multiplayer_peer = peer
+		status.emit("Connecting to the host through Steam...")
+
+
+func _process(_delta: float) -> void:
+	var peer := multiplayer.multiplayer_peer
+	if peer is SteamPeer and peer.is_connecting_timed_out():
+		_fail("The host did not answer through Steam.")
+
+
+func steam_find() -> void:
+	status.emit("Looking for Steam games...")
+	steam.find()
+
+
 func leave() -> void:
 	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
 		multiplayer.multiplayer_peer.close()
+	if on_steam:
+		steam.leave()
+		on_steam = false
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	online = false
 	players = {}
@@ -142,6 +205,8 @@ func sync_lobby(p: Dictionary) -> void:
 func host_start() -> void:
 	if not multiplayer.is_server():
 		return
+	if on_steam:
+		steam.set_open(false)
 	begin_match.rpc(randi() % 1000000 + 1, players)
 
 
