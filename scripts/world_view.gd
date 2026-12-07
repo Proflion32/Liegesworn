@@ -541,6 +541,8 @@ func _attack_sound(v: Dictionary, target: Dictionary) -> void:
 			var cls: String = v.get("cls", "melee")
 			if Cfg.HERO_CLASSES[cls]["ranged"]:
 				sfx.play("magic_hit" if cls == "mage" else "bow_shot", v["target"])
+				if cls != "mage":
+					sfx.play("arrow_hit", at, -4.0)
 			else:
 				sfx.play("swing", v["target"])
 				sfx.play("hit_heavy" if cls in ["tank", "bruiser"] else "hit_melee", at)

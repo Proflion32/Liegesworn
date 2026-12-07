@@ -1,0 +1,58 @@
+All sound effects are CC0 (public domain). Sources: Kenney Impact Sounds and RPG Audio (kenney.nl),
+and CC0 packs from OpenGameArt.org. File, pack, original file:
+
+swing_1.ogg	80-cc0-rpg-sfx	blade_01.ogg
+swing_2.ogg	80-cc0-rpg-sfx	blade_02.ogg
+swing_3.ogg	80-cc0-rpg-sfx	blade_03.ogg
+hit_melee_1.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_000.ogg
+hit_melee_2.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_001.ogg
+hit_melee_3.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_002.ogg
+hit_melee_4.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_003.ogg
+hit_melee_5.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_004.ogg
+hit_melee_6.ogg	20-sword-sound-effects-attacks-and-clashes	sword.3.ogg
+hit_melee_7.ogg	20-sword-sound-effects-attacks-and-clashes	sword.4.ogg
+hit_melee_8.ogg	20-sword-sound-effects-attacks-and-clashes	sword.6.ogg
+hit_heavy_1.ogg	kenney-impact-sounds-for-godot	impact_punch_heavy_000.ogg
+hit_heavy_2.ogg	kenney-impact-sounds-for-godot	impact_punch_heavy_001.ogg
+hit_heavy_3.ogg	kenney-impact-sounds-for-godot	impact_punch_heavy_002.ogg
+hit_heavy_4.ogg	10-impactshield-blocks	impact.2.ogg
+hit_heavy_5.ogg	10-impactshield-blocks	impact.6.ogg
+bow_shot_1.ogg	air-whoosh	whoosh2_0.wav
+bow_shot_2.ogg	fantasy-sound-effects-tinysized-sfx	tin-whistle-whoosh-01.wav
+bow_shot_3.ogg	fantasy-sound-effects-tinysized-sfx	tin-whistle-whoosh-02.wav
+bow_shot_4.ogg	fantasy-sound-effects-tinysized-sfx	arrow-feathers-01.wav
+arrow_hit_1.ogg	kenney-impact-sounds-for-godot	impact_wood_light_000.ogg
+arrow_hit_2.ogg	kenney-impact-sounds-for-godot	impact_wood_light_001.ogg
+arrow_hit_3.ogg	kenney-impact-sounds-for-godot	impact_wood_light_002.ogg
+magic_cast_1.ogg	magic-spell-sfx	magical_1_0.ogg
+magic_cast_2.ogg	magic-spell-sfx	magical_2.ogg
+magic_cast_3.ogg	magic-spell-sfx	magical_5.ogg
+magic_cast_4.ogg	magic-spell-sfx	magical_6_0.ogg
+magic_hit_1.ogg	80-cc0-rpg-sfx	spell_01.ogg
+magic_hit_2.ogg	80-cc0-rpg-sfx	spell_02.ogg
+magic_hit_3.ogg	150-combat-sound-effects	PowerZap_01_s01.wav
+slam_1.ogg	150-combat-sound-effects	Earth Spell Impact 1_s07.wav
+slam_2.ogg	150-combat-sound-effects	Earth Spell Impact 2_s07.wav
+slam_3.ogg	150-combat-sound-effects	Earth Spell Impact 3_s07.wav
+tower_shot_1.ogg	80-cc0-rpg-sfx	spell_fire_06.ogg
+tower_shot_2.ogg	80-cc0-rpg-sfx	spell_fire_07.ogg
+level_up_1.ogg	power-up-sound-effects	power_up_sound_v1_0.ogg
+level_up_2.ogg	power-up-sound-effects	power_up_sound_v2_0.ogg
+level_up_3.ogg	power-up-sound-effects	power_up_sound_v3_0.ogg
+gold_1.ogg	80-cc0-rpg-sfx	item_coins_01.ogg
+gold_2.ogg	80-cc0-rpg-sfx	item_coins_02.ogg
+gold_3.ogg	80-cc0-rpg-sfx	item_coins_03.ogg
+gold_4.ogg	12-coin-sound-effects	coin.3.ogg
+gold_5.ogg	12-coin-sound-effects	coin.5.ogg
+poof_1.ogg	pop-sounds	pop1.ogg
+poof_2.ogg	pop-sounds	pop10.ogg
+poof_3.ogg	pop-sounds	pop2.ogg
+poof_4.ogg	3-pop-sounds	pop1.ogg
+poof_5.ogg	3-pop-sounds	pop2.ogg
+hero_death_1.ogg	80-cc0-rpg-sfx	creature_die_01.ogg
+hero_death_2.ogg	80-cc0-rpg-sfx	creature_hurt_02.ogg
+crumble_1.ogg	breaking-rock	rock_break_0.ogg
+crumble_2.ogg	75-cc0-breaking-falling-hit-sfx	bfh1_rock_falling_03.ogg
+crumble_3.ogg	75-cc0-breaking-falling-hit-sfx	bfh1_breaking_03.ogg
+respawn_1.ogg	cute-mission-complete	complete_0.wav
+respawn_2.ogg	fantasy-magic-spell	fantasy_magic_button_1.mp3

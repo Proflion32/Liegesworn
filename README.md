@@ -46,6 +46,6 @@ Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scrip
 (see `tools/asset-factory/SETUP.md`).
 
 Music plays from `audio/music/`: `menu`, `battle`, `battle_intense`, `victory` and `defeat` (`.ogg`, `.mp3` or `.wav`).
-Missing tracks are skipped. Sound effects in `audio/sfx/` are synthesised by `tools/sfx/make_sfx.py`
-(original, no third-party samples); `scripts/sfx.gd` plays them positionally from game events.
+Missing tracks are skipped. Sound effects in `audio/sfx/` are CC0 sounds from Kenney and OpenGameArt (see `audio/sfx/CREDITS.txt`);
+`scripts/sfx.gd` plays a random variant of each positionally from game events.
 The notebooks clone this repo and load their code from `src/`.

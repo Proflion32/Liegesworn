@@ -26,12 +26,12 @@ func _ready() -> void:
 
 
 func play(sound: String, at: Vector3, gain_db := 0.0) -> void:
-	var stream := _stream(sound)
-	if stream == null or not _allow(sound):
+	var variants := _variants(sound)
+	if variants.is_empty() or not _allow(sound):
 		return
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES
-	p.stream = stream
+	p.stream = variants.pick_random()
 	p.position = at + Vector3(0, 1.0, 0)
 	p.volume_db = LEVEL.get(sound, -6.0) + gain_db + volume_db
 	p.pitch_scale = randf_range(0.92, 1.08)
@@ -49,8 +49,12 @@ func _allow(sound: String) -> bool:
 	return true
 
 
-func _stream(sound: String) -> AudioStream:
+func _variants(sound: String) -> Array:
 	if not _streams.has(sound):
-		var path := DIR + sound + ".wav"
-		_streams[sound] = load(path) if ResourceLoader.exists(path) else null
+		var found := []
+		var i := 1
+		while ResourceLoader.exists("%s%s_%d.ogg" % [DIR, sound, i]):
+			found.append(load("%s%s_%d.ogg" % [DIR, sound, i]))
+			i += 1
+		_streams[sound] = found
 	return _streams[sound]
