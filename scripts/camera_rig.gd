@@ -10,6 +10,8 @@ var follow := true
 var follow_target := Vector3.ZERO
 var edge_pan := true
 var _dragging := false
+var blocked_keys: Array = []
+var hero_keys := true
 
 
 func _ready() -> void:
@@ -38,13 +40,13 @@ func _apply() -> void:
 
 func _process(delta: float) -> void:
 	var pan := Vector2.ZERO
-	if Input.is_action_pressed("pan_left"):
+	if _held("pan_left"):
 		pan.x -= 1
-	if Input.is_action_pressed("pan_right"):
+	if _held("pan_right"):
 		pan.x += 1
-	if Input.is_action_pressed("pan_up"):
+	if _held("pan_up"):
 		pan.y -= 1
-	if Input.is_action_pressed("pan_down"):
+	if _held("pan_down"):
 		pan.y += 1
 	if edge_pan and DisplayServer.window_is_focused():
 		var mp := get_viewport().get_mouse_position()
@@ -68,6 +70,14 @@ func _process(delta: float) -> void:
 	_apply()
 
 
+func _held(action: String) -> bool:
+	for ev in InputMap.action_get_events(action):
+		var k := (ev as InputEventKey).physical_keycode if ev is InputEventKey else KEY_NONE
+		if k != KEY_NONE and not k in blocked_keys and Input.is_physical_key_pressed(k):
+			return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -81,6 +91,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		follow = false
 		focus -= Vector3(mm.relative.x, 0, mm.relative.y) * zoom * 0.0025
+	elif not hero_keys:
+		return
 	elif event.is_action_pressed("cam_follow"):
 		follow = not follow
 	elif event.is_action_pressed("cam_center"):

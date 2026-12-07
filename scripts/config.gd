@@ -78,6 +78,89 @@ const ABILITIES := {
 	"bolt": {"name": "Arcane Bolt", "mana": 65.0, "cd": 7.0, "range": 7.0, "dmg": 120.0, "dmg_grow": 18.0, "speed": 18.0},
 }
 
+const COMMANDER_SLOTS := [10, 11]
+const START_GOLD := 250.0
+const START_WORKERS := 3
+const COMMANDER_INCOME := 1.0
+const MINE_OFFSET := 11.5
+const MINE_ANGLE := 100.0
+const MINE_RADIUS := 1.6
+const MINE_TIME := 1.6
+const MINE_LOAD := 8.0
+const BUILD_RADIUS := 24.0
+const KEEP_SUPPLY := 10
+const MAX_SUPPLY := 60
+const QUEUE_MAX := 5
+
+const WORKER := {"name": "Worker", "cost": 50.0, "time": 12.0, "supply": 1, "hp": 140.0, "speed": 3.1,
+	"armor": 0.0, "radius": 0.3, "sight": 6.0, "bounty": 20.0, "xp": 20.0, "height": 1.15,
+	"desc": "Mines gold and raises buildings."}
+
+const SOLDIERS := {
+	"melee": {"cost": 75.0, "time": 18.0, "supply": 2, "hp": 280.0, "dmg": 19.0, "range": 1.2, "atk_cd": 1.0,
+		"speed": 2.9, "armor": 2.0, "radius": 0.34, "sight": 7.0, "bounty": 28.0, "xp": 36.0, "height": 1.4},
+	"ranged": {"cost": 90.0, "time": 20.0, "supply": 2, "hp": 185.0, "dmg": 17.0, "range": 5.0, "atk_cd": 1.15,
+		"speed": 2.9, "armor": 0.0, "radius": 0.32, "sight": 8.0, "bounty": 30.0, "xp": 36.0, "height": 1.35,
+		"ranged": true, "proj_speed": 13.0},
+	"tank": {"cost": 125.0, "time": 26.0, "supply": 3, "hp": 520.0, "dmg": 15.0, "range": 1.3, "atk_cd": 1.3,
+		"speed": 2.6, "armor": 5.0, "radius": 0.42, "sight": 7.0, "bounty": 40.0, "xp": 50.0, "height": 1.6},
+	"support": {"cost": 100.0, "time": 22.0, "supply": 2, "hp": 175.0, "dmg": 10.0, "range": 4.5, "atk_cd": 1.4,
+		"speed": 2.9, "armor": 0.0, "radius": 0.32, "sight": 8.0, "bounty": 30.0, "xp": 36.0, "height": 1.35,
+		"ranged": true, "proj_speed": 12.0},
+}
+const ROLE_KEYS := ["melee", "ranged", "tank", "support"]
+
+const FACTION_UNITS := {
+	"bastion": {"worker": "worker", "melee": "pikeman", "ranged": "crossbow", "tank": "shieldbearer", "support": "cleric"},
+	"horde": {"worker": "worker", "melee": "brawler", "ranged": "spearthrower", "tank": "charger", "support": "drummer"},
+	"covenant": {"worker": "worker", "melee": "ravenblade", "ranged": "owlarcher", "tank": "catknight", "support": "mothmage"},
+}
+const UNIT_NAMES := {
+	"bastion": {"worker": "Beaver Builder", "melee": "Hedgehog Pikeman", "ranged": "Squirrel Crossbow",
+		"tank": "Badger Shieldbearer", "support": "Rabbit Cleric"},
+	"horde": {"worker": "Goat Hauler", "melee": "Boar Brawler", "ranged": "Lynx Spearthrower",
+		"tank": "Ram Charger", "support": "Ox War Drummer"},
+	"covenant": {"worker": "Bat Lamplighter", "melee": "Raven Blade", "ranged": "Owl Archer",
+		"tank": "Cat Knight", "support": "Moth Mage"},
+}
+const SUPPORT_ROLE := {
+	"bastion": {"kind": "heal", "amount": 22.0, "desc": "Heals the most wounded ally nearby."},
+	"horde": {"kind": "warcry", "radius": 5.0, "bonus": 0.2, "desc": "Drums give nearby allies +20% damage."},
+	"covenant": {"kind": "arcane", "splash": 1.4, "desc": "Magic bolts ignore armour and splash nearby foes."},
+}
+const ROLE_DESC := {
+	"melee": "Sturdy frontline fighter.",
+	"ranged": "Fires from range; fragile up close.",
+	"tank": "Heavily armoured, soaks damage and towers.",
+}
+const FACTION_PERKS := {
+	"bastion": {"desc": "Hearthlight: buildings have +25% health.", "struct_hp": 1.25},
+	"horde": {"desc": "Warpath: soldiers deal +10% damage.", "soldier_dmg": 1.1},
+	"covenant": {"desc": "Lanternstep: soldiers move 12% faster.", "soldier_speed": 1.12},
+}
+
+const STRUCTURES := {
+	"barracks": {"name": "Barracks", "cost": 150.0, "time": 25.0, "hp": 1300.0, "armor": 3.0, "radius": 1.7,
+		"desc": "Trains soldiers."},
+	"supply": {"name": "Supply Post", "cost": 75.0, "time": 15.0, "hp": 550.0, "armor": 2.0, "radius": 1.2,
+		"supply": 8, "desc": "+8 supply."},
+	"workshop": {"name": "Workshop", "cost": 125.0, "time": 25.0, "hp": 900.0, "armor": 2.0, "radius": 1.5,
+		"desc": "Researches weapon and armour upgrades."},
+	"tower": {"name": "Guard Tower", "cost": 125.0, "time": 25.0, "hp": 950.0, "armor": 4.0, "radius": 0.9,
+		"dmg": 42.0, "range": 6.0, "atk_cd": 1.0, "proj_speed": 15.0, "desc": "Defends the base."},
+	"shrine": {"name": "Shrine", "cost": 100.0, "time": 20.0, "hp": 700.0, "armor": 2.0, "radius": 1.3,
+		"heal": 6.0, "heal_radius": 7.0, "desc": "Slowly heals nearby allies."},
+}
+const STRUCT_KEYS := ["barracks", "supply", "workshop", "tower", "shrine"]
+const STRUCT_SIZE := {"keep": 5.4, "barracks": 3.6, "supply": 2.6, "workshop": 3.2, "tower": 2.2, "shrine": 3.0}
+
+const UPGRADES := {
+	"weapons": {"name": "Sharpened Steel", "costs": [100.0, 175.0, 250.0], "time": 30.0, "dmg": 0.12,
+		"desc": "+12% damage for soldiers and levies."},
+	"armor": {"name": "Reinforced Plate", "costs": [100.0, 175.0, 250.0], "time": 30.0, "armor": 1.5,
+		"desc": "+1.5 armour for soldiers, levies and workers."},
+}
+
 const HERO_NAMES := {
 	"tank": ["Vanguard", "Greywall", "Ironvow"],
 	"melee": ["Stormblade", "Swiftfang", "Razorwind"],
@@ -87,6 +170,12 @@ const HERO_NAMES := {
 }
 
 const MAGIC_RESIST_HERO := 0.22
+
+
+static func mine_pos(team: int) -> Vector2:
+	var base: Vector2 = BASE_POS[team]
+	var away := (base - Vector2(MAP_W / 2.0, MAP_H / 2.0)).normalized()
+	return base + away.rotated(deg_to_rad(MINE_ANGLE)) * MINE_OFFSET
 
 
 static func ability_for_class(cls: String) -> String:

@@ -1,12 +1,14 @@
 extends Node
 
+const Cfg = preload("res://scripts/config.gd")
+
 signal lobby_changed
 signal match_started(params: Dictionary)
 signal snapshot_received(snap: Dictionary)
 signal status(msg: String)
 
 const PORT := 7777
-const MAX_PLAYERS := 10
+const MAX_PLAYERS := 12
 
 var online := false
 var players := {}
@@ -29,14 +31,14 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(func(): _fail("The host left the game."))
 
 
-func start_solo(pname: String, cls: String) -> void:
+func start_solo(pname: String, cls: String, role := "hero") -> void:
 	leave()
 	online = false
-	players = {1: {"name": pname, "cls": cls, "slot": 0, "team": 0}}
+	players = {1: {"name": pname, "cls": cls, "slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0, "team": 0, "role": role}}
 	begin_match(randi() % 1000000 + 1, players)
 
 
-func host(pname: String, cls: String) -> Error:
+func host(pname: String, cls: String, role := "hero") -> Error:
 	leave()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(PORT, MAX_PLAYERS)
@@ -45,13 +47,13 @@ func host(pname: String, cls: String) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	online = true
-	players = {1: {"name": pname, "cls": cls, "slot": 0, "team": 0}}
+	players = {1: {"name": pname, "cls": cls, "slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0, "team": 0, "role": role}}
 	status.emit("Hosting on port %d. Friends join with your IP address." % PORT)
 	lobby_changed.emit()
 	return OK
 
 
-func join(address: String, pname: String, cls: String) -> Error:
+func join(address: String, pname: String, cls: String, role := "hero") -> Error:
 	leave()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, PORT)
@@ -60,7 +62,7 @@ func join(address: String, pname: String, cls: String) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	online = true
-	_pending_join = {"name": pname, "cls": cls}
+	_pending_join = {"name": pname, "cls": cls, "role": role}
 	status.emit("Connecting to %s..." % address)
 	return OK
 
@@ -79,7 +81,7 @@ func leave() -> void:
 
 func _on_connected() -> void:
 	status.emit("Connected. Waiting for the host to start...")
-	register_player.rpc_id(1, _pending_join.get("name", "Player"), _pending_join.get("cls", "melee"))
+	register_player.rpc_id(1, _pending_join.get("name", "Player"), _pending_join.get("cls", "melee"), _pending_join.get("role", "hero"))
 
 
 func _on_peer_connected(_id: int) -> void:
@@ -102,7 +104,7 @@ func _fail(msg: String) -> void:
 
 
 @rpc("any_peer", "reliable")
-func register_player(pname: String, cls: String) -> void:
+func register_player(pname: String, cls: String, role: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -114,10 +116,19 @@ func register_player(pname: String, cls: String) -> void:
 		counts[p["team"]] += 1
 		used[p["slot"]] = true
 	var team := 0 if counts[0] <= counts[1] else 1
-	var slot := team
-	while used.has(slot):
-		slot += 2
-	players[id] = {"name": pname.substr(0, 16), "cls": cls, "slot": slot, "team": team}
+	var slot := -1
+	if role == "commander":
+		for t in [team, 1 - team]:
+			if not used.has(Cfg.COMMANDER_SLOTS[t]):
+				team = t
+				slot = Cfg.COMMANDER_SLOTS[t]
+				break
+	if slot < 0:
+		role = "hero"
+		slot = team
+		while used.has(slot):
+			slot += 2
+	players[id] = {"name": pname.substr(0, 16), "cls": cls, "slot": slot, "team": team, "role": role}
 	sync_lobby.rpc(players)
 	lobby_changed.emit()
 

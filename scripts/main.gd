@@ -2,6 +2,8 @@ extends Node
 
 const Game = preload("res://scripts/game.gd")
 const Menu = preload("res://scripts/menu.gd")
+const Keybinds = preload("res://scripts/keybinds.gd")
+const Cfg = preload("res://scripts/config.gd")
 
 var menu_layer: CanvasLayer
 var menu: Control
@@ -9,7 +11,7 @@ var game: Game
 
 
 func _ready() -> void:
-	_setup_input()
+	Keybinds.load_and_apply()
 	menu_layer = CanvasLayer.new()
 	add_child(menu_layer)
 	_show_menu()
@@ -45,25 +47,19 @@ func _back_to_menu() -> void:
 	_show_menu()
 
 
-func _setup_input() -> void:
-	var binds := {
-		"pan_up": [KEY_W, KEY_UP], "pan_down": [KEY_S, KEY_DOWN], "pan_left": [KEY_A, KEY_LEFT],
-		"pan_right": [KEY_D, KEY_RIGHT], "cam_follow": [KEY_C], "cam_center": [KEY_SPACE],
-		"ability_q": [KEY_Q], "order_stop": [KEY_H], "order_attack_move": [KEY_F],
-	}
-	for action in binds:
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-		for k in binds[action]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = k
-			InputMap.action_add_event(action, ev)
-
-
 func _screenshot_tour(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _frames(20)
 	_save(dir + "/01_menu.png")
+	var controls: Control = menu.ControlsMenu.new()
+	menu.add_child(controls)
+	await _frames(10)
+	_save(dir + "/01b_controls.png")
+	controls.queue_free()
+	if "--commander-only" in OS.get_cmdline_user_args():
+		await _commander_tour(dir)
+		get_tree().quit(0)
+		return
 	Net.start_solo("Screenshot", "ranged")
 	await _frames(10)
 	game.fast_forward(70.0)
@@ -98,8 +94,58 @@ func _screenshot_tour(dir: String) -> void:
 	game.rig.center_on(Vector3(52, 0, 56))
 	await _frames(30)
 	_save(dir + "/05_overview.png")
+	game.rig.pitch_deg = 56.0
+	await _commander_tour(dir)
 	print("FPS during tour: ", Engine.get_frames_per_second())
 	get_tree().quit(0)
+
+
+func _commander_tour(dir: String) -> void:
+	Net.start_solo("Screenshot", "ranged", "commander")
+	await _frames(10)
+	var sim = game.sim
+	sim._ai[0] = sim.CommanderAI.new(sim, 0)
+	game.fast_forward(420.0)
+	sim._ai[0] = null
+	await _frames(30)
+	var cmd = game.commander
+	var base: Vector2 = Cfg.BASE_POS[0]
+	game.rig.zoom = 30.0
+	game.rig.center_on(Vector3(base.x, 0, base.y))
+	await _frames(30)
+	_save(dir + "/06_commander_base.png")
+	var soldiers := []
+	var barracks := []
+	for v in game.world.visuals.values():
+		if v["alive"] and v["team"] == 0 and v["kind"] == game.Sim.Kind.SOLDIER:
+			soldiers.append(v["id"])
+		elif v["alive"] and v["team"] == 0 and v["kind"] == game.Sim.Kind.STRUCT and v["sub"] == "barracks":
+			barracks.append(v["id"])
+	cmd.select(soldiers.slice(0, 6))
+	cmd.use_group(0, true, false)
+	cmd.select(soldiers.slice(6))
+	cmd.use_group(1, true, false)
+	cmd.select(soldiers)
+	cmd.centre_on(soldiers)
+	await _frames(30)
+	_save(dir + "/07_army_selected.png")
+	cmd.select(barracks.slice(0, 1))
+	cmd.use_group(4, true, false)
+	game.rig.center_on(Vector3(base.x, 0, base.y))
+	await _frames(20)
+	game.hud.card.hover(1)
+	await _frames(10)
+	_save(dir + "/08_barracks_card.png")
+	cmd.select(cmd.idle_workers().slice(0, 1) if not cmd.idle_workers().is_empty() else [])
+	for v in game.world.visuals.values():
+		if cmd.selected.is_empty() and v["alive"] and v["team"] == 0 and v["kind"] == game.Sim.Kind.WORKER:
+			cmd.select([v["id"]])
+	Input.warp_mouse(get_viewport().get_visible_rect().size * Vector2(0.42, 0.4))
+	game.hud.card.hover(-1)
+	cmd.start_placing("tower")
+	await _frames(20)
+	_save(dir + "/09_build_placement.png")
+	cmd.cancel_placing()
 
 
 func _frames(n: int) -> void:

@@ -6,6 +6,8 @@ const MapData = preload("res://scripts/map_data.gd")
 const WorldView = preload("res://scripts/world_view.gd")
 const CameraRig = preload("res://scripts/camera_rig.gd")
 const Hud = preload("res://scripts/hud.gd")
+const Commander = preload("res://scripts/commander.gd")
+const Keybinds = preload("res://scripts/keybinds.gd")
 
 const INTRO_SECONDS := 45.0
 
@@ -15,6 +17,7 @@ var sim: Sim = null
 var world: WorldView
 var rig: CameraRig
 var hud: Hud
+var commander: Commander
 var my_peer := 1
 var my_team := 0
 var my_hero_id := -1
@@ -34,11 +37,15 @@ func setup(params: Dictionary) -> void:
 	for s in params["slots"]:
 		if int(s["peer"]) == my_peer:
 			my_team = int(s["team"])
+			if int(s["slot"]) in Cfg.COMMANDER_SLOTS:
+				commander = Commander.new()
+				commander.game = self
 	var map := MapData.new(map_seed)
 	if authority:
 		sim = Sim.new(map_seed, params["slots"])
 		map = sim.map
 	world = WorldView.new()
+	world.my_team = my_team
 	add_child(world)
 	world.build(map)
 	rig = CameraRig.new()
@@ -46,8 +53,14 @@ func setup(params: Dictionary) -> void:
 	var base: Vector2 = Cfg.BASE_POS[my_team]
 	rig.center_on(Vector3(base.x, 0, base.y))
 	rig.follow_target = Vector3(base.x, 0, base.y)
+	if commander != null:
+		rig.follow = false
+		rig.hero_keys = false
+		rig.blocked_keys = _commander_keys()
+		add_child(commander)
 	hud = Hud.new()
 	hud.game = self
+	hud.commander = commander
 	add_child(hud)
 	hud.ability_pressed.connect(_cast_at_cursor)
 	hud.minimap_clicked.connect(_on_minimap)
@@ -69,6 +82,7 @@ func on_peer_left(peer: int) -> void:
 		var h := sim.hero_for_peer(peer)
 		if h != null:
 			h.peer = 0
+		sim.commander_left(peer)
 
 
 func _physics_process(delta: float) -> void:
@@ -110,8 +124,22 @@ func _on_snapshot(snap: Dictionary) -> void:
 	world.apply_snapshot(snap, hero_info)
 	if world.visuals.has(my_hero_id):
 		rig.set_follow_target(world.visuals[my_hero_id]["target"])
+	if commander != null:
+		commander.prune()
 	hud.refresh(snap)
 	_update_music(snap)
+
+
+func _commander_keys() -> Array:
+	var out := []
+	for a in Keybinds.ACTIONS:
+		if a[0].begins_with("card_") or a[0].begins_with("select_"):
+			out.append_array(Keybinds.keys(a[0]))
+	return out
+
+
+func ping(at: Vector3, col: Color) -> void:
+	world._spawn_ring_fx(at, col, 1.2, 0.35)
 
 
 func _update_music(snap: Dictionary) -> void:
@@ -133,6 +161,8 @@ func _update_music(snap: Dictionary) -> void:
 			me = at
 		elif int(ents[i + 2]) != my_team:
 			enemies.append(at)
+	if commander != null:
+		me = Vector2(rig.focus.x, rig.focus.z)
 	var now := float(snap["time"])
 	var near_enemy := false
 	for e: Vector2 in enemies:
@@ -154,6 +184,10 @@ func _update_music(snap: Dictionary) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if commander != null:
+		if event.is_action_pressed("game_menu"):
+			exit_to_menu.emit()
+		return
 	if event.is_action_pressed("ability_q"):
 		_cast_at_cursor()
 	elif event.is_action_pressed("order_stop"):
@@ -162,7 +196,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("order_attack_move"):
 		_attack_mode = true
 		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
-	elif event.is_action_pressed("ui_cancel"):
+	elif event.is_action_pressed("game_menu"):
 		if _attack_mode:
 			_cancel_attack_mode()
 		else:
@@ -186,15 +220,11 @@ func _order_at(screen: Vector2, attack_move: bool) -> void:
 	var enemy := _enemy_under(screen)
 	if enemy >= 0:
 		Net.send_command({"t": "attack", "target": enemy})
-		_ping(world.visuals[enemy]["target"], Color("#f87171"))
+		ping(world.visuals[enemy]["target"], Color("#f87171"))
 		return
 	var g := rig.ground_point(screen)
 	Net.send_command({"t": "amove" if attack_move else "move", "x": g.x, "y": g.z})
-	_ping(g, Color("#f87171") if attack_move else Color("#4ade80"))
-
-
-func _ping(at: Vector3, col: Color) -> void:
-	world._spawn_ring_fx(at, col, 1.2, 0.35)
+	ping(g, Color("#f87171") if attack_move else Color("#4ade80"))
 
 
 func _cast_at_cursor() -> void:
@@ -223,7 +253,9 @@ func _enemy_under(screen: Vector2, max_px := 42.0) -> int:
 
 
 func _on_minimap(tile: Vector2, right: bool) -> void:
-	if right:
+	if right and commander != null:
+		commander.minimap_order(tile)
+	elif right:
 		Net.send_command({"t": "move", "x": tile.x, "y": tile.y})
 	else:
 		rig.follow = false

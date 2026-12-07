@@ -2,8 +2,12 @@ extends RefCounted
 
 const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const CommanderAI = preload("res://scripts/commander_ai.gd")
 
-enum Kind { HERO, LEVY, TOWER, KEEP }
+enum Kind { HERO, LEVY, TOWER, KEEP, WORKER, SOLDIER, STRUCT, MINE }
+
+const UNIT_KINDS := [Kind.WORKER, Kind.SOLDIER]
+const SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine"]
 
 
 class Ent:
@@ -57,6 +61,20 @@ class Ent:
 	var deaths := 0
 	var bot_retreat := false
 	var spawn := Vector2.ZERO
+	var sub := ""
+	var progress := 1.0
+	var queue := []
+	var queue_t := 0.0
+	var research := ""
+	var research_t := 0.0
+	var rally := Vector2.INF
+	var carry := 0.0
+	var task := ""
+	var task_id := -1
+	var task_timer := 0.0
+	var heal_t := 0.0
+	var magic := false
+	var splash := 0.0
 
 
 var map: MapData
@@ -70,6 +88,12 @@ var winner := -1
 var events := []
 var team_kills := [0, 0]
 var rng := RandomNumberGenerator.new()
+var gold := [0.0, 0.0]
+var upgrades := [{"weapons": 0, "armor": 0}, {"weapons": 0, "armor": 0}]
+var commander_peer := [0, 0]
+var gold_mined := [0.0, 0.0]
+var _builders := {}
+var _ai: Array = []
 
 
 func _init(map_seed: int = 1, slots: Array = []) -> void:
@@ -88,6 +112,22 @@ func _init(map_seed: int = 1, slots: Array = []) -> void:
 	var taken := {}
 	for s in slots:
 		taken[int(s["slot"])] = s
+	for team in 2:
+		gold[team] = Cfg.START_GOLD
+		var mine := _add(Kind.MINE, -1, Cfg.mine_pos(team))
+		mine.sub = "mine"
+		mine.radius = Cfg.MINE_RADIUS
+		mine.max_hp = 1.0
+		mine.hp = 1.0
+		mine.spawn = Vector2(team, 0)
+		var info: Dictionary = taken.get(Cfg.COMMANDER_SLOTS[team], {})
+		commander_peer[team] = int(info.get("peer", 0))
+		_ai.append(CommanderAI.new(self, team) if commander_peer[team] == 0 else null)
+		var keep := _keep(team)
+		for i in Cfg.START_WORKERS:
+			var w := _spawn_worker(team, keep.pos.lerp(mine.pos, 0.45) + Vector2(i * 0.7 - 0.7, 0.5))
+			w.task = "mine"
+			w.task_id = mine.id
 	for slot in Cfg.HEROES_PER_TEAM * 2:
 		var team := slot % 2
 		var idx := slot / 2
@@ -148,6 +188,10 @@ func _apply_hero_stats(e: Ent, full: bool) -> void:
 
 
 func apply_command(peer: int, cmd: Dictionary) -> void:
+	if peer != 0 and peer in commander_peer:
+		if winner < 0:
+			_commander_command(commander_peer.find(peer), cmd)
+		return
 	var hero := hero_for_peer(peer)
 	if hero == null or not hero.alive or winner >= 0:
 		return
@@ -176,6 +220,13 @@ func apply_command(peer: int, cmd: Dictionary) -> void:
 			_try_cast(hero, int(cmd.get("target", -1)))
 
 
+func commander_left(peer: int) -> void:
+	var team := commander_peer.find(peer)
+	if team >= 0:
+		commander_peer[team] = 0
+		_ai[team] = CommanderAI.new(self, team)
+
+
 func hero_for_peer(peer: int) -> Ent:
 	for e: Ent in ents.values():
 		if e.kind == Kind.HERO and e.peer == peer and peer != 0:
@@ -198,6 +249,12 @@ func step() -> void:
 		_spawn_waves()
 		next_wave += Cfg.AUTO_WAVE_INTERVAL
 
+	for team in 2:
+		gold[team] += Cfg.COMMANDER_INCOME * dt
+		if _ai[team] != null and tick % Cfg.TICK_RATE == team * 7:
+			_ai[team].think()
+
+	_builders.clear()
 	for e: Ent in ents.values():
 		e.attacked_this_tick = false
 		if e.kind == Kind.HERO:
@@ -216,8 +273,18 @@ func step() -> void:
 			Kind.HERO:
 				if e.peer == 0:
 					_hero_bot(e)
-				_hero_act(e, dt)
+				_unit_act(e, dt, 5.5)
+			Kind.WORKER:
+				_worker_ai(e, dt)
+			Kind.SOLDIER:
+				_soldier_ai(e, dt)
+			Kind.STRUCT:
+				_struct_ai(e, dt)
+			Kind.KEEP:
+				_production(e, dt)
 
+	for id in _builders:
+		_construct(ents[id], _builders[id], dt)
 	_separate()
 	_update_projectiles(dt)
 
@@ -228,7 +295,7 @@ func step() -> void:
 
 	for id in ents.keys():
 		var e: Ent = ents[id]
-		if not e.alive and e.kind == Kind.LEVY:
+		if not e.alive and e.kind in [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT]:
 			ents.erase(id)
 
 
@@ -281,7 +348,7 @@ func _tower_ai(e: Ent) -> void:
 		var best: Ent = null
 		var best_d := INF
 		for o: Ent in ents.values():
-			if not o.alive or o.team == e.team or o.kind == Kind.TOWER or o.kind == Kind.KEEP:
+			if not o.alive or o.team == e.team or o.kind in [Kind.TOWER, Kind.KEEP, Kind.STRUCT, Kind.MINE]:
 				continue
 			var d := e.pos.distance_to(o.pos) - o.radius
 			if d > e.atk_range:
@@ -318,7 +385,7 @@ func _hero_upkeep(e: Ent, dt: float) -> void:
 		e.mana = minf(e.max_mana, e.mana + e.max_mana * Cfg.FOUNTAIN_HEAL_FRAC * dt)
 
 
-func _hero_act(e: Ent, dt: float) -> void:
+func _unit_act(e: Ent, dt: float, idle_range: float) -> void:
 	match e.order:
 		"move":
 			if _follow_path(e, e.order_pos, dt):
@@ -335,10 +402,10 @@ func _hero_act(e: Ent, dt: float) -> void:
 		"amove", "idle":
 			var t := _valid_target(e)
 			if t == null:
-				t = _nearest_enemy(e, 5.5 if e.order == "idle" else 7.0, false)
+				t = _nearest_enemy(e, idle_range if e.order == "idle" else 7.0, false)
 				e.target_id = t.id if t != null else -1
 			if t != null:
-				if e.order == "idle" and e.pos.distance_to(t.pos) > 7.5:
+				if e.order == "idle" and e.pos.distance_to(t.pos) > idle_range + 2.0:
 					e.target_id = -1
 					return
 				if _in_range(e, t):
@@ -414,9 +481,9 @@ func _try_cast(e: Ent, target_id: int) -> void:
 	if key == "slam":
 		var hit := 0
 		for o: Ent in ents.values():
-			if o.alive and o.team != e.team and o.kind != Kind.KEEP and o.pos.distance_to(e.pos) < ab["radius"] + o.radius:
+			if o.alive and o.team != e.team and not o.kind in [Kind.KEEP, Kind.MINE] and o.pos.distance_to(e.pos) < ab["radius"] + o.radius:
 				_damage(o, power, e.id, true)
-				if o.alive and o.kind != Kind.TOWER:
+				if o.alive and not o.kind in [Kind.TOWER, Kind.STRUCT]:
 					o.stun = maxf(o.stun, ab["stun"])
 				hit += 1
 		if hit == 0 and target_id < 0:
@@ -444,7 +511,7 @@ func _valid_target(e: Ent) -> Ent:
 	if e.target_id < 0:
 		return null
 	var t: Ent = ents.get(e.target_id)
-	if t == null or not t.alive or t.team == e.team:
+	if t == null or not t.alive or t.team == e.team or t.kind == Kind.MINE:
 		e.target_id = -1
 		return null
 	return t
@@ -454,11 +521,11 @@ func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only:
 	var best: Ent = null
 	var best_d := within
 	for o: Ent in ents.values():
-		if not o.alive or o.team == e.team:
+		if not o.alive or o.team == e.team or o.kind == Kind.MINE:
 			continue
 		if heroes_only and o.kind != Kind.HERO:
 			continue
-		if not include_buildings and (o.kind == Kind.TOWER or o.kind == Kind.KEEP) and e.kind == Kind.HERO:
+		if not include_buildings and o.kind in [Kind.TOWER, Kind.KEEP, Kind.STRUCT] and e.kind in [Kind.HERO, Kind.SOLDIER]:
 			continue
 		var d := e.pos.distance_to(o.pos) - o.radius
 		if d < best_d:
@@ -490,11 +557,33 @@ func _attack(e: Ent, t: Ent) -> void:
 	e.atk_timer = e.atk_cd
 	e.attacked_this_tick = true
 	events.append(["atk", e.id, t.id])
+	var dmg := e.dmg * _dmg_mult(e)
 	if e.ranged:
-		projectiles.append({"pos": e.pos, "target": t.id, "dmg": e.dmg, "speed": e.proj_speed,
-			"src": e.id, "magic": false, "kind": "arrow" if e.kind != Kind.TOWER else "tower", "team": e.team})
+		var kind := "arrow"
+		if e.kind == Kind.TOWER or (e.kind == Kind.STRUCT and e.sub == "tower"):
+			kind = "tower"
+		elif e.magic:
+			kind = "bolt"
+		projectiles.append({"pos": e.pos, "target": t.id, "dmg": dmg, "speed": e.proj_speed,
+			"src": e.id, "magic": e.magic, "kind": kind, "team": e.team, "splash": e.splash})
 	else:
-		_damage(t, e.dmg, e.id, false)
+		_damage(t, dmg, e.id, false)
+
+
+func _dmg_mult(e: Ent) -> float:
+	if not e.kind in [Kind.SOLDIER, Kind.LEVY]:
+		return 1.0
+	var m: float = 1.0 + Cfg.UPGRADES["weapons"]["dmg"] * upgrades[e.team]["weapons"]
+	var faction: String = Cfg.TEAM_FACTIONS[e.team]
+	if e.kind == Kind.SOLDIER:
+		m *= Cfg.FACTION_PERKS[faction].get("soldier_dmg", 1.0)
+	var cry: Dictionary = Cfg.SUPPORT_ROLE[faction]
+	if cry["kind"] == "warcry":
+		for o: Ent in ents.values():
+			if o.alive and o.kind == Kind.SOLDIER and o.team == e.team and o.sub == "support" and o.pos.distance_to(e.pos) < cry["radius"]:
+				m *= 1.0 + cry["bonus"]
+				break
+	return m
 
 
 func _damage(t: Ent, amount: float, src_id: int, magic: bool) -> void:
@@ -505,7 +594,10 @@ func _damage(t: Ent, amount: float, src_id: int, magic: bool) -> void:
 		if t.kind == Kind.HERO:
 			dealt *= 1.0 - Cfg.MAGIC_RESIST_HERO
 	else:
-		dealt *= 1.0 - Cfg.armor_reduction(t.armor)
+		var armor := t.armor
+		if t.kind in [Kind.SOLDIER, Kind.LEVY, Kind.WORKER]:
+			armor += Cfg.UPGRADES["armor"]["armor"] * upgrades[t.team]["armor"]
+		dealt *= 1.0 - Cfg.armor_reduction(armor)
 	t.hp -= dealt
 	if src_id >= 0:
 		t.last_hitter = src_id
@@ -535,9 +627,12 @@ func _kill(t: Ent) -> void:
 				if h.kind == Kind.HERO and h.team == enemy_team:
 					h.gold += Cfg.BUILDINGS["tower"]["team_bounty"]
 			_share_xp(t.pos, enemy_team, t.xp_reward)
-		Kind.LEVY:
+		Kind.LEVY, Kind.WORKER, Kind.SOLDIER:
 			if killer != null and killer.kind == Kind.HERO:
 				killer.gold += t.bounty
+			_share_xp(t.pos, enemy_team, t.xp_reward)
+		Kind.STRUCT:
+			gold[enemy_team] += t.bounty
 			_share_xp(t.pos, enemy_team, t.xp_reward)
 
 
@@ -613,11 +708,11 @@ func _move_toward(e: Ent, goal: Vector2, dt: float, _exact: bool) -> void:
 func _separate() -> void:
 	var mobiles := []
 	for e: Ent in ents.values():
-		if e.alive and (e.kind == Kind.LEVY or e.kind == Kind.HERO):
+		if e.alive and e.kind in [Kind.LEVY, Kind.HERO, Kind.WORKER, Kind.SOLDIER]:
 			mobiles.append(e)
 	var statics := []
 	for e: Ent in ents.values():
-		if e.alive and (e.kind == Kind.TOWER or e.kind == Kind.KEEP):
+		if e.alive and e.kind in [Kind.TOWER, Kind.KEEP, Kind.STRUCT, Kind.MINE]:
 			statics.append(e)
 	var n := mobiles.size()
 	for i in n:
@@ -649,22 +744,428 @@ func _update_projectiles(dt: float) -> void:
 		var step_len: float = p["speed"] * dt
 		if d.length() <= step_len + t.radius:
 			_damage(t, p["dmg"], p["src"], p["magic"])
+			if p.get("splash", 0.0) > 0.0:
+				for o: Ent in ents.values():
+					if o != t and o.alive and o.team == t.team and o.kind != Kind.MINE and o.pos.distance_to(t.pos) < p["splash"]:
+						_damage(o, p["dmg"] * 0.5, p["src"], p["magic"])
 		else:
 			p["pos"] = p["pos"] + d.normalized() * step_len
 			keep.append(p)
 	projectiles = keep
 
 
-const ENT_STRIDE := 11
+func _spawn_worker(team: int, pos: Vector2) -> Ent:
+	var w: Dictionary = Cfg.WORKER
+	var e := _add(Kind.WORKER, team, pos)
+	e.sub = "worker"
+	e.max_hp = w["hp"]; e.hp = e.max_hp; e.speed = w["speed"]; e.armor = w["armor"]; e.radius = w["radius"]
+	e.sight = w["sight"]; e.bounty = w["bounty"]; e.xp_reward = w["xp"]
+	return e
+
+
+func _spawn_soldier(team: int, role: String, pos: Vector2) -> Ent:
+	var u: Dictionary = Cfg.SOLDIERS[role]
+	var faction: String = Cfg.TEAM_FACTIONS[team]
+	var e := _add(Kind.SOLDIER, team, pos)
+	e.sub = role
+	e.max_hp = u["hp"]; e.hp = e.max_hp; e.dmg = u["dmg"]; e.atk_range = u["range"]; e.atk_cd = u["atk_cd"]
+	e.speed = u["speed"] * Cfg.FACTION_PERKS[faction].get("soldier_speed", 1.0)
+	e.armor = u["armor"]; e.radius = u["radius"]; e.sight = u["sight"]; e.bounty = u["bounty"]; e.xp_reward = u["xp"]
+	e.ranged = u.get("ranged", false)
+	e.proj_speed = u.get("proj_speed", 12.0)
+	if role == "support" and Cfg.SUPPORT_ROLE[faction]["kind"] == "arcane":
+		e.magic = true
+		e.splash = Cfg.SUPPORT_ROLE[faction]["splash"]
+	return e
+
+
+func place_struct(team: int, key: String, pos: Vector2) -> Ent:
+	var b: Dictionary = Cfg.STRUCTURES[key]
+	var e := _add(Kind.STRUCT, team, pos)
+	e.sub = key
+	e.max_hp = b["hp"] * Cfg.FACTION_PERKS[Cfg.TEAM_FACTIONS[team]].get("struct_hp", 1.0)
+	e.hp = e.max_hp * 0.1
+	e.armor = b["armor"]
+	e.radius = b["radius"]
+	e.sight = 8.0
+	e.progress = 0.0
+	e.bounty = b["cost"] * 0.5
+	e.xp_reward = 60.0
+	e.facing = (Vector2(map.w / 2.0, map.h / 2.0) - pos).angle()
+	if key == "tower":
+		e.dmg = b["dmg"]; e.atk_range = b["range"]; e.atk_cd = b["atk_cd"]; e.ranged = true; e.proj_speed = b["proj_speed"]
+	return e
+
+
+func obstacles() -> Array:
+	var out := []
+	for e: Ent in ents.values():
+		if e.alive and e.kind in [Kind.STRUCT, Kind.KEEP, Kind.TOWER, Kind.MINE]:
+			out.append([e.pos, footprint(e.kind, e.sub, e.radius)])
+	return out
+
+
+static func footprint(kind: int, sub: String, radius: float) -> float:
+	match kind:
+		Kind.KEEP:
+			return Cfg.STRUCT_SIZE["keep"] * 0.7
+		Kind.STRUCT:
+			return Cfg.STRUCT_SIZE[sub] * 0.5
+		Kind.MINE:
+			return Cfg.MINE_RADIUS + 0.6
+	return radius
+
+
+static func can_place(m: MapData, team: int, key: String, pos: Vector2, blockers: Array) -> bool:
+	var r: float = Cfg.STRUCT_SIZE[key] * 0.5
+	if pos.distance_to(Cfg.BASE_POS[team]) > Cfg.BUILD_RADIUS:
+		return false
+	for dx in [-r, 0.0, r]:
+		for dy in [-r, 0.0, r]:
+			var p := pos + Vector2(dx, dy)
+			if not m.is_walkable(p) or m.tile_at(int(p.x), int(p.y)) == MapData.T_PATH:
+				return false
+	for b in blockers:
+		if pos.distance_to(b[0]) < r + float(b[1]) + 1.0:
+			return false
+	return true
+
+
+func supply_used(team: int) -> int:
+	var n := 0
+	for e: Ent in ents.values():
+		if e.alive and e.team == team:
+			if e.kind == Kind.WORKER:
+				n += Cfg.WORKER["supply"]
+			elif e.kind == Kind.SOLDIER:
+				n += Cfg.SOLDIERS[e.sub]["supply"]
+	return n
+
+
+func supply_cap(team: int) -> int:
+	var cap := Cfg.KEEP_SUPPLY
+	for e: Ent in ents.values():
+		if e.alive and e.team == team and e.kind == Kind.STRUCT and e.sub == "supply" and e.progress >= 1.0:
+			cap += Cfg.STRUCTURES["supply"]["supply"]
+	return mini(cap, Cfg.MAX_SUPPLY)
+
+
+func mine_of(team: int) -> Ent:
+	for e: Ent in ents.values():
+		if e.kind == Kind.MINE and int(e.spawn.x) == team:
+			return e
+	return null
+
+
+func structs(team: int, key: String, finished_only := false) -> Array:
+	var out := []
+	for e: Ent in ents.values():
+		if e.alive and e.team == team and e.kind == Kind.STRUCT and e.sub == key and (e.progress >= 1.0 or not finished_only):
+			out.append(e)
+	return out
+
+
+static func unit_cost(key: String) -> Dictionary:
+	return Cfg.WORKER if key == "worker" else Cfg.SOLDIERS[key]
+
+
+func _owned(team: int, id: int, kinds: Array) -> Ent:
+	var e: Ent = ents.get(id)
+	if e == null or not e.alive or e.team != team or not e.kind in kinds:
+		return null
+	return e
+
+
+func _commander_command(team: int, cmd: Dictionary) -> void:
+	match String(cmd.get("t", "")):
+		"order":
+			var units := []
+			for id in cmd.get("ids", []):
+				var u := _owned(team, int(id), UNIT_KINDS)
+				if u != null:
+					units.append(u)
+			_order_units(team, units, String(cmd.get("o", "move")), Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))),
+				int(cmd.get("target", -1)))
+		"train":
+			var b := _owned(team, int(cmd.get("b", -1)), [Kind.KEEP, Kind.STRUCT])
+			var key := String(cmd.get("u", ""))
+			if b == null or b.progress < 1.0 or b.queue.size() >= Cfg.QUEUE_MAX:
+				return
+			if not ((b.kind == Kind.KEEP and key == "worker") or (b.sub == "barracks" and key in Cfg.ROLE_KEYS)):
+				return
+			var cost: float = unit_cost(key)["cost"]
+			if gold[team] < cost:
+				return
+			gold[team] -= cost
+			b.queue.append(key)
+		"cancel":
+			var b := _owned(team, int(cmd.get("b", -1)), [Kind.KEEP, Kind.STRUCT])
+			if b == null:
+				return
+			if b.research != "":
+				gold[team] += Cfg.UPGRADES[b.research]["costs"][upgrades[team][b.research]]
+				b.research = ""
+				b.research_t = 0.0
+			elif not b.queue.is_empty():
+				gold[team] += unit_cost(b.queue.pop_back())["cost"]
+				if b.queue.is_empty():
+					b.queue_t = 0.0
+		"build":
+			var key := String(cmd.get("s", ""))
+			var pos := Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0)))
+			if not Cfg.STRUCTURES.has(key) or gold[team] < Cfg.STRUCTURES[key]["cost"] or not can_place(map, team, key, pos, obstacles()):
+				return
+			var workers := []
+			for id in cmd.get("ids", []):
+				var w := _owned(team, int(id), [Kind.WORKER])
+				if w != null:
+					workers.append(w)
+			if workers.is_empty():
+				return
+			gold[team] -= Cfg.STRUCTURES[key]["cost"]
+			var site := place_struct(team, key, pos)
+			for w in workers:
+				_set_task(w, "build", site.id)
+		"research":
+			var b := _owned(team, int(cmd.get("b", -1)), [Kind.STRUCT])
+			var key := String(cmd.get("k", ""))
+			if b == null or b.sub != "workshop" or b.progress < 1.0 or b.research != "" or not Cfg.UPGRADES.has(key):
+				return
+			var lvl: int = upgrades[team][key]
+			var costs: Array = Cfg.UPGRADES[key]["costs"]
+			if lvl >= costs.size() or gold[team] < costs[lvl] or _researching(team, key):
+				return
+			gold[team] -= costs[lvl]
+			b.research = key
+			b.research_t = 0.0
+		"rally":
+			var b := _owned(team, int(cmd.get("b", -1)), [Kind.KEEP, Kind.STRUCT])
+			if b != null:
+				b.rally = _clamp_map(Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))))
+
+
+func _researching(team: int, key: String) -> bool:
+	for b in structs(team, "workshop"):
+		if b.research == key:
+			return true
+	return false
+
+
+func _order_units(team: int, units: Array, o: String, pos: Vector2, target_id: int) -> void:
+	var t: Ent = ents.get(target_id)
+	pos = _clamp_map(pos)
+	for i in units.size():
+		var u: Ent = units[i]
+		var spot := pos + _formation(i, units.size())
+		if u.kind == Kind.WORKER:
+			if o == "mine" and t != null and t.kind == Kind.MINE:
+				_set_task(u, "mine", t.id)
+				continue
+			if o == "build" and t != null and t.kind == Kind.STRUCT and t.team == team and t.progress < 1.0:
+				_set_task(u, "build", t.id)
+				continue
+			u.task = ""
+			u.order = "idle" if o == "stop" else "move"
+			u.order_pos = spot
+			u.path = PackedVector2Array()
+			continue
+		u.path = PackedVector2Array()
+		match o:
+			"attack":
+				if t != null and t.alive and t.team != team and t.kind != Kind.MINE:
+					u.order = "attack"
+					u.target_id = t.id
+				else:
+					u.order = "move"
+					u.order_pos = spot
+			"amove":
+				u.order = "amove"
+				u.order_pos = spot
+				u.target_id = -1
+			"stop":
+				u.order = "idle"
+				u.target_id = -1
+			_:
+				u.order = "move"
+				u.order_pos = spot
+				u.target_id = -1
+
+
+func _formation(i: int, n: int) -> Vector2:
+	if n <= 1:
+		return Vector2.ZERO
+	var cols := ceili(sqrt(float(n)))
+	return Vector2(i % cols - (cols - 1) * 0.5, i / cols - (ceili(float(n) / cols) - 1) * 0.5) * 0.9
+
+
+func _set_task(w: Ent, task: String, id: int) -> void:
+	w.task = task
+	w.task_id = id
+	w.task_timer = 0.0
+	w.order = "idle"
+	w.path = PackedVector2Array()
+
+
+func _worker_ai(e: Ent, dt: float) -> void:
+	match e.task:
+		"build":
+			var site: Ent = ents.get(e.task_id)
+			if site == null or not site.alive or site.progress >= 1.0:
+				var mine := mine_of(e.team)
+				_set_task(e, "mine", mine.id if mine != null else -1)
+				return
+			if e.pos.distance_to(site.pos) > site.radius + e.radius + 0.5:
+				_follow_path(e, site.pos, dt)
+			else:
+				e.facing = (site.pos - e.pos).angle()
+				_builders[site.id] = _builders.get(site.id, 0) + 1
+		"mine":
+			var mine: Ent = ents.get(e.task_id)
+			var keep := _keep(e.team)
+			if mine == null or keep == null:
+				e.task = ""
+				return
+			if e.carry > 0.0:
+				if e.pos.distance_to(keep.pos) > keep.radius + e.radius + 0.6:
+					_follow_path(e, keep.pos, dt)
+				else:
+					gold[e.team] += e.carry
+					gold_mined[e.team] += e.carry
+					e.carry = 0.0
+			elif e.pos.distance_to(mine.pos) > mine.radius + e.radius + 0.5:
+				_follow_path(e, mine.pos, dt)
+			else:
+				e.facing = (mine.pos - e.pos).angle()
+				e.task_timer += dt
+				if e.task_timer >= Cfg.MINE_TIME:
+					e.task_timer = 0.0
+					e.carry = Cfg.MINE_LOAD
+		_:
+			if e.order == "move" and _follow_path(e, e.order_pos, dt):
+				e.order = "idle"
+
+
+func _soldier_ai(e: Ent, dt: float) -> void:
+	var role: Dictionary = Cfg.SUPPORT_ROLE[Cfg.TEAM_FACTIONS[e.team]]
+	if e.sub == "support" and role["kind"] == "heal":
+		e.heal_t = maxf(0.0, e.heal_t - dt)
+		if e.heal_t <= 0.0:
+			var best: Ent = null
+			var worst := 0.98
+			for o: Ent in ents.values():
+				if o.alive and o.team == e.team and o.kind in [Kind.SOLDIER, Kind.HERO, Kind.LEVY, Kind.WORKER] \
+						and o.pos.distance_to(e.pos) < e.atk_range and o.hp / o.max_hp < worst:
+					worst = o.hp / o.max_hp
+					best = o
+			if best != null:
+				best.hp = minf(best.max_hp, best.hp + role["amount"])
+				e.heal_t = e.atk_cd
+				e.facing = (best.pos - e.pos).angle()
+				events.append(["heal", e.id, best.id])
+				if e.order == "idle":
+					return
+	_unit_act(e, dt, e.sight * 0.8)
+
+
+func _struct_ai(e: Ent, dt: float) -> void:
+	if e.progress < 1.0:
+		return
+	match e.sub:
+		"tower":
+			_tower_ai(e)
+		"shrine":
+			e.heal_t -= dt
+			if e.heal_t <= 0.0:
+				e.heal_t = 1.0
+				var b: Dictionary = Cfg.STRUCTURES["shrine"]
+				for o: Ent in ents.values():
+					if o.alive and o.team == e.team and o.kind in [Kind.SOLDIER, Kind.HERO, Kind.LEVY, Kind.WORKER] \
+							and o.pos.distance_to(e.pos) < b["heal_radius"]:
+						o.hp = minf(o.max_hp, o.hp + b["heal"])
+		"workshop":
+			if e.research != "":
+				e.research_t += dt
+				if e.research_t >= Cfg.UPGRADES[e.research]["time"]:
+					upgrades[e.team][e.research] += 1
+					events.append(["upgrade", e.id, e.research])
+					e.research = ""
+					e.research_t = 0.0
+		"barracks":
+			_production(e, dt)
+
+
+func _production(e: Ent, dt: float) -> void:
+	if e.queue.is_empty():
+		return
+	var key: String = e.queue[0]
+	var info := unit_cost(key)
+	if e.queue_t <= 0.0 and supply_used(e.team) + int(info["supply"]) > supply_cap(e.team):
+		return
+	e.queue_t += dt
+	if e.queue_t < info["time"]:
+		return
+	e.queue.pop_front()
+	e.queue_t = 0.0
+	var toward := e.rally if e.rally != Vector2.INF else Vector2(map.w / 2.0, map.h / 2.0)
+	var out := e.pos + (toward - e.pos).normalized() * (e.radius + 0.9)
+	var u := _spawn_worker(e.team, out) if key == "worker" else _spawn_soldier(e.team, key, out)
+	events.append(["trained", e.id, u.id])
+	if key == "worker":
+		var mine := mine_of(e.team)
+		if e.rally == Vector2.INF and mine != null:
+			_set_task(u, "mine", mine.id)
+		elif e.rally != Vector2.INF:
+			u.order = "move"
+			u.order_pos = e.rally
+	elif e.rally != Vector2.INF:
+		u.order = "amove"
+		u.order_pos = e.rally
+
+
+func _construct(site: Ent, workers: int, dt: float) -> void:
+	if not site.alive or site.progress >= 1.0:
+		return
+	var step_frac := dt / float(Cfg.STRUCTURES[site.sub]["time"]) * (1.0 + 0.5 * (workers - 1))
+	step_frac = minf(step_frac, 1.0 - site.progress)
+	site.progress += step_frac
+	site.hp = minf(site.max_hp, site.hp + site.max_hp * 0.9 * step_frac)
+	if site.progress >= 1.0:
+		site.progress = 1.0
+		events.append(["built", site.id])
+
+
+func _queue_frac(e: Ent) -> float:
+	if e.queue.is_empty():
+		return 0.0
+	return e.queue_t / float(unit_cost(e.queue[0])["time"])
+
+
+func _research_frac(e: Ent) -> float:
+	if e.research == "":
+		return 0.0
+	return e.research_t / float(Cfg.UPGRADES[e.research]["time"])
+
+
+const ENT_STRIDE := 13
 const PROJ_KINDS := ["arrow", "tower", "bolt"]
 
 
 func snapshot() -> Dictionary:
-	# id, kind, team, x, y, facing, hp, max_hp, alive, stunned, radius
+	# id, kind, team, x, y, facing, hp, max_hp, alive, stunned, radius, sub, progress (workers: 1 carrying, -1 idle)
 	var list := PackedFloat32Array()
+	var queues := {}
 	for e: Ent in ents.values():
+		var prog := e.progress
+		if e.kind == Kind.WORKER:
+			prog = 1.0 if e.carry > 0.0 else (-1.0 if e.task == "" and e.order == "idle" else 0.0)
 		list.append_array([e.id, e.kind, e.team, e.pos.x, e.pos.y, e.facing, e.hp, e.max_hp,
-			1.0 if e.alive else 0.0, 1.0 if e.stun > 0.0 else 0.0, e.radius])
+			1.0 if e.alive else 0.0, 1.0 if e.stun > 0.0 else 0.0, e.radius, SUB_KEYS.find(e.sub), prog])
+		if not e.queue.is_empty() or e.research != "":
+			queues[e.id] = [e.queue.duplicate(), _queue_frac(e), e.research, _research_frac(e)]
+	var cmd := []
+	for team in 2:
+		cmd.append([gold[team], supply_used(team), supply_cap(team), upgrades[team]["weapons"], upgrades[team]["armor"],
+			commander_peer[team]])
 	var heroes := []
 	for e: Ent in ents.values():
 		if e.kind == Kind.HERO:
@@ -674,6 +1175,7 @@ func snapshot() -> Dictionary:
 	for p in projectiles:
 		projs.append_array([p["pos"].x, p["pos"].y, PROJ_KINDS.find(p["kind"]), p["team"]])
 	var snap := {"time": time, "tick": tick, "ents": list, "heroes": heroes, "projs": projs,
-		"events": events, "winner": winner, "kills": team_kills.duplicate(), "next_wave": next_wave}
+		"events": events, "winner": winner, "kills": team_kills.duplicate(), "next_wave": next_wave,
+		"cmd": cmd, "queues": queues}
 	events = []
 	return snap

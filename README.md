@@ -13,11 +13,23 @@ Original 3D fantasy strategy game, evolved from [Commanders' Arena](https://gith
   keeps, watchtowers, base buildings, forests, rocks, painted terrain and arrows. Each team plays a faction
   (`TEAM_FACTIONS` in `scripts/config.gd`): Oakhollow Crown, Emberhoof Clans or Lanternwake Circle
 
-Next: commander gameplay (economy, buildings, unit training), Steam lobbies, generated models.
+- Commanders (one per team; pick Commander in the menu, otherwise the AI commands): workers mine the gold mine and
+  raise buildings (Barracks, Supply Post, Workshop, Guard Tower, Shrine), the keep trains workers, barracks train four
+  faction soldiers (melee, ranged, tank, support), the workshop researches weapon and armour upgrades, supply caps the army.
+  Full RTS control with a command card, selection panel, production queues, rally points and control groups
+
+Next: Steam lobbies, creep camps.
 
 ## Controls
-Right-click move/attack, F + left-click attack-move, H stop, Q ability, WASD/arrows/screen edge pan,
+Every key can be rebound from **Controls** in the main menu (saved to `user://controls.cfg`).
+
+Hero: right-click move/attack, F + left-click attack-move, H stop, Q ability, WASD/arrows/screen edge pan,
 wheel zoom, C follow hero, Space centre, Esc menu. Minimap: left-click looks, right-click moves.
+
+Commander: left-click or drag to select (double-click selects all of a type on screen, Shift adds), right-click to
+move, attack, gather from the mine, help build or set a rally point. The command card uses a 3x4 grid on
+Q W E R / A S D F / Z X C V. Ctrl+1..0 assigns a control group, 1..0 selects it (double-tap centres), F1 idle worker,
+F2 army, F3 keep, Space centres on the selection, arrows/screen edge pan.
 
 ## Development
 Every push runs `.github/workflows/ci.yml`: simulation tests (headless), screenshots under software
@@ -39,7 +51,9 @@ Run locally with Godot 4.5: open the folder in the editor and press Play, or
 Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scripts/net.gd` (lobby/network),
 `scripts/game.gd` (match controller), `scripts/world_view.gd` (3D), `scripts/models.gd` (model loading and fitting),
 `scripts/rig_pose.gd` (procedural unit poses), `shaders/terrain.gdshader`, `scripts/hud.gd`, `scripts/camera_rig.gd`,
-`scripts/menu.gd`, `tests/run_tests.gd`.
+`scripts/menu.gd`, `scripts/commander.gd` (commander selection, orders, control groups), `scripts/command_card.gd`
+(commander interface), `scripts/commander_ai.gd`, `scripts/keybinds.gd` and `scripts/controls_menu.gd` (rebinding),
+`tests/run_tests.gd`. Interface icons in `ui/icons/` are rendered from the models with `tools/render_icons.gd`.
 
 ## Asset pipeline
 `tools/art/` generates concept art through GitHub Actions; `tools/asset-factory/` holds the Colab/Kaggle notebooks for 3D models, rigging and music

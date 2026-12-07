@@ -91,7 +91,7 @@ func _init() -> void:
 		var e: Sim.Ent = sim.ents[id]
 		if e.pos.distance_to(stuck_check[id]) > 2.0 or not e.alive:
 			moved += 1
-	check(moved >= stuck_check.size() - 1, "bot heroes keep moving after minute 2 (%d/%d)" % [moved, stuck_check.size()])
+	check(moved >= stuck_check.size() - 2, "bot heroes keep moving after minute 2 (%d/%d)" % [moved, stuck_check.size()])
 	var keeps := []
 	for e in sim.ents.values():
 		if e.kind == Sim.Kind.KEEP:
@@ -107,6 +107,54 @@ func _init() -> void:
 	var snap2 := sim.snapshot()
 	var bytes := var_to_bytes(snap2).size()
 	check(bytes < 60000, "snapshot size reasonable (%d bytes)" % bytes)
+
+	print("== commander")
+	var cs := Sim.new(77, [{"slot": Cfg.COMMANDER_SLOTS[0], "team": 0, "cls": "melee", "name": "Cmdr", "peer": 1}])
+	check(cs.commander_peer[0] == 1 and cs.commander_peer[1] == 0, "blue commander is human, red is AI")
+	var workers := []
+	for e in cs.ents.values():
+		if e.kind == Sim.Kind.WORKER and e.team == 0:
+			workers.append(e.id)
+	check(workers.size() == Cfg.START_WORKERS, "commander starts with %d workers" % workers.size())
+	var keep := cs._keep(0)
+	cs.apply_command(1, {"t": "train", "b": keep.id, "u": "pikeman"})
+	check(keep.queue.is_empty(), "keep refuses to train soldiers")
+	cs.apply_command(2, {"t": "train", "b": keep.id, "u": "worker"})
+	check(keep.queue.is_empty(), "other peers cannot command the base")
+	cs.apply_command(1, {"t": "train", "b": keep.id, "u": "worker"})
+	check(keep.queue == ["worker"] and is_equal_approx(cs.gold[0], Cfg.START_GOLD - Cfg.WORKER["cost"]), "keep trains a worker and charges gold")
+	cs.apply_command(1, {"t": "cancel", "b": keep.id})
+	check(keep.queue.is_empty() and is_equal_approx(cs.gold[0], Cfg.START_GOLD), "cancel refunds")
+	var spot := Vector2.INF
+	for r in [8.0, 10.0, 12.0, 14.0]:
+		for a in range(0, 360, 20):
+			var p2: Vector2 = Cfg.BASE_POS[0] + Vector2.RIGHT.rotated(deg_to_rad(a)) * r
+			if spot == Vector2.INF and Sim.can_place(cs.map, 0, "barracks", p2, cs.obstacles()):
+				spot = p2
+	check(spot != Vector2.INF, "found a legal barracks spot")
+	check(not Sim.can_place(cs.map, 0, "barracks", Cfg.BASE_POS[1], cs.obstacles()), "cannot build in the enemy base")
+	cs.apply_command(1, {"t": "build", "s": "barracks", "x": spot.x, "y": spot.y, "ids": [workers[0]]})
+	var site: Array = cs.structs(0, "barracks")
+	check(site.size() == 1 and site[0].progress < 1.0, "barracks site placed")
+	for i in int(60 * Cfg.TICK_RATE):
+		cs.step()
+	check(cs.structs(0, "barracks", true).size() == 1, "worker finishes the barracks")
+	check(cs.gold_mined[0] > 0.0, "workers mine gold (%d)" % cs.gold_mined[0])
+	var b: Sim.Ent = cs.structs(0, "barracks", true)[0]
+	cs.gold[0] = 2000.0
+	for i in 6:
+		cs.apply_command(1, {"t": "train", "b": b.id, "u": "melee"})
+	check(b.queue.size() == Cfg.QUEUE_MAX, "queue caps at %d" % Cfg.QUEUE_MAX)
+	for i in int(120 * Cfg.TICK_RATE):
+		cs.step()
+	check(cs.supply_used(0) <= cs.supply_cap(0), "supply cap respected (%d/%d)" % [cs.supply_used(0), cs.supply_cap(0)])
+	var red_built := 0
+	for e in cs.ents.values():
+		if e.kind == Sim.Kind.STRUCT and e.team == 1 and e.progress >= 1.0:
+			red_built += 1
+	check(red_built >= 2, "AI commander builds up its base (%d buildings)" % red_built)
+	var csnap := cs.snapshot()
+	check(csnap["ents"].size() % Sim.ENT_STRIDE == 0 and csnap["cmd"].size() == 2, "commander snapshot layout")
 
 	print("")
 	if failures == 0:

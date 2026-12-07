@@ -2,12 +2,17 @@ extends CanvasLayer
 
 const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
+const Keybinds = preload("res://scripts/keybinds.gd")
+const CommandCard = preload("res://scripts/command_card.gd")
 
 signal ability_pressed
 signal minimap_clicked(tile: Vector2, right: bool)
 signal leave_pressed
 
 var game
+var commander
+var card: CommandCard
+var hero_panel: PanelContainer
 var bars: Control
 var minimap: Control
 var lbl_top: Label
@@ -43,16 +48,18 @@ class Bars extends Control:
 			if sp.x < -50 or sp.y < -50 or sp.x > size.x + 50 or sp.y > size.y + 50:
 				continue
 			var kind: int = v["kind"]
+			if kind == Sim.Kind.MINE:
+				continue
 			var w := 34.0
 			var h := 4.0
 			if kind == Sim.Kind.HERO:
 				w = 64.0
 				h = 7.0
-			elif kind == Sim.Kind.TOWER or kind == Sim.Kind.KEEP:
-				w = 90.0
+			elif kind in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]:
+				w = 90.0 if kind != Sim.Kind.STRUCT else 70.0
 				h = 7.0
 			var frac := clampf(float(v["hp"]) / maxf(1.0, float(v["max_hp"])), 0.0, 1.0)
-			if kind == Sim.Kind.LEVY and frac >= 0.999:
+			if kind in [Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT] and frac >= 0.999 and (kind != Sim.Kind.STRUCT or v["progress"] >= 1.0) and not game.world.selected.has(v["id"]):
 				continue
 			var mine: bool = v["team"] == game.my_team
 			var col := Color("#4ade80") if mine else Color("#f87171")
@@ -66,6 +73,14 @@ class Bars extends Control:
 				if info.size() > 5:
 					var txt := "%s  %d" % [info[3], info[5]]
 					draw_string(font, sp + Vector2(-w / 2, -4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.92))
+			if kind == Sim.Kind.STRUCT and v["progress"] < 1.0:
+				var pr := Rect2(r.position + Vector2(0, h + 3), Vector2(w, 4))
+				draw_rect(pr.grow(1), Color(0, 0, 0, 0.75))
+				draw_rect(Rect2(pr.position, Vector2(w * v["progress"], 4)), Color("#facc15"))
+		if hud.commander != null and hud.commander.drag_rect.size.length() > 6.0:
+			var dr: Rect2 = hud.commander.drag_rect.abs()
+			draw_rect(dr, Color(0.53, 0.94, 0.67, 0.12))
+			draw_rect(dr, Color(0.53, 0.94, 0.67, 0.9), false, 1.5)
 
 
 class Minimap extends Control:
@@ -95,14 +110,17 @@ class Minimap extends Control:
 				continue
 			var p: Vector3 = v["target"]
 			var pt := Vector2(p.x, p.z) * s
-			var col: Color = Cfg.TEAM_COLORS[v["team"]]
+			var col: Color = Cfg.TEAM_COLORS[v["team"]] if v["team"] in [0, 1] else Color("#facc15")
 			match int(v["kind"]):
 				Sim.Kind.HERO:
 					var c2 := Color("#facc15") if v["id"] == game.my_hero_id else col.lightened(0.3)
 					draw_circle(pt, 4.0, Color.BLACK)
 					draw_circle(pt, 3.0, c2)
-				Sim.Kind.LEVY:
-					draw_rect(Rect2(pt - Vector2(1.5, 1.5), Vector2(3, 3)), col)
+				Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER:
+					draw_rect(Rect2(pt - Vector2(1.5, 1.5), Vector2(3, 3)), Color.WHITE if game.world.selected.has(v["id"]) else col)
+				Sim.Kind.STRUCT, Sim.Kind.MINE:
+					draw_rect(Rect2(pt - Vector2(3, 3), Vector2(6, 6)), Color.BLACK)
+					draw_rect(Rect2(pt - Vector2(2, 2), Vector2(4, 4)), col)
 				Sim.Kind.TOWER:
 					draw_rect(Rect2(pt - Vector2(3.5, 3.5), Vector2(7, 7)), Color.BLACK)
 					draw_rect(Rect2(pt - Vector2(2.5, 2.5), Vector2(5, 5)), col)
@@ -133,13 +151,13 @@ func _ready() -> void:
 	lbl_top.add_theme_font_size_override("font_size", 18)
 	top.add_child(lbl_top)
 
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	panel.position = Vector2(12, -150)
-	panel.custom_minimum_size = Vector2(330, 138)
-	add_child(panel)
+	hero_panel = PanelContainer.new()
+	hero_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	hero_panel.position = Vector2(12, -150)
+	hero_panel.custom_minimum_size = Vector2(330, 138)
+	add_child(hero_panel)
 	var vb := VBoxContainer.new()
-	panel.add_child(vb)
+	hero_panel.add_child(vb)
 	lbl_name = Label.new()
 	lbl_name.add_theme_font_size_override("font_size", 18)
 	vb.add_child(lbl_name)
@@ -180,7 +198,7 @@ func _ready() -> void:
 	lbl_help = Label.new()
 	lbl_help.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	lbl_help.position = Vector2(12, 8)
-	lbl_help.text = "Right-click: move / attack   F + click: attack-move   H: stop   Q: ability\nWASD / arrows / edge: pan   Wheel: zoom   C: follow hero   Space: centre   Esc: menu"
+	lbl_help.text = _help_text()
 	lbl_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
 	lbl_help.add_theme_color_override("font_outline_color", Color.BLACK)
 	lbl_help.add_theme_constant_override("outline_size", 4)
@@ -200,10 +218,30 @@ func _ready() -> void:
 	lbl_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_end.add_theme_font_size_override("font_size", 34)
 	evb.add_child(lbl_end)
+	if commander != null:
+		hero_panel.visible = false
+		btn_q.visible = false
+		card = CommandCard.new()
+		card.game = game
+		card.cmd = commander
+		add_child(card)
+		move_child(card, end_panel.get_index())
 	var back := Button.new()
 	back.text = "Back to menu"
 	back.pressed.connect(func(): leave_pressed.emit())
 	evb.add_child(back)
+
+
+func _help_text() -> String:
+	var k := func(a: String) -> String: return Keybinds.label(a)
+	if commander != null:
+		return ("Drag: select   Right-click: move, attack, gather, build\n%s: attack-move   %s: stop   %s: idle worker   %s: army\n"
+			+ "Ctrl+number: set group   Number: select group   %s: menu") % [
+			k.call("card_3"), k.call("card_2"), k.call("select_idle_worker"), k.call("select_army"), k.call("game_menu")]
+	return ("Right-click: move / attack   %s + click: attack-move   %s: stop   %s: ability\n"
+		+ "%s%s%s%s / arrows / edge: pan   Wheel: zoom   %s: follow hero   %s: centre   %s: menu") % [
+		k.call("order_attack_move"), k.call("order_stop"), k.call("ability_q"), k.call("pan_up"), k.call("pan_left"),
+		k.call("pan_down"), k.call("pan_right"), k.call("cam_follow"), k.call("cam_center"), k.call("game_menu")]
 
 
 func _bar(parent: Control, col: Color) -> ProgressBar:
@@ -255,6 +293,8 @@ func refresh(snap: Dictionary) -> void:
 		end_panel.visible = true
 		lbl_end.text = "VICTORY" if winner == game.my_team else "DEFEAT"
 		lbl_end.add_theme_color_override("font_color", Color("#facc15") if winner == game.my_team else Color("#f87171"))
+	if card != null:
+		card.refresh()
 	minimap.queue_redraw()
 
 

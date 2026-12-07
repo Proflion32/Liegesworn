@@ -10,17 +10,22 @@ FACTIONS = {
     "horde": ["grunt", "warchief", "slinger", "bruiser", "bonemender"],
     "covenant": ["golem", "commander", "archer", "footsoldier", "healer"],
 }
-BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "workshop"]
-ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence"]
+UNITS = {
+    "bastion": ["worker", "pikeman", "crossbow", "shieldbearer", "cleric"],
+    "horde": ["worker", "brawler", "spearthrower", "charger", "drummer"],
+    "covenant": ["worker", "ravenblade", "owlarcher", "catknight", "mothmage"],
+}
+BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "workshop", "tower"]
+ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack"]
 
 
 def wanted(src):
     files = []
     for faction, heroes in FACTIONS.items():
-        for unit in heroes + ["levy"]:
-            lo = f"final/rigged-lo/{faction}/{unit}.glb" if unit == "levy" else ""
+        for unit in heroes + ["levy"] + UNITS[faction]:
+            lo = f"final/rigged-lo/{faction}/{unit}.glb" if unit not in heroes else ""
             files.append(lo if lo and os.path.exists(os.path.join(src, lo)) else f"final/rigged/{faction}/{unit}.glb")
-        for hero in heroes:
+        for hero in heroes + UNITS[faction]:
             files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/{faction}/{hero}-*.glb")]
         files += [f"final/{faction}/{b}.glb" for b in BUILDINGS]
     files += [f"final/env/{e}.glb" for e in ENV]

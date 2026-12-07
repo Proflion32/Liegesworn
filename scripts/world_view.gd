@@ -6,9 +6,9 @@ const Sim = preload("res://scripts/sim.gd")
 const Models = preload("res://scripts/models.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
-const BUILDING_SIZE := {"keep": 5.4, "watchtower": 5.5}
-const BASE_DECOR := [["barracks", 3.6, -62.0, 10.0], ["shrine", 3.0, -26.0, 10.5], ["banner", 2.2, 6.0, 7.0],
-	["workshop", 3.2, 30.0, 10.5], ["supply", 2.6, 64.0, 10.0]]
+const WATCHTOWER_HEIGHT := 5.5
+const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER]
+const BANNER_HEIGHT := 2.2
 
 var map: MapData
 var visuals := {}
@@ -21,6 +21,8 @@ var _arrow := []
 var _orb: Mesh
 var sfx: Sfx
 var _my_gold := -1.0
+var my_team := 0
+var selected := {}
 
 
 func build(m: MapData) -> void:
@@ -60,6 +62,13 @@ func _make_materials() -> void:
 	mats["proj_arrow"] = _mat(Color("#f5e6c4"), 0.5, 0.0, 1.0)
 	mats["proj_bolt"] = _mat(Color("#a78bfa"), 0.2, 0.0, 4.0)
 	mats["ring_me"] = _mat(Color("#facc15"), 0.4, 0.0, 1.5)
+	mats["ring_sel"] = _mat(Color("#bbf7d0"), 0.4, 0.0, 2.6)
+	var ghosts := {"ghost_ok": Color(0.3, 1.0, 0.4, 0.35), "ghost_bad": Color(1.0, 0.25, 0.2, 0.35)}
+	for k in ghosts:
+		var m := _mat(ghosts[k], 0.5, 0.0, 0.8)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mats[k] = m
 
 
 func _build_environment() -> void:
@@ -266,23 +275,13 @@ func _build_base_decor() -> void:
 		add_child(ring)
 		var faction: String = Cfg.TEAM_FACTIONS[team]
 		var away := (b - Vector2(map.w / 2.0, map.h / 2.0)).normalized()
-		for d in BASE_DECOR:
-			var dir := away.rotated(deg_to_rad(d[2]))
-			var at: Vector2 = b + dir * float(d[3])
-			var rel := "%s/%s.glb" % [faction, d[0]]
-			var node := Models.fitted(rel, d[1]) if d[0] == "banner" else Models.fitted(rel, 0.0, d[1])
-			if node == null:
-				continue
-			node.position = Vector3(at.x, 0, at.y)
-			node.rotation.y = atan2(-dir.x, -dir.y)
-			add_child(node)
-		var mine := Models.fitted("env/gold-mine.glb", 0.0, 4.2)
-		if mine != null:
-			var mdir := away.rotated(deg_to_rad(100.0))
-			var mat_pos: Vector2 = b + mdir * 11.5
-			mine.position = Vector3(mat_pos.x, 0, mat_pos.y)
-			mine.rotation.y = atan2(-mdir.x, -mdir.y)
-			add_child(mine)
+		var banner := Models.fitted("%s/banner.glb" % faction, BANNER_HEIGHT)
+		if banner != null:
+			var bdir := away.rotated(deg_to_rad(6.0))
+			var bpos: Vector2 = b + bdir * 7.0
+			banner.position = Vector3(bpos.x, 0, bpos.y)
+			banner.rotation.y = atan2(-bdir.x, -bdir.y)
+			add_child(banner)
 		for side in [-1.0, 1.0]:
 			var brazier := Models.fitted("env/brazier.glb", 1.2)
 			if brazier != null:
@@ -416,7 +415,7 @@ func make_levy(team: int) -> Node3D:
 
 func _building(team: int, kind: String) -> Node3D:
 	var rel := "%s/%s.glb" % [Cfg.TEAM_FACTIONS[team], kind]
-	var fit := Models.fitted(rel, BUILDING_SIZE[kind]) if kind == "watchtower" else Models.fitted(rel, 0.0, BUILDING_SIZE[kind])
+	var fit := Models.fitted(rel, WATCHTOWER_HEIGHT) if kind == "watchtower" else Models.fitted(rel, 0.0, Cfg.STRUCT_SIZE[kind])
 	if fit == null:
 		return null
 	var root := Node3D.new()
@@ -473,6 +472,78 @@ func make_keep(team: int) -> Node3D:
 	return root
 
 
+func make_unit(team: int, role: String) -> Node3D:
+	var faction: String = Cfg.TEAM_FACTIONS[team]
+	var info: Dictionary = Cfg.WORKER if role == "worker" else Cfg.SOLDIERS[role]
+	var model := _rigged("%s/%s" % [faction, Cfg.FACTION_UNITS[faction][role]], info["height"])
+	if model == null:
+		model = make_levy(team)
+	_team_ring(model, team, info["radius"], false)
+	if role == "worker":
+		var sack := Models.fitted("env/gold-sack.glb", 0.42)
+		if sack != null:
+			sack.name = "Sack"
+			sack.position = Vector3(0, float(info["height"]) * 0.45, 0.28)
+			sack.visible = false
+			model.get_node("Body").add_child(sack)
+	return model
+
+
+func make_struct(team: int, key: String) -> Node3D:
+	var root := _building(team, key)
+	if root == null:
+		root = Node3D.new()
+		var body := Node3D.new()
+		body.name = "Body"
+		root.add_child(body)
+		var w: float = Cfg.STRUCT_SIZE[key]
+		_part(body, _box(w * 0.8, w * 0.6, w * 0.8), mats["stone"], Vector3(0, w * 0.3, 0))
+		_part(body, _box(w * 0.85, 0.3, w * 0.85), mats["team%d" % team], Vector3(0, w * 0.65, 0))
+		root.set_meta("height", w * 0.8)
+	var scaffold := Models.fitted("env/construction-scaffold.glb", 0.0, Cfg.STRUCT_SIZE[key] * 1.05)
+	if scaffold != null:
+		scaffold.name = "Scaffold"
+		root.add_child(scaffold)
+	return root
+
+
+func make_mine() -> Node3D:
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+	var fit := Models.fitted("env/gold-mine.glb", 0.0, 4.2)
+	if fit != null:
+		body.add_child(fit)
+	else:
+		_part(body, _sphere(1.3), mats["gold"], Vector3(0, 0.6, 0))
+	root.set_meta("height", 2.4)
+	return root
+
+
+func set_selection(ids: Array) -> void:
+	selected.clear()
+	for id in ids:
+		selected[id] = true
+	for v in visuals.values():
+		var ring: Node3D = v["node"].get_node_or_null("Sel")
+		if ring == null and selected.has(v["id"]):
+			var mi := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE] else float(v["radius"])
+			tm.inner_radius = r + 0.34
+			tm.outer_radius = r + 0.56
+			mi.mesh = tm
+			mi.material_override = mats["ring_sel"]
+			mi.position = Vector3(0, 0.05, 0)
+			mi.scale = Vector3(1, 0.1, 1)
+			mi.name = "Sel"
+			v["node"].add_child(mi)
+			ring = mi
+		if ring != null:
+			ring.visible = selected.has(v["id"])
+
+
 func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 	var seen := {}
 	var arr: PackedFloat32Array = snap["ents"]
@@ -484,8 +555,10 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		seen[id] = true
 		var v: Dictionary = visuals.get(id, {})
 		if v.is_empty():
-			v = _create_visual(id, kind, team, arr[i + 10], hero_info.get(id, []))
+			v = _create_visual(id, kind, team, arr[i + 10], hero_info.get(id, []), Sim.SUB_KEYS[int(arr[i + 11])])
 			v["node"].position = Vector3(arr[i + 3], 0, arr[i + 4])
+			if kind == Sim.Kind.MINE:
+				v["node"].get_node("Body").rotation.y = _face_centre(Vector2(arr[i + 3], arr[i + 4])) + PI
 		v["target"] = Vector3(arr[i + 3], 0, arr[i + 4])
 		v["facing"] = arr[i + 5]
 		v["hp"] = arr[i + 6]
@@ -493,6 +566,7 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		var was_alive: bool = v["alive"]
 		v["alive"] = arr[i + 8] > 0.5
 		v["stun"] = arr[i + 9] > 0.5
+		v["progress"] = arr[i + 12]
 		if was_alive and not v["alive"]:
 			v["death_t"] = 0.0
 			_death_sound(v)
@@ -522,6 +596,12 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#facc15"), 1.6, 0.8)
 			if ev[1] == my_hero_id:
 				sfx.play("level_up", visuals[ev[1]]["target"])
+		elif ev[0] == "built" and visuals.has(ev[1]):
+			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#facc15"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]], 0.8)
+			if visuals[ev[1]]["team"] == my_team:
+				sfx.play("level_up", visuals[ev[1]]["target"])
+		elif ev[0] == "heal" and visuals.has(ev[1]):
+			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#86efac"), 1.0, 0.4)
 	var me: Array = hero_info.get(my_hero_id, [])
 	if me.size() > 8:
 		if _my_gold >= 0.0 and float(me[8]) - _my_gold >= 10.0 and visuals.has(my_hero_id):
@@ -533,10 +613,16 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 func _attack_sound(v: Dictionary, target: Dictionary) -> void:
 	var at: Vector3 = target.get("target", v["target"])
 	match v["kind"]:
-		Sim.Kind.TOWER:
+		Sim.Kind.TOWER, Sim.Kind.STRUCT:
 			sfx.play("tower_shot", v["target"])
-		Sim.Kind.LEVY:
+		Sim.Kind.LEVY, Sim.Kind.WORKER:
 			sfx.play("hit_melee", at, -6.0)
+		Sim.Kind.SOLDIER:
+			if Cfg.SOLDIERS[v["sub"]].get("ranged", false):
+				sfx.play("magic_hit" if v["sub"] == "support" else "bow_shot", v["target"], -3.0)
+			else:
+				sfx.play("swing", v["target"], -3.0)
+				sfx.play("hit_heavy" if v["sub"] == "tank" else "hit_melee", at, -3.0)
 		Sim.Kind.HERO:
 			var cls: String = v.get("cls", "melee")
 			if Cfg.HERO_CLASSES[cls]["ranged"]:
@@ -551,7 +637,7 @@ func _attack_sound(v: Dictionary, target: Dictionary) -> void:
 
 func _death_sound(v: Dictionary) -> void:
 	match v["kind"]:
-		Sim.Kind.LEVY:
+		Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER:
 			sfx.play("poof", v["target"])
 			_burst(v["target"] + Vector3(0, 0.6, 0), Color("#e5e7eb"), 14, 1.6, 0.18, 0.7)
 		Sim.Kind.HERO:
@@ -590,7 +676,7 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float, size: float, l
 	get_tree().create_timer(life + 0.2).timeout.connect(p.queue_free)
 
 
-func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array) -> Dictionary:
+func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array, sub: String) -> Dictionary:
 	var node: Node3D
 	var height := 2.0
 	var cls := ""
@@ -605,6 +691,12 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array) 
 		Sim.Kind.TOWER:
 			node = make_tower(team)
 			height = 5.8
+		Sim.Kind.WORKER, Sim.Kind.SOLDIER:
+			node = make_unit(team, sub)
+		Sim.Kind.STRUCT:
+			node = make_struct(team, sub)
+		Sim.Kind.MINE:
+			node = make_mine()
 		_:
 			node = make_keep(team)
 			height = 6.4
@@ -613,7 +705,7 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array) 
 	add_child(node)
 	var v := {"node": node, "rig": node.get_meta("rig") if node.has_meta("rig") else null, "kind": kind, "team": team, "target": Vector3.ZERO, "facing": 0.0,
 		"alive": true, "radius": radius, "height": height, "hp": 1.0, "max_hp": 1.0, "stun": false,
-		"lunge": 0.0, "death_t": -1.0, "id": id, "cls": cls}
+		"lunge": 0.0, "death_t": -1.0, "id": id, "cls": cls, "sub": sub, "progress": 1.0}
 	visuals[id] = v
 	return v
 
@@ -627,7 +719,7 @@ func _process(delta: float) -> void:
 			var to: Vector3 = v["target"]
 			var moving: bool = node.position.distance_to(to) > 0.02
 			node.position = node.position.lerp(to, k)
-			if v["kind"] == Sim.Kind.HERO or v["kind"] == Sim.Kind.LEVY:
+			if v["kind"] in MOBILE:
 				var f: float = v["facing"]
 				var yaw := atan2(-cos(f), -sin(f))
 				node.rotation.y = lerp_angle(node.rotation.y, yaw, k)
@@ -641,6 +733,15 @@ func _process(delta: float) -> void:
 					body.position = Vector3(0, bob, -l)
 					body.rotation.x = -l * 0.6
 				body.rotation.z = (sin(t * 30.0) * 0.08) if v["stun"] else 0.0
+				var sack: Node3D = body.get_node_or_null("Sack")
+				if sack != null:
+					sack.visible = v["progress"] > 0.5
+			elif v["kind"] == Sim.Kind.STRUCT:
+				var built: float = clampf(v["progress"], 0.0, 1.0)
+				body.position.y = -(1.0 - built) * float(v["height"]) * 0.7
+				var scaffold: Node3D = node.get_node_or_null("Scaffold")
+				if scaffold != null:
+					scaffold.visible = built < 1.0
 			elif v["kind"] == Sim.Kind.TOWER:
 				var crystal := body.get_node_or_null("Crystal") as Node3D
 				if crystal != null:
@@ -649,7 +750,7 @@ func _process(delta: float) -> void:
 		else:
 			v["death_t"] = v["death_t"] + delta
 			var dt2: float = v["death_t"]
-			if v["kind"] == Sim.Kind.TOWER or v["kind"] == Sim.Kind.KEEP:
+			if v["kind"] in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]:
 				body.position.y = -minf(dt2 * 1.5, body.position.y + 6.0)
 				body.rotation.z = minf(dt2 * 0.2, 0.25)
 			else:
