@@ -1,0 +1,72 @@
+{
+  "id": "1207-021235-63f9",
+  "kind": "music",
+  "name": "battle_intense",
+  "status": "done",
+  "created": 1796609555.6695995,
+  "source": "api",
+  "req": {
+    "name": "battle_intense",
+    "prompt": "climactic final battle theme for a cute fantasy strategy game, urgent galloping strings, heroic horn melody, big timpani hits and choir-like pads, tense and exciting but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 150,
+    "bpm": 148,
+    "key": "D minor",
+    "count": 3,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 148,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "D minor",
+        "timesignature": "4",
+        "prompt": "climactic final battle theme for a cute fantasy strategy game, urgent galloping strings, heroic horn melody, big timpani hits and choir-like pads, tense and exciting but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3598613061,3183400045,757818506"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 148,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "D minor",
+        "timesignature": "4",
+        "prompt": "climactic final battle theme for a cute fantasy strategy game, urgent galloping strings, heroic horn melody, big timpani hits and choir-like pads, tense and exciting but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3598613061,3183400045,757818506"
+    },
+    {
+      "file": "track_2.mp3",
+      "metas": {
+        "bpm": 148,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "D minor",
+        "timesignature": "4",
+        "prompt": "climactic final battle theme for a cute fantasy strategy game, urgent galloping strings, heroic horn melody, big timpani hits and choir-like pads, tense and exciting but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3598613061,3183400045,757818506"
+    }
+  ],
+  "started": 1796610331.844675,
+  "ace_request": {
+    "prompt": "climactic final battle theme for a cute fantasy strategy game, urgent galloping strings, heroic horn melody, big timpani hits and choir-like pads, tense and exciting but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 150.0,
+    "batch_size": 3,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 148,
+    "key_scale": "D minor"
+  },
+  "seconds": 366.9
+}

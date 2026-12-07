@@ -1,0 +1,72 @@
+{
+  "id": "1207-021235-b805",
+  "kind": "music",
+  "name": "victory",
+  "status": "done",
+  "created": 1796609555.9010942,
+  "source": "api",
+  "req": {
+    "name": "victory",
+    "prompt": "triumphant victory fanfare for a cute fantasy game, joyful brass and bells, celebratory, ends on a bright held chord, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 25,
+    "bpm": 110,
+    "key": "C major",
+    "count": 3,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 110,
+        "duration": 25.0,
+        "genres": "N/A",
+        "keyscale": "C major",
+        "timesignature": "4",
+        "prompt": "triumphant victory fanfare for a cute fantasy game, joyful brass and bells, celebratory, ends on a bright held chord, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3631011978,1806172144,1246631022"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 110,
+        "duration": 25.0,
+        "genres": "N/A",
+        "keyscale": "C major",
+        "timesignature": "4",
+        "prompt": "triumphant victory fanfare for a cute fantasy game, joyful brass and bells, celebratory, ends on a bright held chord, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3631011978,1806172144,1246631022"
+    },
+    {
+      "file": "track_2.mp3",
+      "metas": {
+        "bpm": 110,
+        "duration": 25.0,
+        "genres": "N/A",
+        "keyscale": "C major",
+        "timesignature": "4",
+        "prompt": "triumphant victory fanfare for a cute fantasy game, joyful brass and bells, celebratory, ends on a bright held chord, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3631011978,1806172144,1246631022"
+    }
+  ],
+  "started": 1796610698.7647207,
+  "ace_request": {
+    "prompt": "triumphant victory fanfare for a cute fantasy game, joyful brass and bells, celebratory, ends on a bright held chord, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 25.0,
+    "batch_size": 3,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 110,
+    "key_scale": "C major"
+  },
+  "seconds": 84.5
+}

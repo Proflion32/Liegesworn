@@ -1,0 +1,72 @@
+{
+  "id": "1207-021236-cce5",
+  "kind": "music",
+  "name": "defeat",
+  "status": "done",
+  "created": 1796609556.1412365,
+  "source": "api",
+  "req": {
+    "name": "defeat",
+    "prompt": "gentle defeat theme for a cute fantasy game, slow sad solo oboe over soft strings, bittersweet not dark, ends softly, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 25,
+    "bpm": 70,
+    "key": "E minor",
+    "count": 3,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 70,
+        "duration": 25.0,
+        "genres": "N/A",
+        "keyscale": "E minor",
+        "timesignature": "4",
+        "prompt": "gentle defeat theme for a cute fantasy game, slow sad solo oboe over soft strings, bittersweet not dark, ends softly, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1256722860,3621177136,2602301888"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 70,
+        "duration": 25.0,
+        "genres": "N/A",
+        "keyscale": "E minor",
+        "timesignature": "4",
+        "prompt": "gentle defeat theme for a cute fantasy game, slow sad solo oboe over soft strings, bittersweet not dark, ends softly, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1256722860,3621177136,2602301888"
+    },
+    {
+      "file": "track_2.mp3",
+      "metas": {
+        "bpm": 70,
+        "duration": 25.0,
+        "genres": "N/A",
+        "keyscale": "E minor",
+        "timesignature": "4",
+        "prompt": "gentle defeat theme for a cute fantasy game, slow sad solo oboe over soft strings, bittersweet not dark, ends softly, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1256722860,3621177136,2602301888"
+    }
+  ],
+  "started": 1796610783.23161,
+  "ace_request": {
+    "prompt": "gentle defeat theme for a cute fantasy game, slow sad solo oboe over soft strings, bittersweet not dark, ends softly, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 25.0,
+    "batch_size": 3,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 70,
+    "key_scale": "E minor"
+  },
+  "seconds": 87.6
+}

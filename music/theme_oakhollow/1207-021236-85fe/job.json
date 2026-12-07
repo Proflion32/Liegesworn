@@ -1,0 +1,59 @@
+{
+  "id": "1207-021236-85fe",
+  "kind": "music",
+  "name": "theme_oakhollow",
+  "status": "done",
+  "created": 1796609556.380758,
+  "source": "api",
+  "req": {
+    "name": "theme_oakhollow",
+    "prompt": "faction theme for a noble woodland kingdom of hedgehogs, badgers and rabbits, stately warm horns and recorder, pastoral and proud, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 60,
+    "bpm": 100,
+    "key": "G major",
+    "count": 2,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 100,
+        "duration": 60.0,
+        "genres": "N/A",
+        "keyscale": "G major",
+        "timesignature": "4",
+        "prompt": "faction theme for a noble woodland kingdom of hedgehogs, badgers and rabbits, stately warm horns and recorder, pastoral and proud, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1278228436,2018571441"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 100,
+        "duration": 60.0,
+        "genres": "N/A",
+        "keyscale": "G major",
+        "timesignature": "4",
+        "prompt": "faction theme for a noble woodland kingdom of hedgehogs, badgers and rabbits, stately warm horns and recorder, pastoral and proud, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1278228436,2018571441"
+    }
+  ],
+  "started": 1796610870.8216977,
+  "ace_request": {
+    "prompt": "faction theme for a noble woodland kingdom of hedgehogs, badgers and rabbits, stately warm horns and recorder, pastoral and proud, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 60.0,
+    "batch_size": 2,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 100,
+    "key_scale": "G major"
+  },
+  "seconds": 117.4
+}

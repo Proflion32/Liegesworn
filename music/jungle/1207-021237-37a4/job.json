@@ -1,0 +1,59 @@
+{
+  "id": "1207-021237-37a4",
+  "kind": "music",
+  "name": "jungle",
+  "status": "done",
+  "created": 1796609557.058733,
+  "source": "api",
+  "req": {
+    "name": "jungle",
+    "prompt": "calm exploration music for a cute fantasy forest, light marimba, kalimba and soft flute, curious and relaxed, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 90,
+    "bpm": 96,
+    "key": "F major",
+    "count": 2,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 96,
+        "duration": 90.0,
+        "genres": "N/A",
+        "keyscale": "F major",
+        "timesignature": "4",
+        "prompt": "calm exploration music for a cute fantasy forest, light marimba, kalimba and soft flute, curious and relaxed, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1267443890,1307180643"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 96,
+        "duration": 90.0,
+        "genres": "N/A",
+        "keyscale": "F major",
+        "timesignature": "4",
+        "prompt": "calm exploration music for a cute fantasy forest, light marimba, kalimba and soft flute, curious and relaxed, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1267443890,1307180643"
+    }
+  ],
+  "started": 1796611223.2206576,
+  "ace_request": {
+    "prompt": "calm exploration music for a cute fantasy forest, light marimba, kalimba and soft flute, curious and relaxed, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 90.0,
+    "batch_size": 2,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 96,
+    "key_scale": "F major"
+  },
+  "seconds": 162.5
+}

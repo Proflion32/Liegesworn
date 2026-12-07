@@ -1,0 +1,59 @@
+{
+  "id": "1207-021236-2fb0",
+  "kind": "music",
+  "name": "theme_lanternwake",
+  "status": "done",
+  "created": 1796609556.8135612,
+  "source": "api",
+  "req": {
+    "name": "theme_lanternwake",
+    "prompt": "faction theme for a mysterious night circle of owls, moths, ravens and cats, glowing celesta, music box, airy flutes and soft strings, magical and dreamy, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 60,
+    "bpm": 84,
+    "key": "F sharp minor",
+    "count": 2,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 84,
+        "duration": 60.0,
+        "genres": "N/A",
+        "keyscale": "F sharp minor",
+        "timesignature": "4",
+        "prompt": "faction theme for a mysterious night circle of owls, moths, ravens and cats, glowing celesta, music box, airy flutes and soft strings, magical and dreamy, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1998449596,3090404911"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 84,
+        "duration": 60.0,
+        "genres": "N/A",
+        "keyscale": "F sharp minor",
+        "timesignature": "4",
+        "prompt": "faction theme for a mysterious night circle of owls, moths, ravens and cats, glowing celesta, music box, airy flutes and soft strings, magical and dreamy, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "1998449596,3090404911"
+    }
+  ],
+  "started": 1796611102.8426669,
+  "ace_request": {
+    "prompt": "faction theme for a mysterious night circle of owls, moths, ravens and cats, glowing celesta, music box, airy flutes and soft strings, magical and dreamy, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 60.0,
+    "batch_size": 2,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 84,
+    "key_scale": "F sharp minor"
+  },
+  "seconds": 120.4
+}

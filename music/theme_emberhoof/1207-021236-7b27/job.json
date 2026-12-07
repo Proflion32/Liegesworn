@@ -1,0 +1,59 @@
+{
+  "id": "1207-021236-7b27",
+  "kind": "music",
+  "name": "theme_emberhoof",
+  "status": "done",
+  "created": 1796609556.5986385,
+  "source": "api",
+  "req": {
+    "name": "theme_emberhoof",
+    "prompt": "faction theme for fierce but lovable horned beast clans of boars, rams and oxen, stomping war drums, low brass and fiddle, rowdy and bold, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 60,
+    "bpm": 120,
+    "key": "E minor",
+    "count": 2,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 120,
+        "duration": 60.0,
+        "genres": "N/A",
+        "keyscale": "E minor",
+        "timesignature": "4",
+        "prompt": "faction theme for fierce but lovable horned beast clans of boars, rams and oxen, stomping war drums, low brass and fiddle, rowdy and bold, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "4207653820,4039896935"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 120,
+        "duration": 60.0,
+        "genres": "N/A",
+        "keyscale": "E minor",
+        "timesignature": "4",
+        "prompt": "faction theme for fierce but lovable horned beast clans of boars, rams and oxen, stomping war drums, low brass and fiddle, rowdy and bold, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "4207653820,4039896935"
+    }
+  ],
+  "started": 1796610988.226259,
+  "ace_request": {
+    "prompt": "faction theme for fierce but lovable horned beast clans of boars, rams and oxen, stomping war drums, low brass and fiddle, rowdy and bold, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 60.0,
+    "batch_size": 2,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 120,
+    "key_scale": "E minor"
+  },
+  "seconds": 114.6
+}
