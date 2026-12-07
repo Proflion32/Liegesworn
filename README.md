@@ -45,7 +45,8 @@ python tools/sync_assets.py ../assets-src
 
 Without them the game falls back to simple placeholder shapes.
 
-Run locally with Godot 4.5: open the folder in the editor and press Play, or
+Ready-to-play Windows builds: every push to `main` publishes one on the repo's Releases page (unzip, run
+`Liegesworn.exe`). Run locally with Godot 4.5: open the folder in the editor and press Play, or
 `godot --headless --script res://tests/run_tests.gd` for the tests.
 
 Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scripts/net.gd` (lobby/network),
