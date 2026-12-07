@@ -45,7 +45,9 @@ Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scrip
 `tools/art/` generates concept art through GitHub Actions; `tools/asset-factory/` holds the Colab/Kaggle notebooks for 3D models, rigging and music
 (see `tools/asset-factory/SETUP.md`).
 
-Music plays from `audio/music/`: `menu`, `battle`, `battle_intense`, `victory` and `defeat` (`.ogg`, `.mp3` or `.wav`).
+Music plays from `audio/music/` (generated with the music factory, looped with a crossfade): `menu`; your faction's
+theme as the match intro; `battle`, then `battle_intense` late in the match; `jungle` while your hero is off the lanes
+with no enemies near; `victory` and `defeat`.
 Missing tracks are skipped. Sound effects in `audio/sfx/` are CC0 sounds from Kenney and OpenGameArt (see `audio/sfx/CREDITS.txt`);
 `scripts/sfx.gd` plays a random variant of each positionally from game events.
 The notebooks clone this repo and load their code from `src/`.

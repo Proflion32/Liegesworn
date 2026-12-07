@@ -12,9 +12,9 @@ const TEAM_COLORS := [Color("#3b82f6"), Color("#ef4444")]
 const TEAM_DARK := [Color("#1d4ed8"), Color("#b91c1c")]
 
 const FACTIONS := {
-	"bastion": {"name": "Oakhollow Crown"},
-	"horde": {"name": "Emberhoof Clans"},
-	"covenant": {"name": "Lanternwake Circle"},
+	"bastion": {"name": "Oakhollow Crown", "theme": "theme_oakhollow"},
+	"horde": {"name": "Emberhoof Clans", "theme": "theme_emberhoof"},
+	"covenant": {"name": "Lanternwake Circle", "theme": "theme_lanternwake"},
 }
 const TEAM_FACTIONS := ["bastion", "horde"]
 

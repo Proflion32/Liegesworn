@@ -7,6 +7,8 @@ const WorldView = preload("res://scripts/world_view.gd")
 const CameraRig = preload("res://scripts/camera_rig.gd")
 const Hud = preload("res://scripts/hud.gd")
 
+const INTRO_SECONDS := 45.0
+
 signal exit_to_menu
 
 var sim: Sim = null
@@ -21,6 +23,8 @@ var authority := true
 var _acc := 0.0
 var _attack_mode := false
 var last_snap := {}
+var _quiet_since := -1.0
+var _intro_over := false
 
 
 func setup(params: Dictionary) -> void:
@@ -117,10 +121,36 @@ func _update_music(snap: Dictionary) -> void:
 		return
 	var ents: PackedFloat32Array = snap["ents"]
 	var towers := 0
+	var me := Vector2.INF
+	var enemies := []
 	for i in range(0, ents.size(), Sim.ENT_STRIDE):
-		if int(ents[i + 1]) == Sim.Kind.TOWER and ents[i + 8] > 0.5:
+		if ents[i + 8] < 0.5:
+			continue
+		if int(ents[i + 1]) == Sim.Kind.TOWER:
 			towers += 1
-	Music.play("battle_intense" if towers < 10 or float(snap["time"]) > 900.0 else "battle")
+		var at := Vector2(ents[i + 3], ents[i + 4])
+		if int(ents[i]) == my_hero_id:
+			me = at
+		elif int(ents[i + 2]) != my_team:
+			enemies.append(at)
+	var now := float(snap["time"])
+	var near_enemy := false
+	for e: Vector2 in enemies:
+		if me != Vector2.INF and e.distance_to(me) < 14.0:
+			near_enemy = true
+	if near_enemy:
+		_intro_over = true
+	var quiet := me != Vector2.INF and not near_enemy and not world.map.tile_at(int(me.x), int(me.y)) in [MapData.T_PATH, MapData.T_PLAZA]
+	if not quiet:
+		_quiet_since = -1.0
+	elif _quiet_since < 0.0:
+		_quiet_since = now
+	if now < INTRO_SECONDS and not _intro_over:
+		Music.play(Cfg.FACTIONS[Cfg.TEAM_FACTIONS[my_team]]["theme"])
+	elif _quiet_since >= 0.0 and now - _quiet_since > 6.0:
+		Music.play("jungle")
+	else:
+		Music.play("battle_intense" if towers < 10 or now > 900.0 else "battle")
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -1,7 +1,7 @@
 extends Node
 
 const DIR := "res://audio/music/"
-const LOOPING := ["menu", "battle", "battle_intense"]
+const LOOPING := ["menu", "battle", "battle_intense", "jungle"]
 const FADE := 2.5
 const SILENT := -60.0
 
