@@ -1,0 +1,45 @@
+{
+  "id": "1207-013656-1a2f",
+  "kind": "rig",
+  "name": "rig-horde-spearthrower",
+  "status": "done",
+  "created": 1796607416.4204533,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-horde-spearthrower"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607599.00546,
+  "result": {
+    "rig_s": 21.5,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 5.38
+  },
+  "seconds": 22.0
+}

@@ -1,0 +1,45 @@
+{
+  "id": "1207-013652-ff30",
+  "kind": "rig",
+  "name": "rig-bastion-shieldbearer",
+  "status": "done",
+  "created": 1796607412.4933722,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-bastion-shieldbearer"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607491.690983,
+  "result": {
+    "rig_s": 20.5,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 4.47
+  },
+  "seconds": 21.0
+}

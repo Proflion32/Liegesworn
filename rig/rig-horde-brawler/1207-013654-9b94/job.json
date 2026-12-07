@@ -1,0 +1,45 @@
+{
+  "id": "1207-013654-9b94",
+  "kind": "rig",
+  "name": "rig-horde-brawler",
+  "status": "done",
+  "created": 1796607414.6236129,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-horde-brawler"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607556.0232098,
+  "result": {
+    "rig_s": 20.7,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 3.91
+  },
+  "seconds": 21.2
+}

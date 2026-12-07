@@ -1,0 +1,45 @@
+{
+  "id": "1207-013653-a337",
+  "kind": "rig",
+  "name": "rig-horde-worker",
+  "status": "done",
+  "created": 1796607413.9147854,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-horde-worker"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607534.265338,
+  "result": {
+    "rig_s": 21.2,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 4.9
+  },
+  "seconds": 21.8
+}

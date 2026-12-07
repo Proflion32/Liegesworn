@@ -1,0 +1,45 @@
+{
+  "id": "1207-013659-120c",
+  "kind": "rig",
+  "name": "rig-covenant-mothmage",
+  "status": "done",
+  "created": 1796607419.3970025,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-covenant-mothmage"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607684.618801,
+  "result": {
+    "rig_s": 20.6,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 4.62
+  },
+  "seconds": 21.1
+}
