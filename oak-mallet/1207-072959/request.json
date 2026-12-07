@@ -1,0 +1,15 @@
+{
+  "name": "oak-mallet",
+  "refs": [
+    "oak-worker/1205-063507/image_0.png"
+  ],
+  "count": 3,
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its colours, materials and cute chunky proportions. A single object only, no character, no hands, shown upright, front view, perfectly straight and centred, the whole object inside the frame with space around it. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no engraving, no runes, no emblem, no writing, no small dangling parts, no ribbons, no chains. Isolated on a pure flat white background, no floor, no cast shadow. Image 1 is the beaver builder worker who carries it. A small chunky builder's mallet sized for his paws: a short thick warm wood brown handle, a steel grey head with a sky blue band, a big rounded barrel-shaped hammer head. Shown upright with the head at the top.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    237597511,
+    237597512,
+    237597513
+  ],
+  "errors": []
+}

@@ -1,0 +1,15 @@
+{
+  "name": "creep-camp",
+  "count": 3,
+  "refs": [
+    "oak-supply/1205-063507/image_0.png"
+  ],
+  "prompt": "Prop for the same stylised animated-film fantasy game as image 1, matching its rendering, materials and cute chunky proportions but not its colours. A single object only, no characters, the whole object inside the frame with space around it, three-quarter view from slightly above. Smooth simple shapes with clean edges, matte materials, soft even studio lighting, no writing, no emblem, no small dangling parts. Isolated on a pure flat white background, no floor, no cast shadow. A small wild monster camp in the forest: a ring of mossy grey stones around a cold campfire of chunky logs, with one crooked wooden marker post carved with a simple claw-mark notch and topped with a big round mossy stone. Earthy greens, mossy grey and warm wood brown, a little mysterious but cute.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    473588640,
+    473588641,
+    473588642
+  ],
+  "errors": []
+}
