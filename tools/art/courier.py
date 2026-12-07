@@ -25,6 +25,10 @@ class Factory:
         return r
 
     def submit(self, path, fields):
+        if path is None:
+            r = requests.post(self.base + "/jobs", headers=self.headers, json=fields, timeout=120)
+            r.raise_for_status()
+            return r.json()["id"]
         with open(path, "rb") as f:
             r = requests.post(self.base + "/jobs", headers=self.headers, data=fields,
                               files={"image": (os.path.basename(path), f)}, timeout=120)
@@ -34,6 +38,9 @@ class Factory:
 
 def send(factory, items, root):
     for item in items:
+        if "file" not in item:
+            print(item["name"], "->", factory.submit(None, item))
+            continue
         fields = {k: str(v) for k, v in item.items() if k != "file"}
         print(item["file"], "->", factory.submit(os.path.join(root, item["file"]), fields))
 
