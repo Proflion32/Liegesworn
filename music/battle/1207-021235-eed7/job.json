@@ -1,0 +1,72 @@
+{
+  "id": "1207-021235-eed7",
+  "kind": "music",
+  "name": "battle",
+  "status": "done",
+  "created": 1796609555.4525397,
+  "source": "api",
+  "req": {
+    "name": "battle",
+    "prompt": "upbeat adventurous battle theme for a cute fantasy strategy game, bouncy marching snare and toms, bold brass motifs answered by playful woodwinds, energetic but friendly, steady driving rhythm, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 150,
+    "bpm": 132,
+    "key": "A minor",
+    "count": 3,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 132,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "A minor",
+        "timesignature": "4",
+        "prompt": "upbeat adventurous battle theme for a cute fantasy strategy game, bouncy marching snare and toms, bold brass motifs answered by playful woodwinds, energetic but friendly, steady driving rhythm, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3727999021,2468085197,2178459437"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 132,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "A minor",
+        "timesignature": "4",
+        "prompt": "upbeat adventurous battle theme for a cute fantasy strategy game, bouncy marching snare and toms, bold brass motifs answered by playful woodwinds, energetic but friendly, steady driving rhythm, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3727999021,2468085197,2178459437"
+    },
+    {
+      "file": "track_2.mp3",
+      "metas": {
+        "bpm": 132,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "A minor",
+        "timesignature": "4",
+        "prompt": "upbeat adventurous battle theme for a cute fantasy strategy game, bouncy marching snare and toms, bold brass motifs answered by playful woodwinds, energetic but friendly, steady driving rhythm, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3727999021,2468085197,2178459437"
+    }
+  ],
+  "started": 1796609959.4112065,
+  "ace_request": {
+    "prompt": "upbeat adventurous battle theme for a cute fantasy strategy game, bouncy marching snare and toms, bold brass motifs answered by playful woodwinds, energetic but friendly, steady driving rhythm, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 150.0,
+    "batch_size": 3,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 132,
+    "key_scale": "A minor"
+  },
+  "seconds": 372.4
+}

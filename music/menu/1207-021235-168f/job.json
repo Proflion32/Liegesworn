@@ -1,0 +1,72 @@
+{
+  "id": "1207-021235-168f",
+  "kind": "music",
+  "name": "menu",
+  "status": "done",
+  "created": 1796609555.1985242,
+  "source": "api",
+  "req": {
+    "name": "menu",
+    "prompt": "gentle main theme for a cozy fantasy adventure game title screen, memorable flute melody over harp arpeggios and soft strings, hopeful and inviting, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 120,
+    "bpm": 92,
+    "key": "D major",
+    "count": 3,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 92,
+        "duration": 120.0,
+        "genres": "N/A",
+        "keyscale": "D major",
+        "timesignature": "4",
+        "prompt": "gentle main theme for a cozy fantasy adventure game title screen, memorable flute melody over harp arpeggios and soft strings, hopeful and inviting, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "2143841238,2154660206,1097975509"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 92,
+        "duration": 120.0,
+        "genres": "N/A",
+        "keyscale": "D major",
+        "timesignature": "4",
+        "prompt": "gentle main theme for a cozy fantasy adventure game title screen, memorable flute melody over harp arpeggios and soft strings, hopeful and inviting, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "2143841238,2154660206,1097975509"
+    },
+    {
+      "file": "track_2.mp3",
+      "metas": {
+        "bpm": 92,
+        "duration": 120.0,
+        "genres": "N/A",
+        "keyscale": "D major",
+        "timesignature": "4",
+        "prompt": "gentle main theme for a cozy fantasy adventure game title screen, memorable flute melody over harp arpeggios and soft strings, hopeful and inviting, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "2143841238,2154660206,1097975509"
+    }
+  ],
+  "started": 1796609555.1992788,
+  "ace_request": {
+    "prompt": "gentle main theme for a cozy fantasy adventure game title screen, memorable flute melody over harp arpeggios and soft strings, hopeful and inviting, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 120.0,
+    "batch_size": 3,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 92,
+    "key_scale": "D major"
+  },
+  "seconds": 404.2
+}
