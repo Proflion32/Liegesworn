@@ -1,0 +1,45 @@
+{
+  "id": "1207-013701-7ccc",
+  "kind": "rig",
+  "name": "rig-monsters-toadstool-sprout",
+  "status": "done",
+  "created": 1796607421.6017392,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-monsters-toadstool-sprout"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607748.966577,
+  "result": {
+    "rig_s": 21.1,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 5.47
+  },
+  "seconds": 21.6
+}

@@ -1,0 +1,45 @@
+{
+  "id": "1207-013702-51ac",
+  "kind": "rig",
+  "name": "rig-monsters-stag-beetle-brute",
+  "status": "done",
+  "created": 1796607422.969703,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-monsters-stag-beetle-brute"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607792.326488,
+  "result": {
+    "rig_s": 22.0,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 4.67
+  },
+  "seconds": 22.6
+}

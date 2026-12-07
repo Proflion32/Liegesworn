@@ -1,0 +1,45 @@
+{
+  "id": "1207-013700-4aca",
+  "kind": "rig",
+  "name": "rig-covenant-catknight",
+  "status": "done",
+  "created": 1796607420.8219318,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-covenant-catknight"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607727.4126418,
+  "result": {
+    "rig_s": 21.0,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 4.97
+  },
+  "seconds": 21.6
+}

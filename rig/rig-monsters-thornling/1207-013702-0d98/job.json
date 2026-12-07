@@ -1,0 +1,45 @@
+{
+  "id": "1207-013702-0d98",
+  "kind": "rig",
+  "name": "rig-monsters-thornling",
+  "status": "done",
+  "created": 1796607422.2872555,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "rig-monsters-thornling"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796607770.5613463,
+  "result": {
+    "rig_s": 21.2,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 4.82
+  },
+  "seconds": 21.8
+}
