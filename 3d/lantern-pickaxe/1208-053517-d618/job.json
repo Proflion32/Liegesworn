@@ -1,0 +1,50 @@
+{
+  "id": "1208-053517-d618",
+  "kind": "3d",
+  "name": "lantern-pickaxe",
+  "status": "done",
+  "created": 1796708117.7731304,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-pickaxe"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796709400.051454,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 372.0,
+    "raw": {
+      "file_mb": 9.13,
+      "faces": 282436,
+      "vertices": 168627,
+      "extents": [
+        0.871,
+        1.004,
+        0.904
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.16,
+      "faces": 50000,
+      "vertices": 29306,
+      "extents": [
+        0.871,
+        1.004,
+        0.905
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 415.6
+}
