@@ -1,0 +1,50 @@
+{
+  "id": "1208-053515-b60a",
+  "kind": "3d",
+  "name": "oak-pickaxe",
+  "status": "done",
+  "created": 1796708115.2532747,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-pickaxe"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796708610.9628086,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 349.7,
+    "raw": {
+      "file_mb": 9.4,
+      "faces": 296550,
+      "vertices": 166641,
+      "extents": [
+        0.729,
+        1.004,
+        0.087
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.82,
+      "faces": 49996,
+      "vertices": 28330,
+      "extents": [
+        0.727,
+        1.004,
+        0.087
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 389.0
+}
