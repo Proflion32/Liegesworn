@@ -1,0 +1,50 @@
+{
+  "id": "1208-052400-2edf",
+  "kind": "3d",
+  "name": "oak-mallet",
+  "status": "done",
+  "created": 1796707440.3044837,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-mallet"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796709804.0004742,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 359.7,
+    "raw": {
+      "file_mb": 9.62,
+      "faces": 279054,
+      "vertices": 172067,
+      "extents": [
+        0.438,
+        1.004,
+        0.266
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.28,
+      "faces": 50000,
+      "vertices": 27828,
+      "extents": [
+        0.438,
+        1.004,
+        0.266
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 403.9
+}

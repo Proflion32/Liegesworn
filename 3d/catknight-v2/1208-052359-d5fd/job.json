@@ -1,0 +1,50 @@
+{
+  "id": "1208-052359-d5fd",
+  "kind": "3d",
+  "name": "catknight-v2",
+  "status": "done",
+  "created": 1796707439.7890096,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "catknight-v2"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796708956.1358702,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 810.0,
+    "raw": {
+      "file_mb": 14.61,
+      "faces": 295202,
+      "vertices": 302412,
+      "extents": [
+        1.003,
+        0.989,
+        0.686
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.15,
+      "faces": 50000,
+      "vertices": 44874,
+      "extents": [
+        1.003,
+        0.989,
+        0.686
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 847.9
+}
