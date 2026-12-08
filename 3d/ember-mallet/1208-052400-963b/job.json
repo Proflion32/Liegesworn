@@ -1,0 +1,50 @@
+{
+  "id": "1208-052400-963b",
+  "kind": "3d",
+  "name": "ember-mallet",
+  "status": "done",
+  "created": 1796707440.7772639,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-mallet"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796710207.8871205,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 366.4,
+    "raw": {
+      "file_mb": 9.76,
+      "faces": 287078,
+      "vertices": 180811,
+      "extents": [
+        0.376,
+        0.946,
+        0.3
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 2.87,
+      "faces": 49996,
+      "vertices": 27255,
+      "extents": [
+        0.376,
+        0.946,
+        0.3
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 400.4
+}
