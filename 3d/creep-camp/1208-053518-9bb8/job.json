@@ -1,0 +1,50 @@
+{
+  "id": "1208-053518-9bb8",
+  "kind": "3d",
+  "name": "creep-camp",
+  "status": "done",
+  "created": 1796708118.7077043,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "creep-camp"
+  },
+  "error": null,
+  "children": [],
+  "started": 1796709815.6320245,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 939.5,
+    "raw": {
+      "file_mb": 9.1,
+      "faces": 259676,
+      "vertices": 169433,
+      "extents": [
+        0.99,
+        0.8,
+        1.003
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.74,
+      "faces": 50000,
+      "vertices": 32997,
+      "extents": [
+        0.991,
+        0.8,
+        1.003
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 973.2
+}
