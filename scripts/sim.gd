@@ -702,6 +702,8 @@ func _release(e: Ent) -> void:
 			kind = "tower"
 		elif e.magic:
 			kind = "bolt"
+		elif e.sub == "siege":
+			kind = "shell"
 		projectiles.append({"pos": e.pos, "target": t.id, "dmg": dmg, "speed": e.proj_speed,
 			"src": e.id, "magic": e.magic, "kind": kind, "team": e.team, "splash": e.splash})
 	elif e.pos.distance_to(t.pos) <= e.atk_range + e.radius + t.radius + Cfg.MELEE_SLACK:
@@ -1321,7 +1323,7 @@ func _research_frac(e: Ent) -> float:
 
 
 const ENT_STRIDE := 13
-const PROJ_KINDS := ["arrow", "tower", "bolt"]
+const PROJ_KINDS := ["arrow", "tower", "bolt", "shell"]
 
 
 func snapshot() -> Dictionary:

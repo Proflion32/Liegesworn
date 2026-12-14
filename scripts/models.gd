@@ -25,10 +25,12 @@ const WEAPONS := {
 	"pike": [0.85, "R", 0.4, 10.0, 10.0], "crossbow": [0.4, "R", 0.1, 0.0, 10.0], "javelin": [0.6, "R", 0.4, 10.0, 10.0],
 	"drumstick": [0.2, "R", 0.2, 30.0, 25.0], "dagger": [0.22, "R", 0.15, 30.0, 25.0],
 	"pickaxe": [0.4, "R", 0.15, 20.0, 10.0], "mallet": [0.3, "L", 0.15, 20.0, -10.0],
+	"lance": [0.95, "R", 0.35, 10.0, 10.0], "bomb": [0.16, "R", 0.5, 0.0, 0.0], "boulder": [0.24, "R", 0.5, 0.0, 0.0],
 }
 
 const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
-	"covenant/levy": "covenant/ravenblade-dagger.glb"}
+	"covenant/levy": "covenant/ravenblade-dagger.glb", "bastion/shieldbearer": "bastion/captain-sword.glb",
+	"covenant/shadowblade": "covenant/ravenblade-dagger.glb"}
 
 static var _scenes := {}
 
@@ -123,7 +125,8 @@ static func weapons_of(key: String) -> Array:
 	for f in ResourceLoader.list_directory(ROOT + faction):
 		if f.begins_with(unit + "-") and f.ends_with(".glb") and WEAPONS.has(f.get_basename().get_slice("-", 1)):
 			out.append("%s/%s" % [faction, f])
-	if out.is_empty() and BORROWED.has(key) and has(BORROWED[key]):
+	var armed := out.any(func(rel: String) -> bool: return WEAPONS[rel.get_file().get_basename().get_slice("-", 1)][1] == "R")
+	if not armed and BORROWED.has(key) and has(BORROWED[key]):
 		out.append(BORROWED[key])
 	return out
 

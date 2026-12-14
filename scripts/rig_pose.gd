@@ -13,7 +13,8 @@ const ATTACK_TIME := 0.5
 const STRIKE := Cfg.ATTACK_POINT / ATTACK_TIME
 const STYLES := {"sword": "swing", "axe": "swing", "hammer": "swing", "club": "swing", "maul": "swing",
 	"scythe": "swing", "dagger": "swing", "drumstick": "swing", "spear": "thrust", "pike": "thrust",
-	"javelin": "throw", "sling": "throw", "bow": "shoot", "crossbow": "shoot", "staff": "cast", "lantern": "cast", "pickaxe": "swing"}
+	"javelin": "throw", "sling": "throw", "bow": "shoot", "crossbow": "shoot", "staff": "cast", "lantern": "cast", "pickaxe": "swing",
+	"lance": "thrust", "bomb": "throw", "boulder": "throw"}
 
 var fit: Node3D
 var skeleton: Skeleton3D
@@ -125,28 +126,31 @@ func pose_ready(t: float) -> void:
 
 # `a` runs 0..1 over ATTACK_TIME: wind up, strike at STRIKE, recover. Returns how far the body steps in.
 func pose_attack(a: float) -> float:
-	var up := smoothstep(0.0, STRIKE, a) * (1.0 - smoothstep(STRIKE, STRIKE + 0.12, a))
 	var hit := smoothstep(STRIKE - 0.05, STRIKE + 0.06, a) * (1.0 - smoothstep(0.55, 1.0, a))
 	var r := _arms_down()
 	var step := 0.0
 	match style:
 		"swing":
-			r["RightArm"].append([X, -160.0 * up - 75.0 * hit])
-			r["RightArm"].append([Y, -25.0 * up + 35.0 * hit])
-			r["LeftArm"].append([X, -35.0 * up - 15.0 * hit])
-			r["Spine1"] = [[X, -12.0 * up + 20.0 * hit], [Y, 28.0 * up - 26.0 * hit]]
-			step = 0.22 * hit
+			r["RightArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -165.0], [0.36, -35.0], [1.0, 0.0]])])
+			r["RightArm"].append([Y, _keys(a, [[0.0, 0.0], [0.24, -25.0], [0.36, 30.0], [1.0, 0.0]])])
+			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -35.0], [0.36, -15.0], [1.0, 0.0]])])
+			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.24, -12.0], [0.36, 18.0], [1.0, 0.0]])],
+				[Y, _keys(a, [[0.0, 0.0], [0.24, 26.0], [0.36, -24.0], [1.0, 0.0]])]]
+			step = _keys(a, [[0.0, 0.0], [0.24, -0.03], [0.36, 0.22], [1.0, 0.0]])
 		"thrust":
-			var reach := 55.0 * up + 85.0 * hit
-			r["RightArm"].append([X, -reach])
-			r["RightHand"] = [[X, 2.0 * minf(reach, 90.0)]]
-			r["LeftArm"].append([X, -40.0 * up - 50.0 * hit])
-			r["Spine1"] = [[X, -6.0 * up + 14.0 * hit], [Y, 28.0 * up - 20.0 * hit]]
-			step = 0.32 * hit
+			var reach := _keys(a, [[0.0, 0.0], [0.22, -45.0], [0.34, -95.0], [1.0, 0.0]])
+			r["RightArm"].append([X, reach])
+			r["RightHand"] = [[X, -reach]]
+			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.22, -60.0], [0.34, -90.0], [1.0, 0.0]])])
+			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.22, -6.0], [0.34, 14.0], [1.0, 0.0]])],
+				[Y, _keys(a, [[0.0, 0.0], [0.22, 28.0], [0.34, -20.0], [1.0, 0.0]])]]
+			step = _keys(a, [[0.0, 0.0], [0.22, -0.05], [0.34, 0.32], [1.0, 0.0]])
 		"throw":
-			r["RightArm"].append([X, -170.0 * up - 30.0 * hit])
-			r["Spine1"] = [[X, -12.0 * up + 18.0 * hit], [Y, 30.0 * up - 25.0 * hit]]
-			step = 0.12 * hit
+			r["RightArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -175.0], [0.36, -60.0], [1.0, 0.0]])])
+			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -50.0], [0.36, -20.0], [1.0, 0.0]])])
+			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.24, -14.0], [0.36, 18.0], [1.0, 0.0]])],
+				[Y, _keys(a, [[0.0, 0.0], [0.24, 30.0], [0.36, -25.0], [1.0, 0.0]])]]
+			step = _keys(a, [[0.0, 0.0], [0.24, -0.04], [0.36, 0.12], [1.0, 0.0]])
 		"shoot":
 			var aim := smoothstep(0.0, 0.2, a) * (1.0 - smoothstep(0.7, 1.0, a))
 			r["LeftArm"].append([X, -88.0 * aim])
@@ -155,10 +159,10 @@ func pose_attack(a: float) -> float:
 			r["Spine1"] = [[X, -7.0 * hit], [Y, 12.0 * aim]]
 			step = -0.08 * hit
 		"cast":
-			r["RightArm"].append([X, -150.0 * up - 20.0 * hit])
-			r["LeftArm"].append([X, -60.0 * up - 40.0 * hit])
-			r["Spine1"] = [[X, -12.0 * up + 12.0 * hit]]
-			step = 0.1 * hit
+			r["RightArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -150.0], [0.36, -100.0], [1.0, 0.0]])])
+			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -60.0], [0.36, -100.0], [1.0, 0.0]])])
+			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.24, -12.0], [0.36, 12.0], [1.0, 0.0]])]]
+			step = _keys(a, [[0.0, 0.0], [0.36, 0.1], [1.0, 0.0]])
 		_:
 			var left := int(a * 3.0) % 2 == 1
 			var jab := sin(PI * fmod(a * 3.0, 1.0))
@@ -172,6 +176,14 @@ func pose_attack(a: float) -> float:
 	r["RightLeg"] = [[X, 10.0]]
 	_apply(r, -0.02 - 0.03 * lunge)
 	return step * height
+
+
+# Eases between [time, value] keys.
+func _keys(a: float, keys: Array) -> float:
+	for i in range(1, keys.size()):
+		if a <= keys[i][0]:
+			return lerpf(keys[i - 1][1], keys[i][1], smoothstep(keys[i - 1][0], keys[i][0], a))
+	return keys[-1][1]
 
 
 # Holds `model` in a hand. `held` places the model relative to the hand in the model frame,

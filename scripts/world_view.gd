@@ -80,6 +80,7 @@ func _make_materials() -> void:
 	mats["gold"] = _mat(Color("#e0b546"), 0.35, 0.9)
 	mats["proj_arrow"] = _mat(Color("#f5e6c4"), 0.5, 0.0, 1.0)
 	mats["proj_bolt"] = _mat(Color("#a78bfa"), 0.2, 0.0, 4.0)
+	mats["proj_shell"] = _mat(Color("#3f3a36"), 0.7, 0.2, 0.0)
 	mats["ring_me"] = _mat(Color("#facc15"), 0.4, 0.0, 1.5)
 	var sel := _mat(Color("#86efac"), 0.5, 0.0, 1.2)
 	sel.albedo_color.a = 0.85
@@ -943,7 +944,7 @@ func _update_projectiles(projs: PackedFloat32Array) -> void:
 			mi.visible = false
 			continue
 		var kind := int(projs[i * 4 + 2])
-		var pos := Vector3(projs[i * 4], 1.2 if kind != 1 else 4.2, projs[i * 4 + 1])
+		var pos := Vector3(projs[i * 4], [1.2, 4.2, 1.2, 2.4][kind], projs[i * 4 + 1])
 		var travel := pos - mi.position
 		mi.visible = true
 		if kind == 0 and _arrow[0] != null:
@@ -956,7 +957,10 @@ func _update_projectiles(projs: PackedFloat32Array) -> void:
 			continue
 		mi.mesh = _orb
 		mi.transform = Transform3D(Basis(), pos)
-		if kind == 2:
+		if kind == 3:
+			mi.material_override = mats["proj_shell"]
+			mi.scale = Vector3.ONE * 2.4
+		elif kind == 2:
 			mi.material_override = mats["proj_bolt"]
 			mi.scale = Vector3.ONE * 2.2
 		elif kind == 1:
