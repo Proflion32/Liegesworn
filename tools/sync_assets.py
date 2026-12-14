@@ -17,7 +17,7 @@ UNITS = {
 }
 BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "workshop", "tower"]
 CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback"]
-ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack"]
+ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack", "creep-camp"]
 
 
 def wanted(src):

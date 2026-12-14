@@ -37,6 +37,7 @@ func build(m: MapData) -> void:
 	_build_terrain()
 	_build_foliage()
 	_build_base_decor()
+	_build_camps()
 
 
 func _mat(color: Color, rough := 0.8, metal := 0.0, emit := 0.0) -> StandardMaterial3D:
@@ -505,6 +506,17 @@ func make_struct(team: int, key: String) -> Node3D:
 		scaffold.name = "Scaffold"
 		root.add_child(scaffold)
 	return root
+
+
+func _build_camps() -> void:
+	for camp in Cfg.CREEP_CAMPS:
+		var marker := Models.fitted("env/creep-camp.glb", 0.0, 2.2)
+		if marker == null:
+			return
+		var at: Vector2 = camp[0]
+		marker.position = Vector3(at.x, 0, at.y)
+		marker.rotation.y = _face_centre(at)
+		add_child(marker)
 
 
 func make_creep(key: String) -> Node3D:

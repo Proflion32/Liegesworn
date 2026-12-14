@@ -24,6 +24,7 @@ const WEAPONS := {
 	"maul": [0.5, "R", 0.2, 25.0, 20.0], "scythe": [0.7, "R", 0.4, 10.0, 15.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
 	"pike": [0.85, "R", 0.4, 10.0, 10.0], "crossbow": [0.4, "R", 0.1, 0.0, 10.0], "javelin": [0.6, "R", 0.4, 10.0, 10.0],
 	"drumstick": [0.2, "R", 0.2, 30.0, 25.0], "dagger": [0.22, "R", 0.15, 30.0, 25.0],
+	"pickaxe": [0.4, "R", 0.15, 20.0, 10.0], "mallet": [0.3, "L", 0.15, 20.0, -10.0],
 }
 
 const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
