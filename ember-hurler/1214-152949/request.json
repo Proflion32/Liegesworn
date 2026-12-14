@@ -1,0 +1,17 @@
+{
+  "name": "ember-hurler",
+  "prompt": "Image 1 shows the art style only: a cute stylised fantasy hero rendered like a character from a high-quality animated feature film. Match its rendering, smooth suede-like surfaces, proportions, head size and framing exactly, but do not copy its species, colours, clothes or armour. The body surface is smooth like soft suede with the animal's colours and markings painted on as clean soft-edged shapes: absolutely no fur strands, no hair, no fuzz, no whiskers and no surface texture. Rounded chunky proportions, big head, big glossy eyes with a white highlight, a clean simple readable face. Clothes and armour are a few large smooth simple shapes, matte, with no weave, stitching, scratches, rivets, spikes, writing or letters, nothing dangling. Full body, front view, T-pose with both arms held straight out horizontally to the sides at shoulder height, elbows straight, clearly away from the body, paws open and empty, legs straight and slightly apart, whole figure inside the frame with space around it. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text. The faction palette is rust orange, deep charcoal, warm leather brown and ember yellow accents; tough and rowdy but cute and friendly, not scary. An anthropomorphic mountain ram boulder hurler with a normal ram face and two big smooth curled horns: chunky smooth grey-cream body painted in flat colour. Wearing a dark leather harness across the chest, a rust orange loincloth wrap, ember yellow wrist wraps and fur-free leather boots.",
+  "refs": [
+    "bastion-captain-suede/1202-073820/image_2.png"
+  ],
+  "count": 4,
+  "smooth": true,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    328204571,
+    328204572,
+    328204573,
+    328204574
+  ],
+  "errors": []
+}

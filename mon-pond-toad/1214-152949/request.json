@@ -1,0 +1,15 @@
+{
+  "name": "mon-pond-toad",
+  "prompt": "Single cute chunky stylised fantasy creature for a MOBA game, hand-painted texture style like World of Warcraft and Dota 2 creatures, smooth rounded friendly shapes, big expressive eyes, painted surface detail and colour variation. Standing upright on two legs in a T-pose with arms straight out to the sides, full body, front view, centred with space around it, no weapons, no ground, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A huge round grumpy pond toad standing upright: a wide smooth olive-green body with a pale yellow belly, lily pads growing on its back and head, big sleepy golden eyes, thick short arms and legs.",
+  "refs": [],
+  "count": 4,
+  "smooth": false,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1297365103,
+    1297365104,
+    1297365105,
+    1297365106
+  ],
+  "errors": []
+}

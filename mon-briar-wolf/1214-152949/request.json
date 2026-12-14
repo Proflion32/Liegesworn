@@ -1,0 +1,15 @@
+{
+  "name": "mon-briar-wolf",
+  "prompt": "Single cute chunky stylised fantasy creature for a MOBA game, hand-painted texture style like World of Warcraft and Dota 2 creatures, smooth rounded friendly shapes, big expressive eyes, painted surface detail and colour variation. Standing upright on two legs in a T-pose with arms straight out to the sides, full body, front view, centred with space around it, no weapons, no ground, no writing. Soft even lighting, isolated on a pure flat white background, no cast shadow. A scrappy briar wolf standing on its hind legs: a lean grey-green wolf body with a short smooth tail, patches of bark-like armour on its shoulders, a little crown of leaves and thorny twigs, glowing amber eyes, clawed paws.",
+  "refs": [],
+  "count": 4,
+  "smooth": false,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    1300341071,
+    1300341072,
+    1300341073,
+    1300341074
+  ],
+  "errors": []
+}
