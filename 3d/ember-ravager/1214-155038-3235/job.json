@@ -1,0 +1,53 @@
+{
+  "id": "1214-155038-3235",
+  "kind": "3d",
+  "name": "ember-ravager",
+  "status": "done",
+  "created": 1797263438.8391879,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-ravager",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797264234.423854,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 659.0,
+    "raw": {
+      "file_mb": 10.13,
+      "faces": 273816,
+      "vertices": 197362,
+      "extents": [
+        1.003,
+        0.928,
+        0.56
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.85,
+      "faces": 25000,
+      "vertices": 19479,
+      "extents": [
+        1.005,
+        0.928,
+        0.56
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 697.6
+}

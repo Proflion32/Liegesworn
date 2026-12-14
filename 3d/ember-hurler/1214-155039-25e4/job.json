@@ -1,0 +1,53 @@
+{
+  "id": "1214-155039-25e4",
+  "kind": "3d",
+  "name": "ember-hurler",
+  "status": "done",
+  "created": 1797263439.2455957,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "ember-hurler",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797264299.365652,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 729.8,
+    "raw": {
+      "file_mb": 10.78,
+      "faces": 282678,
+      "vertices": 205397,
+      "extents": [
+        1.003,
+        0.988,
+        0.513
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.47,
+      "faces": 25000,
+      "vertices": 18962,
+      "extents": [
+        1.005,
+        0.988,
+        0.513
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 754.7
+}

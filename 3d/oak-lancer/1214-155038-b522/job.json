@@ -1,0 +1,53 @@
+{
+  "id": "1214-155038-b522",
+  "kind": "3d",
+  "name": "oak-lancer",
+  "status": "done",
+  "created": 1797263438.1311066,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "oak-lancer",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797263438.2781699,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 835.3,
+    "raw": {
+      "file_mb": 13.24,
+      "faces": 294810,
+      "vertices": 270595,
+      "extents": [
+        0.957,
+        1.003,
+        0.575
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.16,
+      "faces": 25000,
+      "vertices": 21780,
+      "extents": [
+        0.959,
+        1.003,
+        0.574
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 861.1
+}
