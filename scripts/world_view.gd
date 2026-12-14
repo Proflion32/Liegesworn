@@ -649,6 +649,12 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 				sfx.play("level_up", visuals[ev[1]]["target"])
 		elif ev[0] == "hit" and visuals.has(ev[1]):
 			_hit_fx(visuals[ev[1]], int(ev[2]))
+		elif ev[0] == "splash":
+			var at := Vector3(ev[1], 0.0, ev[2])
+			var col := Color("#a78bfa") if ev[4] else Color("#f59e0b")
+			_spawn_ring_fx(at, col, float(ev[3]) * 2.0, 0.4)
+			_burst(at + Vector3(0, 0.3, 0), col if ev[4] else Color("#8a7a66"), 24, 3.5, 0.18, 0.6)
+			sfx.play("magic_hit" if ev[4] else "slam", at, -6.0)
 		elif ev[0] == "heal" and visuals.has(ev[1]):
 			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#86efac"), 1.0, 0.4)
 	var me: Array = hero_info.get(my_hero_id, [])

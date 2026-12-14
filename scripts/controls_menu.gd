@@ -33,6 +33,11 @@ func _ready() -> void:
 	_hint.text = "Click a key to change it, then press the new key. Esc cancels, Backspace clears."
 	_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
 	vb.add_child(_hint)
+	var mouse := Label.new()
+	mouse.text = "Right-click: move or attack   ·   Shift + order: queue it   ·   Shift + click: add to selection   ·   Double-click: select all of that type   ·   Ctrl + number: save a group"
+	mouse.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mouse.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+	vb.add_child(mouse)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(scroll)

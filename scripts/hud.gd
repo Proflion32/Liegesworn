@@ -244,6 +244,7 @@ func _ready() -> void:
 
 
 func alert(text: String) -> void:
+	UiSound.play("error")
 	_alert.text = text
 	_alert.modulate.a = 1.0
 	_alert_t = 2.0

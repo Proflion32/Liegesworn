@@ -13,6 +13,7 @@ config/icon="res://icon.svg"
 
 Net="*res://scripts/net.gd"
 Music="*res://scripts/music.gd"
+UiSound="*res://scripts/ui_sound.gd"
 
 [display]
 

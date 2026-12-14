@@ -459,7 +459,10 @@ func _on_card_click(event: InputEvent, i: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var a: Dictionary = _slots[i] if i < _slots.size() else {}
 		if not a.is_empty() and a["enabled"]:
+			UiSound.play("ui_click")
 			a["run"].call()
+		elif not a.is_empty():
+			game.hud.alert(a["reason"])
 		accept_event()
 
 

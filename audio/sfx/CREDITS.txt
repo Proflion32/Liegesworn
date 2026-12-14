@@ -56,3 +56,10 @@ crumble_2.ogg	75-cc0-breaking-falling-hit-sfx	bfh1_rock_falling_03.ogg
 crumble_3.ogg	75-cc0-breaking-falling-hit-sfx	bfh1_breaking_03.ogg
 respawn_1.ogg	cute-mission-complete	complete_0.wav
 respawn_2.ogg	fantasy-magic-spell	fantasy_magic_button_1.mp3
+ui_click_1.ogg	kenney-interface-sounds	click_004.wav
+ui_click_2.ogg	kenney-interface-sounds	click_002.wav
+order_1.ogg	kenney-interface-sounds	select_001.wav
+order_2.ogg	kenney-interface-sounds	tick_002.wav
+order_attack_1.ogg	kenney-interface-sounds	drop_002.wav
+order_attack_2.ogg	kenney-interface-sounds	pluck_001.wav
+error_1.ogg	kenney-interface-sounds	error_004.wav

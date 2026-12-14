@@ -10,6 +10,8 @@ const Commander = preload("res://scripts/commander.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 
 const INTRO_SECONDS := 45.0
+const MOVE_COLOR := Color("#4ade80")
+const ATTACK_COLOR := Color("#f87171")
 const COMMANDED := [Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.KEEP]
 const FIGHTERS := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.SOLDIER]
 
@@ -155,10 +157,12 @@ func _commander_keys() -> Array:
 
 func ping(at: Vector3, col: Color) -> void:
 	world.order_marker(at, col)
+	UiSound.play("order_attack" if col == ATTACK_COLOR else "order")
 
 
 func flash(id: int, col: Color) -> void:
 	world.flash_unit(id, col)
+	UiSound.play("order_attack" if col == ATTACK_COLOR else "order")
 
 
 func _update_music(snap: Dictionary) -> void:
@@ -252,11 +256,11 @@ func _order_at(screen: Vector2, attack_move: bool) -> void:
 	var enemy := _enemy_under(screen)
 	if enemy >= 0:
 		Net.send_command({"t": "attack", "target": enemy})
-		flash(enemy, Color("#f87171"))
+		flash(enemy, ATTACK_COLOR)
 		return
 	var g := rig.ground_point(screen)
 	Net.send_command({"t": "amove" if attack_move else "move", "x": g.x, "y": g.z})
-	ping(g, Color("#f87171") if attack_move else Color("#4ade80"))
+	ping(g, ATTACK_COLOR if attack_move else MOVE_COLOR)
 
 
 func _cast_at_cursor() -> void:

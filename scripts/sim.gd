@@ -29,6 +29,7 @@ class Ent:
 	var swing := 0.0
 	var swing_target := -1
 	var vs_struct := 1.0
+	var queued := []
 	var speed := 0.0
 	var sight := 6.0
 	var ranged := false
@@ -410,11 +411,11 @@ func _unit_act(e: Ent, dt: float, idle_range: float) -> void:
 	match e.order:
 		"move":
 			if _follow_path(e, e.order_pos, dt):
-				e.order = "idle"
+				_finish_order(e)
 		"attack":
 			var t := _valid_target(e)
 			if t == null:
-				e.order = "idle"
+				_finish_order(e)
 				return
 			if _in_range(e, t):
 				_attack(e, t)
@@ -440,7 +441,7 @@ func _unit_act(e: Ent, dt: float, idle_range: float) -> void:
 					_follow_path(e, t.pos, dt)
 			elif e.order == "amove":
 				if _follow_path(e, e.order_pos, dt):
-					e.order = "idle"
+					_finish_order(e)
 
 
 func _hero_bot(e: Ent) -> void:
@@ -896,6 +897,7 @@ func _update_projectiles(dt: float) -> void:
 		if d.length() <= step_len + t.radius:
 			_damage(t, p["dmg"], p["src"], p["magic"])
 			if p.get("splash", 0.0) > 0.0:
+				events.append(["splash", t.pos.x, t.pos.y, p["splash"], p["magic"]])
 				for o: Ent in ents.values():
 					if o != t and o.alive and o.team == t.team and o.kind != Kind.MINE and o.pos.distance_to(t.pos) < p["splash"]:
 						_damage(o, p["dmg"] * 0.5, p["src"], p["magic"])
@@ -1061,7 +1063,7 @@ func _commander_command(team: int, cmd: Dictionary) -> void:
 				if u != null:
 					units.append(u)
 			_order_units(team, units, String(cmd.get("o", "move")), Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))),
-				int(cmd.get("target", -1)))
+				int(cmd.get("target", -1)), bool(cmd.get("q", false)))
 		"train":
 			var b := _owned(team, int(cmd.get("b", -1)), [Kind.KEEP, Kind.STRUCT])
 			var key := String(cmd.get("u", ""))
@@ -1127,7 +1129,7 @@ func _researching(team: int, key: String) -> bool:
 	return false
 
 
-func _order_units(team: int, units: Array, o: String, pos: Vector2, target_id: int) -> void:
+func _order_units(team: int, units: Array, o: String, pos: Vector2, target_id: int, queue := false) -> void:
 	var t: Ent = ents.get(target_id)
 	pos = _clamp_map(pos)
 	for i in units.size():
@@ -1145,26 +1147,41 @@ func _order_units(team: int, units: Array, o: String, pos: Vector2, target_id: i
 			u.order_pos = spot
 			u.path = PackedVector2Array()
 			continue
-		u.path = PackedVector2Array()
-		match o:
-			"attack":
-				if t != null and t.alive and t.team != team and t.kind != Kind.MINE:
-					u.order = "attack"
-					u.target_id = t.id
-				else:
-					u.order = "move"
-					u.order_pos = spot
-			"amove":
-				u.order = "amove"
-				u.order_pos = spot
-				u.target_id = -1
-			"stop":
-				u.order = "idle"
-				u.target_id = -1
-			_:
+		if queue and u.order != "idle" and o != "stop":
+			u.queued.append([o, spot, target_id])
+			continue
+		u.queued.clear()
+		_apply_order(u, o, spot, t)
+
+
+func _apply_order(u: Ent, o: String, spot: Vector2, t: Ent) -> void:
+	u.path = PackedVector2Array()
+	match o:
+		"attack":
+			if t != null and t.alive and t.team != u.team and t.kind != Kind.MINE:
+				u.order = "attack"
+				u.target_id = t.id
+			else:
 				u.order = "move"
 				u.order_pos = spot
-				u.target_id = -1
+		"amove":
+			u.order = "amove"
+			u.order_pos = spot
+			u.target_id = -1
+		"stop":
+			u.order = "idle"
+			u.target_id = -1
+		_:
+			u.order = "move"
+			u.order_pos = spot
+			u.target_id = -1
+
+
+func _finish_order(e: Ent) -> void:
+	e.order = "idle"
+	if not e.queued.is_empty():
+		var q: Array = e.queued.pop_front()
+		_apply_order(e, q[0], q[1], ents.get(q[2]))
 
 
 func _formation(i: int, n: int) -> Vector2:

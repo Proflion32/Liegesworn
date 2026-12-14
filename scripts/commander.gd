@@ -297,7 +297,7 @@ func _gather(workers: Array) -> void:
 
 func _order(ids: Array, o: String, at: Vector2, target: int) -> void:
 	if not ids.is_empty():
-		Net.send_command({"t": "order", "ids": ids, "o": o, "x": at.x, "y": at.y, "target": target})
+		Net.send_command({"t": "order", "ids": ids, "o": o, "x": at.x, "y": at.y, "target": target, "q": Input.is_key_pressed(KEY_SHIFT)})
 
 
 func _set_mode(m: String) -> void:
@@ -615,10 +615,10 @@ func _target_order(screen: Vector2, m: String) -> void:
 		var enemy := pick(screen, func(v: Dictionary) -> bool: return v["team"] != team() and int(v["kind"]) != Sim.Kind.MINE)
 		if enemy >= 0:
 			_order(units, "attack", at, enemy)
-			game.flash(enemy, Color("#f87171"))
+			game.flash(enemy, game.ATTACK_COLOR)
 			return
 	_order(units, m, at, -1)
-	game.ping(g, Color("#f87171") if m == "amove" else Color("#4ade80"))
+	game.ping(g, game.ATTACK_COLOR if m == "amove" else game.MOVE_COLOR)
 
 
 func minimap_order(tile: Vector2) -> void:
@@ -630,7 +630,7 @@ func minimap_order(tile: Vector2) -> void:
 		_show_rally()
 	else:
 		_order(units, "amove" if mode == "amove" else "move", tile, -1)
-		game.ping(Vector3(tile.x, 0, tile.y), Color("#f87171") if mode == "amove" else Color("#4ade80"))
+		game.ping(Vector3(tile.x, 0, tile.y), game.ATTACK_COLOR if mode == "amove" else game.MOVE_COLOR)
 	cancel_mode()
 
 
@@ -649,7 +649,7 @@ func _smart_order(screen: Vector2) -> void:
 	var t := vis(target)
 	if t.is_empty():
 		_order(units, "move", at, -1)
-		game.ping(g, Color("#4ade80"))
+		game.ping(g, game.MOVE_COLOR)
 	elif int(t["kind"]) == Sim.Kind.MINE:
 		_order(workers, "mine", at, target)
 		_order(soldiers, "move", at, -1)
@@ -660,4 +660,4 @@ func _smart_order(screen: Vector2) -> void:
 		game.flash(target, Color("#facc15"))
 	else:
 		_order(units, "attack", at, target)
-		game.flash(target, Color("#f87171"))
+		game.flash(target, game.ATTACK_COLOR)
