@@ -615,7 +615,7 @@ func _target_order(screen: Vector2, m: String) -> void:
 		var enemy := pick(screen, func(v: Dictionary) -> bool: return v["team"] != team() and int(v["kind"]) != Sim.Kind.MINE)
 		if enemy >= 0:
 			_order(units, "attack", at, enemy)
-			game.ping(vis(enemy)["target"], Color("#f87171"))
+			game.flash(enemy, Color("#f87171"))
 			return
 	_order(units, m, at, -1)
 	game.ping(g, Color("#f87171") if m == "amove" else Color("#4ade80"))
@@ -630,6 +630,7 @@ func minimap_order(tile: Vector2) -> void:
 		_show_rally()
 	else:
 		_order(units, "amove" if mode == "amove" else "move", tile, -1)
+		game.ping(Vector3(tile.x, 0, tile.y), Color("#f87171") if mode == "amove" else Color("#4ade80"))
 	cancel_mode()
 
 
@@ -652,11 +653,11 @@ func _smart_order(screen: Vector2) -> void:
 	elif int(t["kind"]) == Sim.Kind.MINE:
 		_order(workers, "mine", at, target)
 		_order(soldiers, "move", at, -1)
-		game.ping(t["target"], Color("#facc15"))
+		game.flash(target, Color("#facc15"))
 	elif t["team"] == team():
 		_order(workers, "build", at, target)
 		_order(soldiers, "move", at, -1)
-		game.ping(t["target"], Color("#facc15"))
+		game.flash(target, Color("#facc15"))
 	else:
 		_order(units, "attack", at, target)
-		game.ping(t["target"], Color("#f87171"))
+		game.flash(target, Color("#f87171"))

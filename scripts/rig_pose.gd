@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Cfg = preload("res://scripts/config.gd")
+
 # Procedural poses for the Mixamo skeleton the rig factory produces. Rotations are written in the
 # model's own frame (Y up, facing +Z) and converted to each bone's local space at its rest pose.
 
@@ -8,7 +10,7 @@ const X := Vector3.RIGHT
 const Y := Vector3.UP
 const Z := Vector3.BACK
 const ATTACK_TIME := 0.5
-const STRIKE := 0.3
+const STRIKE := Cfg.ATTACK_POINT / ATTACK_TIME
 const STYLES := {"sword": "swing", "axe": "swing", "hammer": "swing", "club": "swing", "maul": "swing",
 	"scythe": "swing", "dagger": "swing", "drumstick": "swing", "spear": "thrust", "pike": "thrust",
 	"javelin": "throw", "sling": "throw", "bow": "shoot", "crossbow": "shoot", "staff": "cast", "lantern": "cast", "pickaxe": "swing"}
@@ -17,6 +19,9 @@ var fit: Node3D
 var skeleton: Skeleton3D
 var height := 1.0
 var style := "punch"
+var blend := 1.0
+var _pose := {}
+var _bob := 0.0
 var _to_skel: Basis
 var _from_skel: Basis
 var _idx := {}
@@ -61,8 +66,13 @@ func _apply(rots: Dictionary, bob: float) -> void:
 			r = Basis(step[0], deg_to_rad(step[1])) * r
 		var g: Basis = _rest_global[short]
 		var delta := g.inverse() * (_to_skel * r * _from_skel) * g
-		skeleton.set_bone_pose_rotation(_idx[short], (_rest_local[short] * delta).get_rotation_quaternion())
-	fit.position.y = bob * height
+		var q: Quaternion = (_rest_local[short] * delta).get_rotation_quaternion()
+		if _pose.has(short):
+			q = (_pose[short] as Quaternion).slerp(q, blend)
+		_pose[short] = q
+		skeleton.set_bone_pose_rotation(_idx[short], q)
+	_bob = lerpf(_bob, bob, blend)
+	fit.position.y = _bob * height
 
 
 func _arms_down() -> Dictionary:
@@ -89,6 +99,30 @@ func pose_walk(phase: float) -> void:
 	_apply(r, absf(s) * 0.035)
 
 
+func pose_ready(t: float) -> void:
+	var s := sin(t * 3.4)
+	var r := _arms_down()
+	match style:
+		"shoot":
+			r["LeftArm"].append([X, -45.0])
+			r["RightArm"].append([X, -35.0])
+		"cast":
+			r["RightArm"].append([X, -40.0 - 4.0 * s])
+			r["LeftArm"].append([X, -25.0])
+		"punch":
+			r["LeftArm"].append([X, -70.0 - 5.0 * s])
+			r["RightArm"].append([X, -60.0 + 5.0 * s])
+		_:
+			r["RightArm"].append([X, -50.0 - 5.0 * s])
+			r["LeftArm"].append([X, -30.0])
+	r["Spine1"] = [[X, 6.0], [Y, 8.0]]
+	r["LeftUpLeg"] = [[X, -14.0]]
+	r["RightUpLeg"] = [[X, 10.0]]
+	r["LeftLeg"] = [[X, 14.0]]
+	r["RightLeg"] = [[X, 10.0]]
+	_apply(r, -0.02 + 0.006 * s)
+
+
 # `a` runs 0..1 over ATTACK_TIME: wind up, strike at STRIKE, recover. Returns how far the body steps in.
 func pose_attack(a: float) -> float:
 	var up := smoothstep(0.0, STRIKE, a) * (1.0 - smoothstep(STRIKE, STRIKE + 0.12, a))
@@ -97,10 +131,11 @@ func pose_attack(a: float) -> float:
 	var step := 0.0
 	match style:
 		"swing":
-			r["RightArm"].append([X, -165.0 * up - 70.0 * hit])
-			r["LeftArm"].append([X, -25.0 * up])
-			r["Spine1"] = [[X, -10.0 * up + 16.0 * hit], [Y, 22.0 * up - 18.0 * hit]]
-			step = 0.18 * hit
+			r["RightArm"].append([X, -160.0 * up - 75.0 * hit])
+			r["RightArm"].append([Y, -25.0 * up + 35.0 * hit])
+			r["LeftArm"].append([X, -35.0 * up - 15.0 * hit])
+			r["Spine1"] = [[X, -12.0 * up + 20.0 * hit], [Y, 28.0 * up - 26.0 * hit]]
+			step = 0.22 * hit
 		"thrust":
 			var reach := 55.0 * up + 85.0 * hit
 			r["RightArm"].append([X, -reach])
@@ -130,7 +165,12 @@ func pose_attack(a: float) -> float:
 			r["LeftArm" if left else "RightArm"].append([X, -95.0 * jab])
 			r["Spine1"] = [[Y, (14.0 if left else -14.0) * jab], [X, 8.0 * jab]]
 			step = 0.15 * jab
-	_apply(r, 0.0)
+	var lunge := maxf(0.0, step) / 0.32
+	r["LeftUpLeg"] = [[X, -14.0 - 22.0 * lunge]]
+	r["RightUpLeg"] = [[X, 10.0 + 14.0 * lunge]]
+	r["LeftLeg"] = [[X, 14.0 + 10.0 * lunge]]
+	r["RightLeg"] = [[X, 10.0]]
+	_apply(r, -0.02 - 0.03 * lunge)
 	return step * height
 
 

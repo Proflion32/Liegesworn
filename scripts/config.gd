@@ -2,6 +2,8 @@ extends RefCounted
 
 const TICK_RATE := 20
 const TICK_DT := 1.0 / 20.0
+const ATTACK_POINT := 0.15
+const MELEE_SLACK := 0.6
 const SNAPSHOT_EVERY := 2
 
 const MAP_W := 104
@@ -107,21 +109,29 @@ const SOLDIERS := {
 	"support": {"cost": 100.0, "time": 22.0, "supply": 2, "hp": 175.0, "dmg": 10.0, "range": 4.5, "atk_cd": 1.4,
 		"speed": 2.9, "armor": 0.0, "radius": 0.32, "sight": 8.0, "bounty": 30.0, "xp": 36.0, "height": 1.35,
 		"ranged": true, "proj_speed": 12.0},
+	"elite": {"cost": 210.0, "time": 34.0, "supply": 4, "hp": 720.0, "dmg": 36.0, "range": 1.3, "atk_cd": 1.2,
+		"speed": 3.0, "armor": 4.0, "radius": 0.45, "sight": 8.0, "bounty": 60.0, "xp": 80.0, "height": 1.75},
+	"siege": {"cost": 180.0, "time": 30.0, "supply": 3, "hp": 300.0, "dmg": 48.0, "range": 7.5, "atk_cd": 2.6,
+		"speed": 2.4, "armor": 1.0, "radius": 0.4, "sight": 9.0, "bounty": 45.0, "xp": 60.0, "height": 1.5,
+		"ranged": true, "proj_speed": 9.0, "splash": 1.3, "vs_struct": 2.5},
 }
-const ROLE_KEYS := ["melee", "ranged", "tank", "support"]
+const ROLE_KEYS := ["melee", "ranged", "tank", "support", "elite", "siege"]
 
 const FACTION_UNITS := {
-	"bastion": {"worker": "worker", "melee": "pikeman", "ranged": "crossbow", "tank": "shieldbearer", "support": "cleric"},
-	"horde": {"worker": "worker", "melee": "brawler", "ranged": "spearthrower", "tank": "charger", "support": "drummer"},
-	"covenant": {"worker": "worker", "melee": "ravenblade", "ranged": "owlarcher", "tank": "catknight", "support": "mothmage"},
+	"bastion": {"worker": "worker", "melee": "pikeman", "ranged": "crossbow", "tank": "shieldbearer", "support": "cleric",
+		"elite": "lancer", "siege": "sapper"},
+	"horde": {"worker": "worker", "melee": "brawler", "ranged": "spearthrower", "tank": "charger", "support": "drummer",
+		"elite": "ravager", "siege": "hurler"},
+	"covenant": {"worker": "worker", "melee": "ravenblade", "ranged": "owlarcher", "tank": "catknight", "support": "mothmage",
+		"elite": "shadowblade", "siege": "hexcaster"},
 }
 const UNIT_NAMES := {
 	"bastion": {"worker": "Beaver Builder", "melee": "Hedgehog Pikeman", "ranged": "Squirrel Crossbow",
-		"tank": "Badger Shieldbearer", "support": "Rabbit Cleric"},
+		"tank": "Badger Shieldbearer", "support": "Rabbit Cleric", "elite": "Rabbit Lancer", "siege": "Beaver Sapper"},
 	"horde": {"worker": "Goat Hauler", "melee": "Boar Brawler", "ranged": "Lynx Spearthrower",
-		"tank": "Ram Charger", "support": "Ox War Drummer"},
+		"tank": "Ram Charger", "support": "Ox War Drummer", "elite": "Bull Ravager", "siege": "Ram Boulder Hurler"},
 	"covenant": {"worker": "Bat Lamplighter", "melee": "Raven Blade", "ranged": "Owl Archer",
-		"tank": "Cat Knight", "support": "Moth Mage"},
+		"tank": "Cat Knight", "support": "Moth Mage", "elite": "Lynx Shadowblade", "siege": "Raven Hexcaster"},
 }
 const SUPPORT_ROLE := {
 	"bastion": {"kind": "heal", "amount": 22.0, "desc": "Heals the most wounded ally nearby."},
@@ -132,6 +142,8 @@ const ROLE_DESC := {
 	"melee": "Sturdy frontline fighter.",
 	"ranged": "Fires from range; fragile up close.",
 	"tank": "Heavily armoured, soaks damage and towers.",
+	"elite": "Costly champion that wins close fights.",
+	"siege": "Long-range splash, deals 2.5x damage to buildings.",
 }
 const FACTION_PERKS := {
 	"bastion": {"desc": "Hearthlight: buildings have +25% health.", "struct_hp": 1.25},
@@ -217,16 +229,26 @@ const CREEPS := {
 		"armor": 4.0, "radius": 0.7, "height": 1.6, "bounty": 90.0, "xp": 140.0},
 	"mossback": {"name": "Mossback", "hp": 1600.0, "dmg": 48.0, "range": 1.4, "atk_cd": 1.8, "speed": 2.0,
 		"armor": 6.0, "radius": 0.9, "height": 2.2, "bounty": 160.0, "xp": 240.0},
+	"briar-wolf": {"name": "Briar Wolf", "hp": 380.0, "dmg": 20.0, "range": 0.9, "atk_cd": 0.9, "speed": 3.4, "armor": 1.0,
+		"radius": 0.4, "height": 1.25, "bounty": 30.0, "xp": 45.0},
+	"pond-toad": {"name": "Pond Toad", "hp": 900.0, "dmg": 30.0, "range": 1.1, "atk_cd": 1.6, "speed": 2.0, "armor": 5.0,
+		"radius": 0.75, "height": 1.5, "bounty": 70.0, "xp": 110.0},
+	"lantern-wisp": {"name": "Lantern Wisp", "hp": 220.0, "dmg": 20.0, "range": 4.5, "atk_cd": 1.5, "speed": 2.8,
+		"armor": 0.0, "radius": 0.3, "height": 0.95, "bounty": 24.0, "xp": 36.0, "ranged": true, "magic": true},
 }
 const CAMP_TYPES := {
 	"small": ["thornling", "thornling", "puffcap-caller"],
 	"medium": ["shellback-crab", "toadstool-sprout", "toadstool-sprout"],
 	"large": ["stag-beetle-brute", "thornling", "puffcap-caller"],
 	"ancient": ["mossback"],
+	"den": ["briar-wolf", "briar-wolf", "lantern-wisp"],
+	"pond": ["pond-toad", "lantern-wisp", "toadstool-sprout"],
 }
 const CREEP_CAMPS := [
 	[Vector2(30, 58), "small"], [Vector2(74, 46), "small"],
 	[Vector2(46, 62), "medium"], [Vector2(58, 42), "medium"],
 	[Vector2(38, 30), "small"], [Vector2(66, 74), "small"],
 	[Vector2(26, 44), "large"], [Vector2(78, 60), "large"],
+	[Vector2(20, 22), "den"], [Vector2(84, 82), "den"],
+	[Vector2(50, 18), "pond"], [Vector2(54, 86), "pond"],
 ]

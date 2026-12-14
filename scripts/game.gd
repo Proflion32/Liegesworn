@@ -87,6 +87,19 @@ func on_peer_left(peer: int) -> void:
 		sim.commander_left(peer)
 
 
+func _process(_delta: float) -> void:
+	if world == null:
+		return
+	var vp := get_viewport()
+	var mouse := vp.get_mouse_position()
+	if vp.gui_get_hovered_control() != null:
+		world.set_hover(-1)
+	elif commander != null:
+		world.set_hover(commander.pick(mouse, func(_v: Dictionary) -> bool: return true))
+	else:
+		world.set_hover(_enemy_under(mouse))
+
+
 func _physics_process(delta: float) -> void:
 	if not authority or sim == null or (hud != null and hud.paused and not Net.online):
 		return
@@ -141,7 +154,11 @@ func _commander_keys() -> Array:
 
 
 func ping(at: Vector3, col: Color) -> void:
-	world._spawn_ring_fx(at, col, 1.2, 0.35)
+	world.order_marker(at, col)
+
+
+func flash(id: int, col: Color) -> void:
+	world.flash_unit(id, col)
 
 
 func _update_music(snap: Dictionary) -> void:
@@ -180,7 +197,10 @@ func _update_music(snap: Dictionary) -> void:
 		_fight_at = now
 	var calm := now - _fight_at > 8.0
 	if commander != null:
-		Music.play(_theme() if calm else ("battle_intense" if now > 900.0 else "battle"))
+		if calm:
+			Music.play(_theme() if now < INTRO_SECONDS else "commander")
+		else:
+			Music.play("battle_intense" if now > 900.0 else "commander_war")
 		return
 	var me: Vector2 = mine[0] if not mine.is_empty() else Vector2.INF
 	var off_lane := me != Vector2.INF and not world.map.tile_at(int(me.x), int(me.y)) in [MapData.T_PATH, MapData.T_PLAZA]
@@ -232,7 +252,7 @@ func _order_at(screen: Vector2, attack_move: bool) -> void:
 	var enemy := _enemy_under(screen)
 	if enemy >= 0:
 		Net.send_command({"t": "attack", "target": enemy})
-		ping(world.visuals[enemy]["target"], Color("#f87171"))
+		flash(enemy, Color("#f87171"))
 		return
 	var g := rig.ground_point(screen)
 	Net.send_command({"t": "amove" if attack_move else "move", "x": g.x, "y": g.z})

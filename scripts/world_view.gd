@@ -7,6 +7,12 @@ const Models = preload("res://scripts/models.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
+const HP_BAR = preload("res://shaders/hp_bar.gdshader")
+const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
+const MARKER_TIME := 0.7
+const OWN_BAR := Color("#4ade80")
+const ENEMY_BAR := Color("#ef4444")
+const NEUTRAL_BAR := Color("#f59e0b")
 const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP]
 
 var map: MapData
@@ -16,6 +22,11 @@ var mats := {}
 var terrain_image: Image
 var my_hero_id := -1
 var _fx := []
+var _markers := []
+var _bar_mat: ShaderMaterial
+var _marker_mat: ShaderMaterial
+var _hover: MeshInstance3D
+var _hover_id := -1
 var _sparks := []
 var _numbers := []
 var _spark_i := 0
@@ -618,6 +629,7 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 	for ev in snap["events"]:
 		if ev[0] == "atk" and visuals.has(ev[1]):
 			visuals[ev[1]]["lunge"] = 1.0
+			visuals[ev[1]]["fight_t"] = Time.get_ticks_msec() / 1000.0
 			_attack_sound(visuals[ev[1]], visuals.get(ev[2], {}))
 		elif ev[0] == "cast" and visuals.has(ev[1]):
 			_spawn_cast_fx(visuals[ev[1]], ev[2])
@@ -756,15 +768,18 @@ func _process(delta: float) -> void:
 		var body: Node3D = node.get_node("Body")
 		if v["alive"]:
 			var to: Vector3 = v["target"]
-			var moving: bool = node.position.distance_to(to) > 0.02
+			var before := node.position
 			node.position = node.position.lerp(to, k)
+			var moved := before.distance_to(node.position)
+			v["speed"] = lerpf(v.get("speed", 0.0), moved / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+			var moving: bool = v["speed"] > 0.35
 			if v["kind"] in MOBILE:
 				var f: float = v["facing"]
 				var yaw := atan2(-cos(f), -sin(f))
 				node.rotation.y = lerp_angle(node.rotation.y, yaw, k)
 				var t := Time.get_ticks_msec() / 1000.0
 				if v["rig"] != null:
-					_animate_rig(v, moving, t, delta)
+					_animate_rig(v, moving, moved, t, delta)
 				else:
 					var bob := (absf(sin(t * 9.0 + float(v["id"]))) * 0.08) if moving else 0.0
 					v["lunge"] = maxf(0.0, v["lunge"] - delta * 5.0)
@@ -801,21 +816,113 @@ func _process(delta: float) -> void:
 				body.position.y = -maxf(0.0, dt2 - 0.6) * 0.8
 				if dt2 > 2.5:
 					node.visible = false
+	_update_bars()
 	_update_fx(delta)
 
 
-func _animate_rig(v: Dictionary, moving: bool, t: float, delta: float) -> void:
+func _bar_color(v: Dictionary) -> Color:
+	if int(v["team"]) == my_team:
+		return OWN_BAR
+	return ENEMY_BAR if int(v["team"]) in [0, 1] else NEUTRAL_BAR
+
+
+func _update_bars() -> void:
+	for v in visuals.values():
+		var hurt: bool = v["hp"] < v["max_hp"] - 0.5
+		var show: bool = v["alive"] and not int(v["kind"]) in [Sim.Kind.MINE, Sim.Kind.HERO] and (hurt or selected.has(v["id"]))
+		var bar: MeshInstance3D = v.get("bar")
+		if bar == null:
+			if not show:
+				continue
+			bar = _make_bar(v)
+		bar.visible = show
+		if show:
+			bar.set_instance_shader_parameter("fill", clampf(v["hp"] / maxf(v["max_hp"], 1.0), 0.0, 1.0))
+
+
+func _make_bar(v: Dictionary) -> MeshInstance3D:
+	if _bar_mat == null:
+		_bar_mat = ShaderMaterial.new()
+		_bar_mat.shader = HP_BAR
+	var big := int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.TOWER]
+	var quad := QuadMesh.new()
+	quad.size = Vector2(clampf(float(v["radius"]) * 2.4, 0.9, 1.6) * (2.0 if big else 1.0), 0.14 if big else 0.11)
+	var bar := MeshInstance3D.new()
+	bar.mesh = quad
+	bar.material_override = _bar_mat
+	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bar.position = Vector3(0, float(v["height"]) + 0.25, 0)
+	bar.set_instance_shader_parameter("tint", _bar_color(v))
+	v["node"].add_child(bar)
+	v["bar"] = bar
+	return bar
+
+
+func order_marker(at: Vector3, color: Color) -> void:
+	_markers.append({"node": _marker(self, at + Vector3(0, 0.08, 0), 2.6, color, 1.0), "t": 0.0})
+
+
+func set_hover(id: int) -> void:
+	if id == _hover_id and is_instance_valid(_hover):
+		return
+	if is_instance_valid(_hover):
+		_hover.queue_free()
+	_hover = null
+	_hover_id = id
+	var v: Dictionary = visuals.get(id, {})
+	if v.is_empty():
+		return
+	_hover = _marker(v["node"], Vector3(0, 0.06, 0), _ring_size(v), _bar_color(v), 0.0)
+	_hover.set_instance_shader_parameter("age", 0.4)
+
+
+func _ring_size(v: Dictionary) -> float:
+	var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE] else float(v["radius"])
+	return r * 3.4 + 0.8
+
+
+func flash_unit(id: int, color: Color) -> void:
+	var v: Dictionary = visuals.get(id, {})
+	if v.is_empty():
+		return
+	_markers.append({"node": _marker(v["node"], Vector3(0, 0.08, 0), _ring_size(v), color, 0.0), "t": 0.0})
+
+
+func _marker(parent: Node3D, pos: Vector3, size: float, color: Color, arrows: float) -> MeshInstance3D:
+	if _marker_mat == null:
+		_marker_mat = ShaderMaterial.new()
+		_marker_mat.shader = ORDER_MARKER
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	quad.orientation = PlaneMesh.FACE_Y
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.material_override = _marker_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	mi.set_instance_shader_parameter("tint", color)
+	mi.set_instance_shader_parameter("arrows", arrows)
+	mi.set_instance_shader_parameter("width", clampf(0.16 / size, 0.012, 0.06))
+	parent.add_child(mi)
+	return mi
+
+
+func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: float) -> void:
 	var rig = v["rig"]
 	var body: Node3D = v["node"].get_node("Body")
 	v["lunge"] = maxf(0.0, v["lunge"] - delta / rig.ATTACK_TIME)
-	body.position.z = 0.0
+	rig.blend = 1.0 - exp(-(40.0 if v["lunge"] > 0.0 else 14.0) * delta)
+	var step := 0.0
 	if v["lunge"] > 0.0:
-		body.position.z = -rig.pose_attack(1.0 - v["lunge"])
+		step = rig.pose_attack(1.0 - v["lunge"])
 	elif moving:
-		v["phase"] = v.get("phase", float(v["id"])) + delta * 8.5
+		v["phase"] = v.get("phase", float(v["id"])) + moved / maxf(float(v["height"]) * 0.32, 0.2)
 		rig.pose_walk(v["phase"])
+	elif t - v.get("fight_t", -99.0) < 2.5:
+		rig.pose_ready(t + float(v["id"]))
 	else:
 		rig.pose_idle(t + float(v["id"]))
+	body.position.z = lerpf(body.position.z, -step, rig.blend)
 
 
 func _update_projectiles(projs: PackedFloat32Array) -> void:
@@ -948,6 +1055,16 @@ func _spark_texture() -> Texture2D:
 
 
 func _update_fx(delta: float) -> void:
+	var live := []
+	for mk in _markers:
+		mk["t"] += delta / MARKER_TIME
+		if mk["t"] >= 1.0 or not is_instance_valid(mk["node"]):
+			if is_instance_valid(mk["node"]):
+				mk["node"].queue_free()
+			continue
+		mk["node"].set_instance_shader_parameter("age", mk["t"])
+		live.append(mk)
+	_markers = live
 	for sp in _sparks:
 		if sp["t"] < 1.0:
 			sp["t"] = minf(1.0, sp["t"] + delta / 0.18)

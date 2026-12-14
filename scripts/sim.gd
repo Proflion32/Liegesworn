@@ -8,7 +8,8 @@ enum Kind { HERO, LEVY, TOWER, KEEP, WORKER, SOLDIER, STRUCT, MINE, CREEP }
 
 const UNIT_KINDS := [Kind.WORKER, Kind.SOLDIER]
 const SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine",
-	"thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback"]
+	"thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
+	"elite", "siege", "briar-wolf", "pond-toad", "lantern-wisp"]
 
 
 class Ent:
@@ -25,6 +26,9 @@ class Ent:
 	var atk_range := 1.0
 	var atk_cd := 1.0
 	var atk_timer := 0.0
+	var swing := 0.0
+	var swing_target := -1
+	var vs_struct := 1.0
 	var speed := 0.0
 	var sight := 6.0
 	var ranged := false
@@ -271,8 +275,14 @@ func step() -> void:
 			continue
 		if e.stun > 0.0:
 			e.stun -= dt
+			e.swing = 0.0
 			continue
 		e.atk_timer = maxf(0.0, e.atk_timer - dt)
+		if e.swing > 0.0:
+			e.swing -= dt
+			if e.swing <= 0.0:
+				_release(e)
+			continue
 		match e.kind:
 			Kind.LEVY:
 				_levy_ai(e, dt)
@@ -671,7 +681,21 @@ func _attack(e: Ent, t: Ent) -> void:
 	e.atk_timer = e.atk_cd
 	e.attacked_this_tick = true
 	events.append(["atk", e.id, t.id])
+	e.swing_target = t.id
+	if e.kind in [Kind.TOWER, Kind.STRUCT, Kind.KEEP]:
+		_release(e)
+	else:
+		e.swing = Cfg.ATTACK_POINT
+
+
+func _release(e: Ent) -> void:
+	var t: Ent = ents.get(e.swing_target)
+	e.swing = 0.0
+	if t == null or not t.alive:
+		return
 	var dmg := e.dmg * _dmg_mult(e)
+	if t.kind in [Kind.TOWER, Kind.STRUCT, Kind.KEEP]:
+		dmg *= e.vs_struct
 	if e.ranged:
 		var kind := "arrow"
 		if e.kind == Kind.TOWER or (e.kind == Kind.STRUCT and e.sub == "tower"):
@@ -680,7 +704,7 @@ func _attack(e: Ent, t: Ent) -> void:
 			kind = "bolt"
 		projectiles.append({"pos": e.pos, "target": t.id, "dmg": dmg, "speed": e.proj_speed,
 			"src": e.id, "magic": e.magic, "kind": kind, "team": e.team, "splash": e.splash})
-	else:
+	elif e.pos.distance_to(t.pos) <= e.atk_range + e.radius + t.radius + Cfg.MELEE_SLACK:
 		_damage(t, dmg, e.id, false)
 
 
@@ -898,6 +922,9 @@ func _spawn_soldier(team: int, role: String, pos: Vector2) -> Ent:
 	e.armor = u["armor"]; e.radius = u["radius"]; e.sight = u["sight"]; e.bounty = u["bounty"]; e.xp_reward = u["xp"]
 	e.ranged = u.get("ranged", false)
 	e.proj_speed = u.get("proj_speed", 12.0)
+	e.splash = u.get("splash", 0.0)
+	e.vs_struct = u.get("vs_struct", 1.0)
+	e.magic = role == "siege" and faction == "covenant"
 	if role == "support" and Cfg.SUPPORT_ROLE[faction]["kind"] == "arcane":
 		e.magic = true
 		e.splash = Cfg.SUPPORT_ROLE[faction]["splash"]

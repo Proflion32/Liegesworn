@@ -131,6 +131,12 @@ func _commander_tour(dir: String) -> void:
 	cmd.centre_on(soldiers)
 	await _frames(30)
 	_save(dir + "/07_army_selected.png")
+	var mid: Vector3 = game.rig.ground_point(get_viewport().get_visible_rect().size * 0.5)
+	game.ping(mid + Vector3(-3, 0, 0), Color("#4ade80"))
+	game.ping(mid + Vector3(3, 0, 0), Color("#f87171"))
+	game.flash(soldiers[0], Color("#f87171"))
+	await _frames(3)
+	_save(dir + "/07b_orders.png")
 	cmd.select(barracks.slice(0, 1))
 	cmd.use_group(4, true, false)
 	game.rig.center_on(Vector3(base.x, 0, base.y))
@@ -157,10 +163,11 @@ func _battle_shot(path: String) -> void:
 		await _frames(2)
 		var spot := _fight_spot()
 		if spot != Vector3.INF:
-			game.rig.zoom = 14.0
+			game.rig.zoom = 11.0
 			game.rig.center_on(spot)
-			await _frames(4)
-			_save(path)
+			for i in 3:
+				await _frames(3)
+				_save(path.replace(".png", "_%d.png" % i))
 			return
 
 

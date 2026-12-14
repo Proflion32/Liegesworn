@@ -2,7 +2,7 @@ extends RefCounted
 
 const Cfg = preload("res://scripts/config.gd")
 
-const ROLE_MIX := {"melee": 0.4, "ranged": 0.3, "tank": 0.2, "support": 0.1}
+const ROLE_MIX := {"melee": 0.3, "ranged": 0.25, "tank": 0.15, "support": 0.1, "elite": 0.1, "siege": 0.1}
 const ATTACK_ARMY := 8
 const DEFEND_RADIUS := 26.0
 
