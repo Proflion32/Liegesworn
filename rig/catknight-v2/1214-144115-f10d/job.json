@@ -1,0 +1,45 @@
+{
+  "id": "1214-144115-f10d",
+  "kind": "rig",
+  "name": "catknight-v2",
+  "status": "done",
+  "created": 1797259275.5427928,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "catknight-v2"
+  },
+  "error": null,
+  "children": [],
+  "started": 1797259310.4318345,
+  "result": {
+    "rig_s": 24.1,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 6.3
+  },
+  "seconds": 24.9
+}
