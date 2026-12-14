@@ -1,0 +1,53 @@
+{
+  "id": "1214-155039-eef5",
+  "kind": "3d",
+  "name": "lantern-hexcaster",
+  "status": "done",
+  "created": 1797263439.940698,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-hexcaster",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797265054.0376034,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 1149.5,
+    "raw": {
+      "file_mb": 16.88,
+      "faces": 291830,
+      "vertices": 380228,
+      "extents": [
+        1.003,
+        0.998,
+        0.591
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.36,
+      "faces": 25000,
+      "vertices": 28079,
+      "extents": [
+        1.005,
+        0.998,
+        0.592
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 1174.8
+}

@@ -1,0 +1,53 @@
+{
+  "id": "1214-155040-323a",
+  "kind": "3d",
+  "name": "mon-briar-wolf",
+  "status": "done",
+  "created": 1797263440.3225818,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "mon-briar-wolf",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797265886.7782583,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 517.8,
+    "raw": {
+      "file_mb": 11.08,
+      "faces": 292530,
+      "vertices": 217886,
+      "extents": [
+        1.003,
+        0.949,
+        0.64
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.48,
+      "faces": 25000,
+      "vertices": 20449,
+      "extents": [
+        1.001,
+        0.949,
+        0.64
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 543.9
+}

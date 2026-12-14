@@ -1,0 +1,53 @@
+{
+  "id": "1214-155039-d0e7",
+  "kind": "3d",
+  "name": "lantern-shadowblade",
+  "status": "done",
+  "created": 1797263439.577146,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "lantern-shadowblade",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797264931.9766004,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 928.2,
+    "raw": {
+      "file_mb": 11.71,
+      "faces": 294230,
+      "vertices": 236285,
+      "extents": [
+        1.003,
+        0.982,
+        0.779
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.29,
+      "faces": 25000,
+      "vertices": 18933,
+      "extents": [
+        0.999,
+        0.982,
+        0.782
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 954.8
+}

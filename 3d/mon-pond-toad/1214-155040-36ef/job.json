@@ -1,0 +1,53 @@
+{
+  "id": "1214-155040-36ef",
+  "kind": "3d",
+  "name": "mon-pond-toad",
+  "status": "done",
+  "created": 1797263440.8858535,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "mon-pond-toad",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797266228.8091667,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 668.4,
+    "raw": {
+      "file_mb": 9.61,
+      "faces": 279214,
+      "vertices": 175475,
+      "extents": [
+        1.004,
+        0.901,
+        0.71
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.24,
+      "faces": 25000,
+      "vertices": 16249,
+      "extents": [
+        1.004,
+        0.901,
+        0.711
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 702.1
+}

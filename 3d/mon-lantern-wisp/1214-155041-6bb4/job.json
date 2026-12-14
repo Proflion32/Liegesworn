@@ -1,0 +1,53 @@
+{
+  "id": "1214-155041-6bb4",
+  "kind": "3d",
+  "name": "mon-lantern-wisp",
+  "status": "done",
+  "created": 1797263441.6122694,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "mon-lantern-wisp",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797266430.6381803,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 606.0,
+    "raw": {
+      "file_mb": 10.79,
+      "faces": 289862,
+      "vertices": 203943,
+      "extents": [
+        0.931,
+        1.004,
+        0.471
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.83,
+      "faces": 25000,
+      "vertices": 18058,
+      "extents": [
+        0.933,
+        1.004,
+        0.47
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 631.7
+}
