@@ -1,0 +1,53 @@
+{
+  "id": "1214-152439-ed71",
+  "kind": "3d",
+  "name": "crossbow-v3b",
+  "status": "done",
+  "created": 1797261879.7365446,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "crossbow-v3b",
+    "res": 1024,
+    "faces": 25000,
+    "skin": true
+  },
+  "error": null,
+  "children": [],
+  "started": 1797261879.902214,
+  "result": {
+    "gpu": 1,
+    "mode": "server",
+    "generate_s": 1397.1,
+    "raw": {
+      "file_mb": 12.92,
+      "faces": 283572,
+      "vertices": 267903,
+      "extents": [
+        1.003,
+        0.987,
+        0.768
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 4.65,
+      "faces": 25000,
+      "vertices": 21407,
+      "extents": [
+        1.002,
+        0.987,
+        0.767
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 25000
+  },
+  "seconds": 1426.0
+}
