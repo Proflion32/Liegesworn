@@ -1,0 +1,53 @@
+{
+  "id": "1214-160655-646a",
+  "kind": "3d",
+  "name": "wpn-ember-axe",
+  "status": "done",
+  "created": 1797264415.4783676,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-ember-axe",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1797267174.2037115,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 210.5,
+    "raw": {
+      "file_mb": 9.45,
+      "faces": 283760,
+      "vertices": 176785,
+      "extents": [
+        0.524,
+        1.004,
+        0.1
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.46,
+      "faces": 7998,
+      "vertices": 5386,
+      "extents": [
+        0.524,
+        1.004,
+        0.1
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 233.4
+}

@@ -1,0 +1,53 @@
+{
+  "id": "1214-160654-9e84",
+  "kind": "3d",
+  "name": "wpn-oak-lance",
+  "status": "done",
+  "created": 1797264414.8454034,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-oak-lance",
+    "res": 1024,
+    "faces": 8000,
+    "skin": false
+  },
+  "error": null,
+  "children": [],
+  "started": 1797266930.8706338,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 218.7,
+    "raw": {
+      "file_mb": 10.15,
+      "faces": 296226,
+      "vertices": 187008,
+      "extents": [
+        0.15,
+        1.004,
+        0.15
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.78,
+      "faces": 8000,
+      "vertices": 5584,
+      "extents": [
+        0.149,
+        1.004,
+        0.149
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 243.3
+}
