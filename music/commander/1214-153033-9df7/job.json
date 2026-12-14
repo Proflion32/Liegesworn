@@ -1,0 +1,72 @@
+{
+  "id": "1214-153033-9df7",
+  "kind": "music",
+  "name": "commander",
+  "status": "done",
+  "created": 1797262233.5007956,
+  "source": "api",
+  "req": {
+    "name": "commander",
+    "prompt": "strategic planning theme for a cute fantasy real-time strategy game, steady thoughtful pizzicato ostinato, warm clarinet and bassoon melody, light snare rolls, focused and busy like building a little kingdom, calm but purposeful, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 150,
+    "bpm": 104,
+    "key": "B flat major",
+    "count": 3,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 104,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "B flat major",
+        "timesignature": "4",
+        "prompt": "strategic planning theme for a cute fantasy real-time strategy game, steady thoughtful pizzicato ostinato, warm clarinet and bassoon melody, light snare rolls, focused and busy like building a little kingdom, calm but purposeful, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "990050591,590758538,642507486"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 104,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "B flat major",
+        "timesignature": "4",
+        "prompt": "strategic planning theme for a cute fantasy real-time strategy game, steady thoughtful pizzicato ostinato, warm clarinet and bassoon melody, light snare rolls, focused and busy like building a little kingdom, calm but purposeful, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "990050591,590758538,642507486"
+    },
+    {
+      "file": "track_2.mp3",
+      "metas": {
+        "bpm": 104,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "B flat major",
+        "timesignature": "4",
+        "prompt": "strategic planning theme for a cute fantasy real-time strategy game, steady thoughtful pizzicato ostinato, warm clarinet and bassoon melody, light snare rolls, focused and busy like building a little kingdom, calm but purposeful, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "990050591,590758538,642507486"
+    }
+  ],
+  "started": 1797262233.5015788,
+  "ace_request": {
+    "prompt": "strategic planning theme for a cute fantasy real-time strategy game, steady thoughtful pizzicato ostinato, warm clarinet and bassoon melody, light snare rolls, focused and busy like building a little kingdom, calm but purposeful, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 150.0,
+    "batch_size": 3,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 104,
+    "key_scale": "B flat major"
+  },
+  "seconds": 493.7
+}

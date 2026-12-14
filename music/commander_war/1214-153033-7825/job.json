@@ -1,0 +1,72 @@
+{
+  "id": "1214-153033-7825",
+  "kind": "music",
+  "name": "commander_war",
+  "status": "done",
+  "created": 1797262233.6912591,
+  "source": "api",
+  "req": {
+    "name": "commander_war",
+    "prompt": "army battle theme for a cute fantasy real-time strategy game, marching orchestral drums and snare, bold horn and trumpet calls, driving low strings, armies clashing, exciting and heroic but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "duration": 150,
+    "bpm": 138,
+    "key": "G minor",
+    "count": 3,
+    "style": false
+  },
+  "error": null,
+  "tracks": [
+    {
+      "file": "track_0.mp3",
+      "metas": {
+        "bpm": 138,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "G minor",
+        "timesignature": "4",
+        "prompt": "army battle theme for a cute fantasy real-time strategy game, marching orchestral drums and snare, bold horn and trumpet calls, driving low strings, armies clashing, exciting and heroic but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3938438803,1386826358,99614195"
+    },
+    {
+      "file": "track_1.mp3",
+      "metas": {
+        "bpm": 138,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "G minor",
+        "timesignature": "4",
+        "prompt": "army battle theme for a cute fantasy real-time strategy game, marching orchestral drums and snare, bold horn and trumpet calls, driving low strings, armies clashing, exciting and heroic but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3938438803,1386826358,99614195"
+    },
+    {
+      "file": "track_2.mp3",
+      "metas": {
+        "bpm": 138,
+        "duration": 150.0,
+        "genres": "N/A",
+        "keyscale": "G minor",
+        "timesignature": "4",
+        "prompt": "army battle theme for a cute fantasy real-time strategy game, marching orchestral drums and snare, bold horn and trumpet calls, driving low strings, armies clashing, exciting and heroic but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+        "lyrics": "[Instrumental]"
+      },
+      "seed": "3938438803,1386826358,99614195"
+    }
+  ],
+  "started": 1797262727.1820667,
+  "ace_request": {
+    "prompt": "army battle theme for a cute fantasy real-time strategy game, marching orchestral drums and snare, bold horn and trumpet calls, driving low strings, armies clashing, exciting and heroic but still whimsical, whimsical storybook fantasy game soundtrack, cute and warm, live chamber orchestra with pizzicato strings, woodwinds, glockenspiel, harp and light hand percussion, playful and charming, high production quality, instrumental",
+    "lyrics": "[Instrumental]",
+    "audio_duration": 150.0,
+    "batch_size": 3,
+    "audio_format": "mp3",
+    "thinking": true,
+    "inference_steps": 8,
+    "bpm": 138,
+    "key_scale": "G minor"
+  },
+  "seconds": 375.8
+}
