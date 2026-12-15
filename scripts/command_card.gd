@@ -309,7 +309,7 @@ func _refresh_selection() -> void:
 	_empty.visible = sel.is_empty()
 	if sel.is_empty():
 		_empty.text = ("Left-click or drag to select. Right-click to move, attack, gather or help build.\n\n"
-			+ "%s idle worker    %s army    %s keep\nCtrl+number sets a control group, number selects it.") % [
+			+ "%s idle worker    %s army    %s keep\nShift queues orders. Ctrl+number sets a control group, number selects it.") % [
 			Keybinds.label("select_idle_worker"), Keybinds.label("select_army"), Keybinds.label("select_keep")]
 		return
 	if sel.size() > 1:
