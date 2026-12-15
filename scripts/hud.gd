@@ -91,8 +91,14 @@ class Bars extends Control:
 
 
 class Minimap extends Control:
+	const PING_TIME := 3.0
+
 	var hud
 	var tex: Texture2D
+	var _pings := []
+
+	func ping(tile: Vector2) -> void:
+		_pings.append([tile, Time.get_ticks_msec() / 1000.0])
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
@@ -137,6 +143,11 @@ class Minimap extends Control:
 				Sim.Kind.KEEP:
 					draw_rect(Rect2(pt - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
 					draw_rect(Rect2(pt - Vector2(5, 5), Vector2(10, 10)), col)
+		var now := Time.get_ticks_msec() / 1000.0
+		_pings = _pings.filter(func(p: Array) -> bool: return now - float(p[1]) < PING_TIME)
+		for p in _pings:
+			var age := fmod(now - float(p[1]), 1.0)
+			draw_arc(p[0] * s, 4.0 + age * 18.0, 0.0, TAU, 24, Color(1.0, 0.3, 0.25, 1.0 - age), 2.0)
 		var f: Vector3 = game.rig.focus
 		var half := Vector2(game.rig.zoom * 0.75, game.rig.zoom * 0.45)
 		draw_rect(Rect2((Vector2(f.x, f.z) - half) * s, half * 2.0 * s), Color(1, 1, 1, 0.8), false, 1.0)
@@ -245,6 +256,15 @@ func _ready() -> void:
 
 func alert(text: String) -> void:
 	UiSound.play("error")
+	_show_alert(text)
+
+
+func notice(text: String) -> void:
+	UiSound.play("alert")
+	_show_alert(text)
+
+
+func _show_alert(text: String) -> void:
 	_alert.text = text
 	_alert.modulate.a = 1.0
 	_alert_t = 2.0

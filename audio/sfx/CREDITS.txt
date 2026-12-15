@@ -63,3 +63,4 @@ order_2.ogg	kenney-interface-sounds	tick_002.wav
 order_attack_1.ogg	kenney-interface-sounds	drop_002.wav
 order_attack_2.ogg	kenney-interface-sounds	pluck_001.wav
 error_1.ogg	kenney-interface-sounds	error_004.wav
+alert_1.ogg	kenney-interface-sounds	bong_001.wav

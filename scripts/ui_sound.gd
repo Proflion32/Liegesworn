@@ -1,7 +1,7 @@
 extends Node
 
 const DIR := "res://audio/sfx/"
-const LEVEL := {"ui_click": -10.0, "order": -12.0, "order_attack": -10.0, "error": -9.0}
+const LEVEL := {"ui_click": -10.0, "order": -12.0, "order_attack": -10.0, "error": -9.0, "alert": -6.0}
 const GAP := 0.06
 const VOICES := 4
 

@@ -12,6 +12,8 @@ const Keybinds = preload("res://scripts/keybinds.gd")
 const INTRO_SECONDS := 45.0
 const MOVE_COLOR := Color("#4ade80")
 const ATTACK_COLOR := Color("#f87171")
+const ALERT_AREA := 16.0
+const ALERT_COOLDOWN := 20.0
 const COMMANDED := [Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.KEEP]
 const FIGHTERS := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.SOLDIER]
 
@@ -22,6 +24,7 @@ var world: WorldView
 var rig: CameraRig
 var hud: Hud
 var commander: Commander
+var _alerted := {}
 var my_peer := 1
 var my_team := 0
 var my_hero_id := -1
@@ -68,6 +71,8 @@ func setup(params: Dictionary) -> void:
 	add_child(hud)
 	hud.ability_pressed.connect(_cast_at_cursor)
 	hud.minimap_clicked.connect(_on_minimap)
+	if commander != null:
+		world.hurt.connect(_on_hurt)
 	hud.leave_pressed.connect(func(): exit_to_menu.emit())
 	Net.game = self
 	if not authority:
@@ -286,6 +291,22 @@ func _enemy_under(screen: Vector2, max_px := 42.0) -> int:
 			best_d = d + allowance
 			best = int(v["id"])
 	return best
+
+
+func _on_hurt(id: int) -> void:
+	var v: Dictionary = world.visuals[id]
+	var at: Vector3 = v["target"]
+	var screen := get_viewport().get_visible_rect()
+	if not rig.cam.is_position_behind(at) and screen.has_point(rig.cam.unproject_position(at)):
+		return
+	var area := Vector2i(int(at.x / ALERT_AREA), int(at.z / ALERT_AREA))
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_alerted.get(area, -ALERT_COOLDOWN)) < ALERT_COOLDOWN:
+		return
+	_alerted[area] = now
+	var base := int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.TOWER, Sim.Kind.WORKER]
+	hud.notice("Your base is under attack" if base else "Your army is under attack")
+	hud.minimap.ping(Vector2(at.x, at.z))
 
 
 func _on_minimap(tile: Vector2, right: bool) -> void:

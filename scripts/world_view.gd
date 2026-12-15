@@ -13,6 +13,8 @@ const DEATH_FALL := 0.45
 const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
+signal hurt(id: int)
+
 const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP]
 
 var map: MapData
@@ -649,6 +651,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 				sfx.play("level_up", visuals[ev[1]]["target"])
 		elif ev[0] == "hit" and visuals.has(ev[1]):
 			_hit_fx(visuals[ev[1]], int(ev[2]))
+			if visuals[ev[1]]["team"] == my_team:
+				hurt.emit(ev[1])
 		elif ev[0] == "splash":
 			var at := Vector3(ev[1], 0.0, ev[2])
 			var col := Color("#a78bfa") if ev[4] else Color("#f59e0b")
