@@ -343,7 +343,7 @@ func _paint_ghost() -> void:
 
 
 func blockers() -> Array:
-	var out := []
+	var out := [[Sim.hero_spawn(0), Cfg.HERO_SPAWN_CLEAR], [Sim.hero_spawn(1), Cfg.HERO_SPAWN_CLEAR]]
 	for v in game.world.visuals.values():
 		if v["alive"] and int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.TOWER, Sim.Kind.MINE]:
 			out.append([Vector2(v["target"].x, v["target"].z), Sim.footprint(v["kind"], v["sub"], v["radius"])])

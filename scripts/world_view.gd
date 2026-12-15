@@ -7,12 +7,11 @@ const Models = preload("res://scripts/models.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
-const HP_BAR = preload("res://shaders/hp_bar.gdshader")
 const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
-const OWN_BAR := Color("#4ade80")
-const ENEMY_BAR := Color("#ef4444")
-const NEUTRAL_BAR := Color("#f59e0b")
+const OWN_RING := Color("#4ade80")
+const ENEMY_RING := Color("#ef4444")
+const NEUTRAL_RING := Color("#f59e0b")
 const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP]
 
 var map: MapData
@@ -23,7 +22,6 @@ var terrain_image: Image
 var my_hero_id := -1
 var _fx := []
 var _markers := []
-var _bar_mat: ShaderMaterial
 var _marker_mat: ShaderMaterial
 var _hover: MeshInstance3D
 var _hover_id := -1
@@ -823,46 +821,13 @@ func _process(delta: float) -> void:
 				body.position.y = -maxf(0.0, dt2 - 0.6) * 0.8
 				if dt2 > 2.5:
 					node.visible = false
-	_update_bars()
 	_update_fx(delta)
 
 
-func _bar_color(v: Dictionary) -> Color:
+func _relation_color(v: Dictionary) -> Color:
 	if int(v["team"]) == my_team:
-		return OWN_BAR
-	return ENEMY_BAR if int(v["team"]) in [0, 1] else NEUTRAL_BAR
-
-
-func _update_bars() -> void:
-	for v in visuals.values():
-		var hurt: bool = v["hp"] < v["max_hp"] - 0.5
-		var show: bool = v["alive"] and not int(v["kind"]) in [Sim.Kind.MINE, Sim.Kind.HERO] and (hurt or selected.has(v["id"]))
-		var bar: MeshInstance3D = v.get("bar")
-		if bar == null:
-			if not show:
-				continue
-			bar = _make_bar(v)
-		bar.visible = show
-		if show:
-			bar.set_instance_shader_parameter("fill", clampf(v["hp"] / maxf(v["max_hp"], 1.0), 0.0, 1.0))
-
-
-func _make_bar(v: Dictionary) -> MeshInstance3D:
-	if _bar_mat == null:
-		_bar_mat = ShaderMaterial.new()
-		_bar_mat.shader = HP_BAR
-	var big := int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.TOWER]
-	var quad := QuadMesh.new()
-	quad.size = Vector2(clampf(float(v["radius"]) * 2.4, 0.9, 1.6) * (2.0 if big else 1.0), 0.14 if big else 0.11)
-	var bar := MeshInstance3D.new()
-	bar.mesh = quad
-	bar.material_override = _bar_mat
-	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bar.position = Vector3(0, float(v["height"]) + 0.25, 0)
-	bar.set_instance_shader_parameter("tint", _bar_color(v))
-	v["node"].add_child(bar)
-	v["bar"] = bar
-	return bar
+		return OWN_RING
+	return ENEMY_RING if int(v["team"]) in [0, 1] else NEUTRAL_RING
 
 
 func order_marker(at: Vector3, color: Color) -> void:
@@ -879,7 +844,7 @@ func set_hover(id: int) -> void:
 	var v: Dictionary = visuals.get(id, {})
 	if v.is_empty():
 		return
-	_hover = _marker(v["node"], Vector3(0, 0.06, 0), _ring_size(v), _bar_color(v), 0.0)
+	_hover = _marker(v["node"], Vector3(0, 0.06, 0), _ring_size(v), _relation_color(v), 0.0)
 	_hover.set_instance_shader_parameter("age", 0.4)
 
 

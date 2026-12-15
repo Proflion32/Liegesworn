@@ -164,10 +164,8 @@ func _add(kind: int, team: int, pos: Vector2) -> Ent:
 
 
 func _add_hero(slot: int, team: int, cls: String, hname: String, peer: int) -> Ent:
-	var base: Vector2 = Cfg.BASE_POS[team]
-	var off := Vector2(4.0, -4.0) if team == 0 else Vector2(-4.0, 4.0)
 	var spread := Vector2(float(slot / 2) - 2.0, float(slot / 2) - 2.0) * Vector2(1.1, 1.1)
-	var e := _add(Kind.HERO, team, base + off + Vector2(spread.x, -spread.y) * 0.6)
+	var e := _add(Kind.HERO, team, hero_spawn(team) + Vector2(spread.x, -spread.y) * 0.6)
 	e.slot = slot
 	e.peer = peer
 	e.cls = cls
@@ -954,8 +952,12 @@ func place_struct(team: int, key: String, pos: Vector2) -> Ent:
 	return e
 
 
+static func hero_spawn(team: int) -> Vector2:
+	return Cfg.BASE_POS[team] + (Vector2(4.0, -4.0) if team == 0 else Vector2(-4.0, 4.0))
+
+
 func obstacles() -> Array:
-	var out := []
+	var out := [[hero_spawn(0), Cfg.HERO_SPAWN_CLEAR], [hero_spawn(1), Cfg.HERO_SPAWN_CLEAR]]
 	for e: Ent in ents.values():
 		if e.alive and e.kind in [Kind.STRUCT, Kind.KEEP, Kind.TOWER, Kind.MINE]:
 			out.append([e.pos, footprint(e.kind, e.sub, e.radius)])
