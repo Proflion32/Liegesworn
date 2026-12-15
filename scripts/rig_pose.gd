@@ -87,6 +87,18 @@ func pose_idle(t: float) -> void:
 	_apply(r, 0.008 * (1.0 + s))
 
 
+func pose_dead() -> void:
+	var r := _arms_down()
+	r["LeftArm"].append([X, -40.0])
+	r["RightArm"].append([X, -55.0])
+	r["Spine1"] = [[X, 18.0]]
+	r["LeftUpLeg"] = [[X, -25.0]]
+	r["RightUpLeg"] = [[X, -10.0]]
+	r["LeftLeg"] = [[X, 30.0]]
+	r["RightLeg"] = [[X, 15.0]]
+	_apply(r, 0.0)
+
+
 func pose_walk(phase: float) -> void:
 	var s := sin(phase)
 	var c := cos(phase)

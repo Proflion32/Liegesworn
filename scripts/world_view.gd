@@ -9,6 +9,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 const WATCHTOWER_HEIGHT := 5.5
 const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
+const DEATH_FALL := 0.45
 const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
@@ -613,6 +614,7 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		v["progress"] = arr[i + 12]
 		if was_alive and not v["alive"]:
 			v["death_t"] = 0.0
+			v["dust"] = 0
 			_death_sound(v)
 		if not was_alive and v["alive"]:
 			if id == my_hero_id:
@@ -813,13 +815,25 @@ func _process(delta: float) -> void:
 		else:
 			v["death_t"] = v["death_t"] + delta
 			var dt2: float = v["death_t"]
+			var dust_was: int = v.get("dust", 0)
 			if v["kind"] in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]:
 				body.position.y = -minf(dt2 * 1.5, body.position.y + 6.0)
 				body.rotation.z = minf(dt2 * 0.2, 0.25)
+				if dt2 < 1.6 and int(dt2 / 0.3) > dust_was:
+					v["dust"] = int(dt2 / 0.3)
+					var spread := Vector3(randf_range(-1.0, 1.0), 0.2, randf_range(-1.0, 1.0)) * float(v["radius"])
+					_burst(node.position + spread, Color("#9c8f7d"), 30, 3.0, 0.35, 1.0)
 			else:
-				body.rotation.x = minf(dt2 * 4.0, PI / 2)
-				body.position.y = -maxf(0.0, dt2 - 0.6) * 0.8
-				if dt2 > 2.5:
+				if v["rig"] != null:
+					v["rig"].blend = 1.0 - exp(-12.0 * delta)
+					v["rig"].pose_dead()
+				var fall := clampf(dt2 / DEATH_FALL, 0.0, 1.0)
+				body.rotation.x = PI / 2 * fall * fall
+				body.position.y = -maxf(0.0, dt2 - 1.2) * 0.6
+				if fall >= 1.0 and dust_was == 0:
+					v["dust"] = 1
+					_burst(node.position + Vector3(0, 0.1, 0), Color("#a8987f"), 14, 1.6, 0.2, 0.6)
+				if dt2 > 3.0:
 					node.visible = false
 	_update_fx(delta)
 
