@@ -216,6 +216,7 @@ static func respawn_time(level: int) -> float:
 const CREEP_TEAM := 2
 const CREEP_RESPAWN := 90.0
 const HERO_SPAWN_CLEAR := 2.5
+const LEVY_SPREAD := 0.55
 const CREEP_LEASH := 9.0
 const CREEPS := {
 	"thornling": {"name": "Thornling", "hp": 300.0, "dmg": 16.0, "range": 0.9, "atk_cd": 1.1, "speed": 2.8, "armor": 1.0,

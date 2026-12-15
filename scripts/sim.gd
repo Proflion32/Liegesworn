@@ -30,6 +30,7 @@ class Ent:
 	var swing_target := -1
 	var vs_struct := 1.0
 	var queued := []
+	var lane_side := 0.0
 	var speed := 0.0
 	var sight := 6.0
 	var ranged := false
@@ -334,7 +335,9 @@ func _spawn_waves() -> void:
 				e.wp = wps
 				e.wp_i = 1
 				e.atk_timer = 0.0
-				e.pos -= (wps[1] - wps[0]).normalized() * i * 0.9
+				e.lane_side = Cfg.LEVY_SPREAD * (1.0 if i % 2 == 0 else -1.0)
+				var dir := (wps[1] - wps[0]).normalized()
+				e.pos += dir.orthogonal() * e.lane_side - dir * (i / 2) * 1.1
 
 
 func _levy_ai(e: Ent, dt: float) -> void:
@@ -350,6 +353,8 @@ func _levy_ai(e: Ent, dt: float) -> void:
 		return
 	if e.wp_i < e.wp.size():
 		var goal := e.wp[e.wp_i]
+		if e.wp_i > 0:
+			goal += (goal - e.wp[e.wp_i - 1]).normalized().orthogonal() * e.lane_side
 		if e.pos.distance_to(goal) < 1.2:
 			e.wp_i += 1
 		else:
