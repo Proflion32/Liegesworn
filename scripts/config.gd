@@ -109,7 +109,7 @@ const SOLDIERS := {
 	"support": {"cost": 100.0, "time": 22.0, "supply": 2, "hp": 175.0, "dmg": 10.0, "range": 4.5, "atk_cd": 1.4,
 		"speed": 2.9, "armor": 0.0, "radius": 0.32, "sight": 8.0, "bounty": 30.0, "xp": 36.0, "height": 1.35,
 		"ranged": true, "proj_speed": 12.0},
-	"elite": {"cost": 210.0, "time": 34.0, "supply": 4, "hp": 720.0, "dmg": 36.0, "range": 1.3, "atk_cd": 1.2,
+	"elite": {"cost": 210.0, "time": 34.0, "supply": 4, "hp": 900.0, "dmg": 46.0, "range": 1.3, "atk_cd": 1.1,
 		"speed": 3.0, "armor": 4.0, "radius": 0.45, "sight": 8.0, "bounty": 60.0, "xp": 80.0, "height": 1.75},
 	"siege": {"cost": 180.0, "time": 30.0, "supply": 3, "hp": 300.0, "dmg": 48.0, "range": 7.5, "atk_cd": 2.6,
 		"speed": 2.4, "armor": 1.0, "radius": 0.4, "sight": 9.0, "bounty": 45.0, "xp": 60.0, "height": 1.5,
