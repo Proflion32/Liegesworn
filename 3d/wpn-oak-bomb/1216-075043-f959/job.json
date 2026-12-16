@@ -1,0 +1,53 @@
+{
+  "id": "1216-075043-f959",
+  "kind": "3d",
+  "name": "wpn-oak-bomb",
+  "status": "done",
+  "created": 1797407443.828204,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-oak-bomb",
+    "res": 1024,
+    "faces": 8000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1797408102.0815113,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 965.9,
+    "raw": {
+      "file_mb": 9.3,
+      "faces": 280388,
+      "vertices": 173658,
+      "extents": [
+        0.768,
+        1.002,
+        0.765
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 0.63,
+      "faces": 8000,
+      "vertices": 5633,
+      "extents": [
+        0.765,
+        1.003,
+        0.766
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 992.2
+}
