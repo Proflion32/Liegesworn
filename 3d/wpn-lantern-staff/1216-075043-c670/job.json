@@ -1,0 +1,53 @@
+{
+  "id": "1216-075043-c670",
+  "kind": "3d",
+  "name": "wpn-lantern-staff",
+  "status": "done",
+  "created": 1797407443.4800267,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "wpn-lantern-staff",
+    "res": 1024,
+    "faces": 8000,
+    "skin": "False"
+  },
+  "error": null,
+  "children": [],
+  "started": 1797407792.345527,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 279.4,
+    "raw": {
+      "file_mb": 10.08,
+      "faces": 285724,
+      "vertices": 188822,
+      "extents": [
+        0.364,
+        1.003,
+        0.153
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 1.77,
+      "faces": 7992,
+      "vertices": 6000,
+      "extents": [
+        0.363,
+        1.004,
+        0.153
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 8000
+  },
+  "seconds": 309.7
+}
