@@ -1,0 +1,45 @@
+{
+  "id": "1217-035959-89fb",
+  "kind": "rig",
+  "name": "lantern-shadowblade-rig",
+  "status": "done",
+  "created": 1797479999.5272183,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "lantern-shadowblade-rig"
+  },
+  "error": null,
+  "children": [],
+  "started": 1797480097.8842633,
+  "result": {
+    "rig_s": 23.3,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 3.76
+  },
+  "seconds": 24.4
+}

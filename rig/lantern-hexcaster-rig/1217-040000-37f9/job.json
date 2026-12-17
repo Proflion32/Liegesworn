@@ -1,0 +1,45 @@
+{
+  "id": "1217-040000-37f9",
+  "kind": "rig",
+  "name": "lantern-hexcaster-rig",
+  "status": "done",
+  "created": 1797480000.559657,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "lantern-hexcaster-rig"
+  },
+  "error": null,
+  "children": [],
+  "started": 1797480122.3052745,
+  "result": {
+    "rig_s": 25.7,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 6.12
+  },
+  "seconds": 26.5
+}

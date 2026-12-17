@@ -1,0 +1,45 @@
+{
+  "id": "1217-040002-cd07",
+  "kind": "rig",
+  "name": "mon-pond-toad-rig",
+  "status": "done",
+  "created": 1797480002.114708,
+  "source": "api",
+  "req": {
+    "kind": "rig",
+    "name": "mon-pond-toad-rig"
+  },
+  "error": null,
+  "children": [],
+  "started": 1797480174.4489057,
+  "result": {
+    "rig_s": 23.9,
+    "bones": 22,
+    "names": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase"
+    ],
+    "file_mb": 3.62
+  },
+  "seconds": 24.5
+}
