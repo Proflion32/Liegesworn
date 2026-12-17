@@ -39,8 +39,8 @@ class RigWorker:
             _run(["git", "clone", "-q", "--depth", "1", MIA_REPO, self.repo])
         if not os.path.exists(self.python):
             _run(["uv", "venv", "-q", "--python", "3.11", self.venv])
-            _run(["uv", "pip", "install", "-q", "--python", self.python, "--index-strategy", "unsafe-best-match",
-                  "-r", os.path.join(self.repo, "requirements.txt"), "huggingface_hub"])
+        _run(["uv", "pip", "install", "-q", "--python", self.python, "--index-strategy", "unsafe-best-match",
+              "-r", os.path.join(self.repo, "requirements.txt"), "huggingface_hub"])
         tool = os.path.join(self.repo, "util", "FBX2glTF")
         if not os.path.exists(tool):
             _run(["curl", "-sSLo", tool, FBX2GLTF])
@@ -53,7 +53,7 @@ class RigWorker:
         script = f"""
 import os, shutil
 from huggingface_hub import hf_hub_download, snapshot_download
-repo, token = {self.repo!r}, {hf_token!r}
+repo, token = {self.repo!r}, os.environ.get("HF_TOKEN") or None
 snapshot_download("jasongzy/Make-It-Animatable", allow_patterns=["output/best/new/*"], local_dir=repo, token=token)
 dest = os.path.join(repo, "data", "Mixamo")
 os.makedirs(dest, exist_ok=True)
@@ -69,7 +69,7 @@ for name in {TEMPLATES!r}:
     else:
         raise SystemExit("Cannot download the skeleton template " + name + ": " + repr(last))
 """
-        _run([self.python, "-c", script], env=common.child_env())
+        _run([self.python, "-c", script], env=common.child_env(HF_TOKEN=hf_token or ""))
 
     def run(self, job_dir, model_path, fingers=False):
         out = os.path.join(job_dir, "model_rigged.glb")
