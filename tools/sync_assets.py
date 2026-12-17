@@ -11,12 +11,13 @@ FACTIONS = {
     "covenant": ["golem", "commander", "archer", "footsoldier", "healer"],
 }
 UNITS = {
-    "bastion": ["worker", "pikeman", "crossbow", "shieldbearer", "cleric"],
-    "horde": ["worker", "brawler", "spearthrower", "charger", "drummer"],
-    "covenant": ["worker", "ravenblade", "owlarcher", "catknight", "mothmage"],
+    "bastion": ["worker", "pikeman", "crossbow", "shieldbearer", "cleric", "lancer", "sapper"],
+    "horde": ["worker", "brawler", "spearthrower", "charger", "drummer", "ravager", "hurler"],
+    "covenant": ["worker", "ravenblade", "owlarcher", "catknight", "mothmage", "shadowblade", "hexcaster"],
 }
 BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "workshop", "tower"]
-CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback"]
+CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
+          "briar-wolf", "pond-toad", "lantern-wisp"]
 ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack", "creep-camp"]
 
 
