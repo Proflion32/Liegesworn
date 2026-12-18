@@ -26,8 +26,10 @@ for name in ("state", "output_joints_coarse", "output_normed_input", "output_sam
     setattr(app, name, name)
 app.init_models()
 db = app.DB()
-for _ in app._pipeline(source, no_fingers=not args.fingers, rest_pose_type="No", ignore_pose_parts=["Head"],
-                       bw_fix=True, bw_vis_bone="Head", reset_to_rest=True, db=db):
+# Models are generated standing in a T-pose, so the mesh is kept exactly as given rather than bent into
+# the predicted rest pose, which tears parts that have no bones of their own such as tails.
+for _ in app._pipeline(source, no_fingers=not args.fingers, rest_pose_type="T-pose", bw_fix=True,
+                       bw_vis_bone="Head", db=db):
     pass
 if not db.rest_vis_path or not os.path.exists(db.rest_vis_path):
     raise SystemExit("rigging produced no rest-pose model")
