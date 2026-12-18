@@ -30,6 +30,9 @@ const WEAPONS := {
 
 const HEAVY := ["shieldbearer", "charger", "catknight", "ravager", "hurler", "drummer", "knight", "bruiser",
 	"golem", "pond-toad", "mossback", "stag-beetle-brute", "shellback-crab"]
+const CREATURE_MOVES := {"briar-wolf": ["claw", "claw*"], "thornling": ["claw", "claw*"], "pond-toad": ["slam"],
+	"mossback": ["slam"], "shellback-crab": ["pinch"], "stag-beetle-brute": ["gore"], "toadstool-sprout": ["headbutt"],
+	"puffcap-caller": ["spores"], "lantern-wisp": ["wisp"], "golem": ["slam"]}
 const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
 	"covenant/levy": "covenant/ravenblade-dagger.glb", "bastion/shieldbearer": "bastion/captain-sword.glb",
 	"covenant/shadowblade": "covenant/ravenblade-dagger.glb"}
@@ -113,6 +116,7 @@ static func rigged_unit(key: String, height: float) -> Array:
 		return []
 	rig.set_height(height)
 	rig.weight = 1.0 if key.get_file() in HEAVY else 0.0
+	rig.moves = CREATURE_MOVES.get(key.get_file(), rig.moves).duplicate()
 	rig.pose_idle(0.0)
 	for rel in weapons_of(key):
 		_attach_weapon(rig, rel, height)
@@ -137,8 +141,7 @@ static func weapons_of(key: String) -> Array:
 static func _attach_weapon(rig: RigPose, rel: String, height: float) -> void:
 	var kind := rel.get_file().get_basename().get_slice("-", 1)
 	var spec: Array = WEAPONS[kind]
-	if spec[1] == "R" or rig.style == "punch":
-		rig.style = RigPose.STYLES.get(kind, rig.style)
+	rig.arm(kind, spec[1] == "R")
 	var model := fitted(rel, 0.0, 0.0, height * float(spec[0]))
 	if model == null:
 		return

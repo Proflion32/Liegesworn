@@ -11,6 +11,7 @@ const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
 const DEATH_FALL := 0.45
 const DEATH_STAGGER := 0.15
+const MELEE_REACH := 2.2
 const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
@@ -632,6 +633,11 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			visuals.erase(id)
 	for ev in snap["events"]:
 		if ev[0] == "atk" and visuals.has(ev[1]):
+			var rig = visuals[ev[1]]["rig"]
+			if rig != null:
+				rig.combo += 1
+				var foe: Dictionary = visuals.get(ev[2], {})
+				rig.close = not foe.is_empty() and (foe["target"] as Vector3).distance_to(visuals[ev[1]]["target"]) < MELEE_REACH
 			visuals[ev[1]]["lunge"] = 1.0
 			visuals[ev[1]]["fight_t"] = Time.get_ticks_msec() / 1000.0
 			_attack_sound(visuals[ev[1]], visuals.get(ev[2], {}))
