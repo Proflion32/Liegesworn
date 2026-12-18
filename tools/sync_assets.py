@@ -19,15 +19,14 @@ BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "wo
 CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
           "briar-wolf", "pond-toad", "lantern-wisp"]
 # Rigs and the animation clips are imported onto Godot's humanoid bone profile so the clips play on every rig.
-RETARGET = {"assets/rigged": ("res://anim/mixamo_map.tres", True), "anim": ("res://anim/ual_map.tres", False)}
+RETARGET = {"assets/rigged": "res://anim/mixamo_map.tres", "anim": "res://anim/ual_map.tres"}
 IMPORT = """[remap]
 
 importer="scene"
 
 [params]
 
-_subresources={{"nodes": {{"PATH:Armature/Skeleton3D": {{"retarget/bone_map": Resource("{0}"), \
-"retarget/rest_fixer/fix_silhouette/enable": {1}}}}}}}
+_subresources={{"nodes": {{"PATH:Armature/Skeleton3D": {{"retarget/bone_map": Resource("{0}")}}}}}}
 """
 ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack", "creep-camp"]
 
@@ -51,13 +50,15 @@ def wanted(src):
 
 
 def retarget():
-    for folder, (bone_map, silhouette) in RETARGET.items():
+    for folder, bone_map in RETARGET.items():
         for glb in glob.glob(os.path.join(ROOT, folder, "**", "*.glb"), recursive=True):
             path = glb + ".import"
-            if os.path.exists(path) and bone_map in open(path).read():
-                continue
+            if os.path.exists(path):
+                text = open(path).read()
+                if bone_map in text and 'fix_silhouette/enable": true' not in text:
+                    continue
             with open(path, "w") as f:
-                f.write(IMPORT.format(bone_map, "true" if silhouette else "false"))
+                f.write(IMPORT.format(bone_map))
 
 
 def main():

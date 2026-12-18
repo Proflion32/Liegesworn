@@ -20,8 +20,8 @@ const WEAPON_MOVES := {"sword": ["Sword_Regular_A", "Sword_Regular_B"], "dagger"
 const STANCES := {"crossbow": "Pistol_Idle", "staff": "Spell_Simple_Idle",
 	"lantern": "Spell_Simple_Idle", "sword": "Sword_Idle", "axe": "Sword_Idle", "hammer": "Sword_Idle",
 	"maul": "Sword_Idle", "club": "Sword_Idle", "scythe": "Sword_Idle"}
-# Casters swing their staff at a target within reach.
-const SWINGS := ["staff", "lantern"]
+# Casters hold their staff or lantern in the left hand, cast with the right and jab with the staff up close.
+const CASTERS := ["staff", "lantern"]
 # Seconds into each attack clip at which the blow lands, measured as the striking hand's fastest frame.
 const IMPACT := {"Sword_Regular_A": 0.25, "Sword_Regular_B": 0.27, "Sword_Regular_C": 0.65, "Sword_Attack": 0.4,
 	"Sword_Dash": 0.33, "Punch_Jab": 0.15, "Punch_Cross": 0.18, "TreeChopping": 0.13, "Shield_OneShot": 0.08,
@@ -98,21 +98,21 @@ func set_speed(heavy: bool) -> void:
 	player.speed_scale = HEAVY_SPEED if heavy else 1.0
 
 
-# Takes its attacks and stance from the weapon in the main hand; a shield adds a bash to the combo.
+# Takes its attacks and stance from the weapon in the main hand or a caster's focus; a shield adds a bash.
 func arm(kind: String, main_hand: bool) -> void:
 	if kind == "shield":
 		moves.append("Shield_OneShot")
 		if stance == "Idle":
 			stance = "Idle_Shield"
 		return
-	if not main_hand:
+	if not main_hand and kind not in CASTERS:
 		return
 	var bash := moves.has("Shield_OneShot")
 	moves = WEAPON_MOVES.get(kind, moves).duplicate()
 	if bash:
 		moves.append("Shield_OneShot")
 	stance = STANCES.get(kind, "Idle_Shield" if bash else "Idle")
-	swing = "Sword_Regular_B" if kind in SWINGS else ""
+	swing = "Punch_Jab" if kind in CASTERS else ""
 
 
 func _loop(clip: String) -> void:
