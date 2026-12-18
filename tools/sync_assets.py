@@ -1,4 +1,4 @@
-"""Copy the models and textures the game uses from an `assets` branch checkout into res://assets/."""
+"""Copy the models, textures and animation clips the game uses from an `assets` branch checkout into the project."""
 import argparse
 import glob
 import os
@@ -18,6 +18,17 @@ UNITS = {
 BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "workshop", "tower"]
 CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
           "briar-wolf", "pond-toad", "lantern-wisp"]
+# Rigs and the animation clips are imported onto Godot's humanoid bone profile so the clips play on every rig.
+RETARGET = {"assets/rigged": ("res://anim/mixamo_map.tres", True), "anim": ("res://anim/ual_map.tres", False)}
+IMPORT = """[remap]
+
+importer="scene"
+
+[params]
+
+_subresources={{"nodes": {{"PATH:Armature/Skeleton3D": {{"retarget/bone_map": Resource("{0}"), \
+"retarget/rest_fixer/fix_silhouette/enable": {1}}}}}}}
+"""
 ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack", "creep-camp"]
 
 
@@ -35,7 +46,18 @@ def wanted(src):
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/lod/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/projectiles/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/textures/terrain/*.png")]
+    files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/*.glb")]
     return files
+
+
+def retarget():
+    for folder, (bone_map, silhouette) in RETARGET.items():
+        for glb in glob.glob(os.path.join(ROOT, folder, "**", "*.glb"), recursive=True):
+            path = glb + ".import"
+            if os.path.exists(path) and bone_map in open(path).read():
+                continue
+            with open(path, "w") as f:
+                f.write(IMPORT.format(bone_map, "true" if silhouette else "false"))
 
 
 def main():
@@ -50,11 +72,13 @@ def main():
             print("missing", rel)
             missing += 1
             continue
-        d = os.path.join(dst, rel.removeprefix("final/").replace("rigged-lo/", "rigged/"))
+        d = os.path.join(ROOT, rel) if rel.startswith("anim/") else \
+            os.path.join(dst, rel.removeprefix("final/").replace("rigged-lo/", "rigged/"))
         os.makedirs(os.path.dirname(d), exist_ok=True)
         if not os.path.exists(d) or os.path.getmtime(d) < os.path.getmtime(s) or os.path.getsize(d) != os.path.getsize(s):
             shutil.copy2(s, d)
         copied += 1
+    retarget()
     print(f"{copied} files in assets/, {missing} missing")
 
 

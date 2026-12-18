@@ -1,6 +1,6 @@
 extends RefCounted
 
-const RigPose = preload("res://scripts/rig_pose.gd")
+const RigAnim = preload("res://scripts/rig_anim.gd")
 
 const ROOT := "res://assets/"
 const HEROES := {
@@ -34,9 +34,13 @@ const WEAPONS := {
 const PALM := Vector3(0.0, -0.035, 0.015)
 const HEAVY := ["shieldbearer", "charger", "catknight", "ravager", "hurler", "drummer", "knight", "bruiser",
 	"golem", "pond-toad", "mossback", "stag-beetle-brute", "shellback-crab"]
-const CREATURE_MOVES := {"briar-wolf": ["claw", "claw*"], "thornling": ["claw", "claw*"], "pond-toad": ["slam"],
-	"mossback": ["slam"], "shellback-crab": ["pinch"], "stag-beetle-brute": ["gore"], "toadstool-sprout": ["headbutt"],
-	"puffcap-caller": ["spores"], "lantern-wisp": ["wisp"], "golem": ["slam"]}
+# Attacks, idle and walk for units that fight without weapons.
+const CREATURES := {"briar-wolf": [["Zombie_Scratch"], "Zombie_Idle", "Zombie_Walk_Fwd"],
+	"thornling": [["Zombie_Scratch"], "Zombie_Idle", "Zombie_Walk_Fwd"], "pond-toad": [["Sword_Attack"], "Idle", "Walk"],
+	"mossback": [["Sword_Attack"], "Idle", "Walk"], "golem": [["Sword_Attack"], "Idle", "Walk"],
+	"shellback-crab": [["Melee_Hook"], "Idle", "Walk"], "stag-beetle-brute": [["Shield_Dash"], "Idle", "Walk"],
+	"toadstool-sprout": [["Shield_Dash"], "Idle", "Walk"], "puffcap-caller": [["Spell_Simple_Shoot"], "Idle", "Walk"],
+	"lantern-wisp": [["Spell_Simple_Shoot"], "Idle", "Walk"]}
 const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
 	"covenant/levy": "covenant/ravenblade-dagger.glb", "bastion/shieldbearer": "bastion/captain-sword.glb",
 	"covenant/shadowblade": "covenant/ravenblade-dagger.glb"}
@@ -106,7 +110,7 @@ static func hero_key(faction: String, cls: String) -> String:
 	return "%s/%s" % [faction, HEROES[faction][cls]]
 
 
-# Returns [root, RigPose] for a rigged unit facing -Z, or [] when the model is missing.
+# Returns [root, RigAnim] for a rigged unit facing -Z, or [] when the model is missing.
 static func rigged_unit(key: String, height: float) -> Array:
 	var fit := fitted("rigged/%s.glb" % key, height)
 	if fit == null:
@@ -115,15 +119,15 @@ static func rigged_unit(key: String, height: float) -> Array:
 	facing.name = "Facing"
 	facing.rotation.y = PI
 	facing.add_child(fit)
-	var rig := RigPose.new(fit)
+	var rig := RigAnim.new(fit)
 	if rig.skeleton == null:
 		return []
-	rig.set_height(height)
-	rig.weight = 1.0 if key.get_file() in HEAVY else 0.0
-	rig.moves = CREATURE_MOVES.get(key.get_file(), rig.moves).duplicate()
-	if not key.begins_with("monsters/"):
-		rig.stand_upright()
-	rig.pose_idle(0.0)
+	rig.set_speed(key.get_file() in HEAVY)
+	if CREATURES.has(key.get_file()):
+		var c: Array = CREATURES[key.get_file()]
+		rig.moves = c[0].duplicate()
+		rig.idle = c[1]
+		rig.walk = c[2]
 	for rel in weapons_of(key):
 		_attach_weapon(rig, rel, height)
 	return [facing, rig]
@@ -144,7 +148,7 @@ static func weapons_of(key: String) -> Array:
 	return out
 
 
-static func _attach_weapon(rig: RigPose, rel: String, height: float) -> void:
+static func _attach_weapon(rig: RigAnim, rel: String, height: float) -> void:
 	var kind := rel.get_file().get_basename().get_slice("-", 1)
 	var spec: Array = WEAPONS[kind]
 	rig.arm(kind, spec[1] == "R")

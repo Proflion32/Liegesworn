@@ -21,7 +21,7 @@ jobs:
           git clone -q --depth 1 --filter=blob:none --sparse -b assets \
             "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ../assets-src
           git -C ../assets-src sparse-checkout set final/rigged-lo final/rigged final/bastion final/horde \
-            final/covenant final/env final/lod final/projectiles textures/terrain
+            final/covenant final/env final/lod final/projectiles textures/terrain anim
           python3 tools/sync_assets.py ../assets-src
 
       - name: Fetch GodotSteam

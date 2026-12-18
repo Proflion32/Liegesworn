@@ -11,6 +11,9 @@ const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
 const DEATH_FALL := 0.45
 const DEATH_STAGGER := 0.15
+# When a rigged unit's death clip reaches the ground, and when corpses start to sink.
+const RIG_FALL := 1.2
+const SINK_AFTER := 1.8
 const MELEE_REACH := 2.2
 const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
@@ -835,12 +838,13 @@ func _process(delta: float) -> void:
 					var spread := Vector3(randf_range(-1.0, 1.0), 0.2, randf_range(-1.0, 1.0)) * float(v["radius"])
 					_burst(node.position + spread, Color("#9c8f7d"), 30, 3.0, 0.35, 1.0)
 			else:
-				if v["rig"] != null:
-					v["rig"].blend = 1.0 - exp(-12.0 * delta)
-					v["rig"].pose_dead(dt2)
 				var fall := clampf((dt2 - DEATH_STAGGER) / DEATH_FALL, 0.0, 1.0)
-				body.rotation.x = PI / 2 * fall * fall
-				body.position.y = -maxf(0.0, dt2 - 1.2) * 0.6
+				if v["rig"] != null:
+					v["rig"].pose_dead()
+					fall = clampf(dt2 / RIG_FALL, 0.0, 1.0)
+				else:
+					body.rotation.x = PI / 2 * fall * fall
+				body.position.y = -maxf(0.0, dt2 - SINK_AFTER) * 0.6
 				if fall >= 1.0 and dust_was == 0:
 					v["dust"] = 1
 					_burst(node.position + Vector3(0, 0.1, 0), Color("#a8987f"), 14, 1.6, 0.2, 0.6)
@@ -906,20 +910,16 @@ func _marker(parent: Node3D, pos: Vector3, size: float, color: Color, arrows: fl
 
 func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: float) -> void:
 	var rig = v["rig"]
-	var body: Node3D = v["node"].get_node("Body")
-	v["lunge"] = maxf(0.0, v["lunge"] - delta / rig.ATTACK_TIME)
-	rig.blend = 1.0 - exp(-(40.0 if v["lunge"] > 0.0 else 14.0) * delta)
-	var step := 0.0
+	v["lunge"] = maxf(0.0, v["lunge"] - delta / rig.attack_time)
 	if v["lunge"] > 0.0:
-		step = rig.pose_attack(1.0 - v["lunge"])
+		rig.pose_attack()
 	elif moving:
 		v["phase"] = v.get("phase", float(v["id"])) + moved / maxf(float(v["height"]) * 0.32, 0.2)
 		rig.pose_walk(v["phase"])
 	elif t - v.get("fight_t", -99.0) < 2.5:
-		rig.pose_ready(t + float(v["id"]))
+		rig.pose_ready()
 	else:
-		rig.pose_idle(t + float(v["id"]))
-	body.position.z = lerpf(body.position.z, -step, rig.blend)
+		rig.pose_idle()
 
 
 func _update_projectiles(projs: PackedFloat32Array) -> void:

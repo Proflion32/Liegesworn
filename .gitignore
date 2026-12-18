@@ -8,3 +8,4 @@ assets/
 *.uid
 *.import
 addons/godotsteam/
+anim/*.glb

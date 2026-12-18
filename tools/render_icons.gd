@@ -80,7 +80,8 @@ func _shoot(key: String, node: Node3D, portrait: bool, rig = null) -> void:
 	_vp.add_child(_stage)
 	await process_frame
 	if portrait:
-		rig.pose_idle(0.6)
+		rig.pose_idle()
+		rig.player.advance(0.6)
 		var head := _head(rig.skeleton)
 		var focus := head + Vector3(0, 0.02, 0)
 		var dir := Vector3(sin(deg_to_rad(18.0)), 0.12, cos(deg_to_rad(18.0))).normalized()

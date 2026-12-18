@@ -8,10 +8,9 @@ const Models = preload("res://scripts/models.gd")
 
 const FPS := 30.0
 const CELL := 2.6
-const FULL := [["idle", 0.8], ["ready", 0.5], ["attack", 0.5], ["ready", 0.4], ["attack", 0.5],
-	["ready", 0.6], ["walk", 1.8], ["idle", 0.6], ["dead", 1.4]]
-const ATTACKS := [["idle", 0.3], ["ready", 0.3], ["attack", 0.5], ["ready", 0.35], ["attack", 0.5],
-	["ready", 0.35], ["close attack", 0.5], ["ready", 0.5]]
+const FULL := [["idle", 0.8], ["ready", 0.5], ["attack", 1.0], ["attack", 1.0], ["ready", 0.4],
+	["walk", 1.8], ["idle", 0.6], ["dead", 2.0]]
+const ATTACKS := [["idle", 0.3], ["ready", 0.4], ["attack", 1.0], ["attack", 1.0], ["close attack", 1.0], ["ready", 0.5]]
 
 var units := ["bastion/pikeman", "horde/brawler", "covenant/owlarcher", "covenant/mothmage", "horde/hurler",
 	"horde/ravager", "bastion/lancer", "covenant/shadowblade", "monsters/pond-toad"]
@@ -50,7 +49,7 @@ func _init() -> void:
 				u["rig"].close = seg[0] == "close attack"
 		for i in steps:
 			caption.text = String(seg[0])
-			_pose(String(seg[0]), float(i) / steps, float(i) * dt, t, dt)
+			_pose(String(seg[0]), dt)
 			await RenderingServer.frame_post_draw
 			vp.get_texture().get_image().save_png("%s/%04d.png" % [out, frame])
 			frame += 1
@@ -82,44 +81,36 @@ func _stage() -> SubViewport:
 	vp.add_child(cam)
 	for i in units.size():
 		var made := Models.rigged_unit(units[i], 1.5)
+		made[1].player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		var holder := Node3D.new()
 		holder.position = Vector3((i % cols) * CELL, -(i / cols) * CELL, 0)
 		var turn := Node3D.new()
 		turn.rotation_degrees.y = -115.0
 		holder.add_child(turn)
-		var body := Node3D.new()
-		turn.add_child(body)
-		body.add_child(made[0])
+		turn.add_child(made[0])
 		var label := Label3D.new()
 		label.text = "%s\n%s" % [units[i].get_file(), " / ".join(made[1].moves)]
 		label.font_size = 34
 		label.position = Vector3(0, -0.25, 0.5)
 		holder.add_child(label)
 		vp.add_child(holder)
-		_rigs.append({"rig": made[1], "body": body, "phase": 0.0})
+		_rigs.append({"rig": made[1], "phase": 0.0})
 	return vp
 
 
-func _pose(state: String, frac: float, elapsed: float, t: float, dt: float) -> void:
+func _pose(state: String, dt: float) -> void:
 	for u in _rigs:
 		var rig = u["rig"]
-		var body: Node3D = u["body"]
-		rig.blend = 1.0 - exp(-(40.0 if state.ends_with("attack") else 14.0) * dt)
-		var step := 0.0
-		body.rotation.x = 0.0
 		match state:
 			"idle":
-				rig.pose_idle(t)
+				rig.pose_idle()
 			"ready":
-				rig.pose_ready(t)
+				rig.pose_ready()
 			"attack", "close attack":
-				step = rig.pose_attack(frac)
+				rig.pose_attack()
 			"walk":
 				u["phase"] += WALK_SPEED * dt / (1.5 * 0.32)
 				rig.pose_walk(u["phase"])
 			"dead":
-				rig.blend = 1.0 - exp(-12.0 * dt)
-				rig.pose_dead(elapsed)
-				var fall := clampf((elapsed - 0.15) / 0.45, 0.0, 1.0)
-				body.rotation.x = PI / 2 * fall * fall
-		body.position.z = lerpf(body.position.z, -step, rig.blend)
+				rig.pose_dead()
+		rig.player.advance(dt)
