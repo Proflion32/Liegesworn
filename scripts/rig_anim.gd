@@ -14,10 +14,10 @@ const WEAPON_MOVES := {"sword": ["Sword_Regular_A", "Sword_Regular_B"], "dagger"
 	"axe": ["TreeChopping"], "pickaxe": ["TreeChopping"], "club": ["Sword_Attack"], "mallet": ["Sword_Attack"],
 	"drumstick": ["Sword_Attack"], "hammer": ["Sword_Regular_C"], "maul": ["Sword_Regular_C"],
 	"scythe": ["Sword_Regular_B"], "spear": ["Punch_Cross"], "pike": ["Punch_Cross"], "lance": ["Punch_Cross"],
-	"bow": ["Pistol_Shoot"], "crossbow": ["Pistol_Shoot"], "sling": ["OverhandThrow"], "javelin": ["OverhandThrow"],
+	"crossbow": ["Pistol_Shoot"], "sling": ["OverhandThrow"], "javelin": ["OverhandThrow"],
 	"bomb": ["OverhandThrow"], "boulder": ["OverhandThrow"], "staff": ["Spell_Simple_Shoot"],
 	"lantern": ["Spell_Simple_Shoot"]}
-const STANCES := {"bow": "Pistol_Idle", "crossbow": "Pistol_Idle", "staff": "Spell_Simple_Idle",
+const STANCES := {"crossbow": "Pistol_Idle", "staff": "Spell_Simple_Idle",
 	"lantern": "Spell_Simple_Idle", "sword": "Sword_Idle", "axe": "Sword_Idle", "hammer": "Sword_Idle",
 	"maul": "Sword_Idle", "club": "Sword_Idle", "scythe": "Sword_Idle"}
 # Casters swing their staff at a target within reach.
@@ -98,14 +98,14 @@ func set_speed(heavy: bool) -> void:
 	player.speed_scale = HEAVY_SPEED if heavy else 1.0
 
 
-# Takes its attacks and stance from the weapon in the main hand, or a bow; a shield adds a bash to the combo.
+# Takes its attacks and stance from the weapon in the main hand; a shield adds a bash to the combo.
 func arm(kind: String, main_hand: bool) -> void:
 	if kind == "shield":
 		moves.append("Shield_OneShot")
 		if stance == "Idle":
 			stance = "Idle_Shield"
 		return
-	if not main_hand and kind != "bow":
+	if not main_hand:
 		return
 	var bash := moves.has("Shield_OneShot")
 	moves = WEAPON_MOVES.get(kind, moves).duplicate()

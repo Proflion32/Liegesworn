@@ -24,8 +24,8 @@ const WEAPONS := {
 	"club": [0.35, "R", 0.15, 75.0, 10.0], "hammer": [0.45, "R", 0.15, 75.0, 10.0], "maul": [0.5, "R", 0.2, 70.0, 10.0],
 	"pickaxe": [0.4, "R", 0.15, 75.0, 10.0], "mallet": [0.3, "L", 0.15, 75.0, -10.0], "drumstick": [0.2, "R", 0.2, 70.0, 10.0],
 	"scythe": [0.7, "R", 0.4, 70.0, 10.0], "spear": [0.75, "R", 0.4, 90.0, 5.0], "pike": [0.85, "R", 0.4, 90.0, 5.0],
-	"lance": [0.95, "R", 0.35, 90.0, 5.0], "javelin": [0.6, "R", 0.4, 90.0, 5.0], "bow": [0.45, "L", 0.5, 90.0, 0.0],
-	"crossbow": [0.4, "R", 0.1, 180.0, 0.0], "staff": [0.65, "R", 0.4, 5.0, 12.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
+	"lance": [0.95, "R", 0.35, 90.0, 5.0], "javelin": [0.6, "R", 0.4, 90.0, 5.0],
+	"crossbow": [0.4, "R", 0.35, 0.0, 180.0], "staff": [0.65, "R", 0.4, 5.0, 12.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
 	"sling": [0.25, "R", 0.9, 0.0, 0.0], "shield": [0.3, "L", 0.5, 0.0, 0.0], "bomb": [0.16, "R", 0.5, 0.0, 0.0],
 	"boulder": [0.24, "R", 0.5, 0.0, 0.0],
 }
@@ -43,7 +43,8 @@ const CREATURES := {"briar-wolf": [["Zombie_Scratch"], "Zombie_Idle", "Zombie_Wa
 	"lantern-wisp": [["Spell_Simple_Shoot"], "Idle", "Walk"]}
 const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
 	"covenant/levy": "covenant/ravenblade-dagger.glb", "bastion/shieldbearer": "bastion/captain-sword.glb",
-	"covenant/shadowblade": "covenant/ravenblade-dagger.glb"}
+	"covenant/shadowblade": "covenant/ravenblade-dagger.glb", "bastion/archer": "bastion/crossbow-crossbow.glb",
+	"covenant/archer": "bastion/crossbow-crossbow.glb", "covenant/owlarcher": "bastion/crossbow-crossbow.glb"}
 
 static var _scenes := {}
 
