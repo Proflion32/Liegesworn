@@ -16,18 +16,22 @@ const HERO_HEIGHT := {
 }
 const LEVY_HEIGHT := {"bastion": 1.2, "horde": 1.3, "covenant": 1.25}
 # Weapon length as a fraction of the wielder's height, which hand holds it, how far up the grip sits,
-# and how far it leans forward and away from the body while the arm hangs down (degrees).
+# and its tilt from straight up towards the front and away from the body while the arm hangs (degrees).
+# Hilted and hafted weapons come out of the fist at about a right angle to the arm, so a raised arm
+# lifts the blade overhead; staves, the crossbow and the sling run along the arm.
 const WEAPONS := {
-	"sword": [0.4, "R", 0.12, 30.0, 25.0], "spear": [0.75, "R", 0.4, 10.0, 10.0], "shield": [0.3, "L", 0.5, 0.0, 0.0],
-	"staff": [0.65, "R", 0.4, 5.0, 12.0], "hammer": [0.45, "R", 0.15, 30.0, 25.0], "bow": [0.45, "L", 0.5, 0.0, 10.0],
-	"axe": [0.45, "R", 0.15, 30.0, 25.0], "club": [0.35, "R", 0.15, 30.0, 25.0], "sling": [0.25, "R", 0.9, 0.0, 0.0],
-	"maul": [0.5, "R", 0.2, 25.0, 20.0], "scythe": [0.7, "R", 0.4, 10.0, 15.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
-	"pike": [0.85, "R", 0.4, 10.0, 10.0], "crossbow": [0.4, "R", 0.1, 0.0, 10.0], "javelin": [0.6, "R", 0.4, 10.0, 10.0],
-	"drumstick": [0.2, "R", 0.2, 30.0, 25.0], "dagger": [0.22, "R", 0.15, 30.0, 25.0],
-	"pickaxe": [0.4, "R", 0.15, 20.0, 10.0], "mallet": [0.3, "L", 0.15, 20.0, -10.0],
-	"lance": [0.95, "R", 0.35, 10.0, 10.0], "bomb": [0.16, "R", 0.5, 0.0, 0.0], "boulder": [0.24, "R", 0.5, 0.0, 0.0],
+	"sword": [0.4, "R", 0.12, 80.0, 10.0], "dagger": [0.22, "R", 0.15, 85.0, 10.0], "axe": [0.45, "R", 0.15, 75.0, 10.0],
+	"club": [0.35, "R", 0.15, 75.0, 10.0], "hammer": [0.45, "R", 0.15, 75.0, 10.0], "maul": [0.5, "R", 0.2, 70.0, 10.0],
+	"pickaxe": [0.4, "R", 0.15, 75.0, 10.0], "mallet": [0.3, "L", 0.15, 75.0, -10.0], "drumstick": [0.2, "R", 0.2, 70.0, 10.0],
+	"scythe": [0.7, "R", 0.4, 70.0, 10.0], "spear": [0.75, "R", 0.4, 90.0, 5.0], "pike": [0.85, "R", 0.4, 90.0, 5.0],
+	"lance": [0.95, "R", 0.35, 90.0, 5.0], "javelin": [0.6, "R", 0.4, 90.0, 5.0], "bow": [0.45, "L", 0.5, 90.0, 0.0],
+	"crossbow": [0.4, "R", 0.1, 180.0, 0.0], "staff": [0.65, "R", 0.4, 5.0, 12.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
+	"sling": [0.25, "R", 0.9, 0.0, 0.0], "shield": [0.3, "L", 0.5, 0.0, 0.0], "bomb": [0.16, "R", 0.5, 0.0, 0.0],
+	"boulder": [0.24, "R", 0.5, 0.0, 0.0],
 }
 
+# The middle of the paw from the wrist, with the arm hanging, as a fraction of the wielder's height.
+const PALM := Vector3(0.0, -0.035, 0.015)
 const HEAVY := ["shieldbearer", "charger", "catknight", "ravager", "hurler", "drummer", "knight", "bruiser",
 	"golem", "pond-toad", "mossback", "stag-beetle-brute", "shellback-crab"]
 const CREATURE_MOVES := {"briar-wolf": ["claw", "claw*"], "thornling": ["claw", "claw*"], "pond-toad": ["slam"],
@@ -117,6 +121,8 @@ static func rigged_unit(key: String, height: float) -> Array:
 	rig.set_height(height)
 	rig.weight = 1.0 if key.get_file() in HEAVY else 0.0
 	rig.moves = CREATURE_MOVES.get(key.get_file(), rig.moves).duplicate()
+	if not key.begins_with("monsters/"):
+		rig.stand_upright()
 	rig.pose_idle(0.0)
 	for rel in weapons_of(key):
 		_attach_weapon(rig, rel, height)
@@ -148,5 +154,5 @@ static func _attach_weapon(rig: RigPose, rel: String, height: float) -> void:
 	var length := height * float(spec[0])
 	var outward := deg_to_rad(float(spec[4])) * (-1.0 if spec[1] == "L" else 1.0)
 	var lean := Basis(Vector3.BACK, outward) * Basis(Vector3.RIGHT, deg_to_rad(float(spec[3])))
-	var held := Transform3D(lean, Vector3(0, 0, 0.06)) * Transform3D(Basis(), Vector3(0, -length * float(spec[2]), 0))
+	var held := Transform3D(lean, PALM * height) * Transform3D(Basis(), Vector3(0, -length * float(spec[2]), 0))
 	rig.attach("LeftHand" if spec[1] == "L" else "RightHand", model, held)

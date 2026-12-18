@@ -85,7 +85,7 @@ func _stage() -> SubViewport:
 		var holder := Node3D.new()
 		holder.position = Vector3((i % cols) * CELL, -(i / cols) * CELL, 0)
 		var turn := Node3D.new()
-		turn.rotation_degrees.y = -145.0
+		turn.rotation_degrees.y = -115.0
 		holder.add_child(turn)
 		var body := Node3D.new()
 		turn.add_child(body)
