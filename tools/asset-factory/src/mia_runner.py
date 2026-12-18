@@ -8,6 +8,8 @@ parser.add_argument("--repo", required=True)
 parser.add_argument("--input", required=True)
 parser.add_argument("--output", required=True)
 parser.add_argument("--fingers", action="store_true")
+parser.add_argument("--free-orientation", action="store_true",
+                    help="let the rigger turn the model to face forward from its first guess at the hips")
 args = parser.parse_args()
 
 work = os.path.join(os.path.dirname(os.path.abspath(args.output)), "mia")
@@ -19,6 +21,19 @@ sys.path.insert(0, args.repo)
 os.chdir(args.repo)
 import app
 import gradio.helpers
+import torch
+
+
+# Models come upright and facing forward, so only move the hips to the origin. Turning the model by the first
+# guess at the hips flips models whose tails sit low behind the legs.
+def _hips_to_origin(hips, rightupleg, leftupleg):
+    m = torch.eye(4, dtype=hips.dtype, device=hips.device).repeat(hips.shape[0], 1, 1)
+    m[:, :3, 3] = -hips
+    return m
+
+
+if not args.free_orientation:
+    app.get_hips_transform = _hips_to_origin
 
 gradio.helpers.log_message = lambda message, *_, **__: print(message)
 for name in ("state", "output_joints_coarse", "output_normed_input", "output_sample", "output_joints", "output_bw",

@@ -71,11 +71,13 @@ for name in {TEMPLATES!r}:
 """
         _run([self.python, "-c", script], env=common.child_env(HF_TOKEN=hf_token or ""))
 
-    def run(self, job_dir, model_path, fingers=False):
+    def run(self, job_dir, model_path, fingers=False, free_orientation=False):
         out = os.path.join(job_dir, "model_rigged.glb")
         cmd = [self.python, RUNNER, "--repo", self.repo, "--input", model_path, "--output", out]
         if fingers:
             cmd.append("--fingers")
+        if free_orientation:
+            cmd.append("--free-orientation")
         t0 = time.time()
         with self.lock:
             _run(cmd, env=common.child_env(CUDA_VISIBLE_DEVICES=str(self.gpu)), timeout=1800)

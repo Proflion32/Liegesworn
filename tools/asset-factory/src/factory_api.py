@@ -82,7 +82,8 @@ class AssetFactory:
 
     def _make_rig(self, job):
         d = job["dir"]
-        out = self.rig.run(d, os.path.join(d, "input.glb"), fingers=bool(job["req"].get("fingers")))
+        out = self.rig.run(d, os.path.join(d, "input.glb"), fingers=bool(job["req"].get("fingers")),
+                           free_orientation=bool(job["req"].get("free_orientation")))
         job["result"] = {k: v for k, v in out.items() if k != "segments"}
         image = os.path.join(d, "input.png")
         stats = {"bones": out["bones"], "rigged glb": f"{out['file_mb']} MB", "rig": f"{out['rig_s']} s",
@@ -106,7 +107,7 @@ class AssetFactory:
             if request.headers.get("content-type", "").startswith("application/json"):
                 req, upload = await request.json(), None
             else:
-                req = parse_form(await request.form(), ints=("res", "faces"), bools=("redirect", "rig", "fingers", "skin"))
+                req = parse_form(await request.form(), ints=("res", "faces"), bools=("redirect", "rig", "fingers", "skin", "free_orientation"))
                 upload = await image.read() if image is not None and image.filename else None
             try:
                 job = self.submit(req, upload=upload)
