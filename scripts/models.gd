@@ -28,6 +28,8 @@ const WEAPONS := {
 	"lance": [0.95, "R", 0.35, 10.0, 10.0], "bomb": [0.16, "R", 0.5, 0.0, 0.0], "boulder": [0.24, "R", 0.5, 0.0, 0.0],
 }
 
+const HEAVY := ["shieldbearer", "charger", "catknight", "ravager", "hurler", "drummer", "knight", "bruiser",
+	"golem", "pond-toad", "mossback", "stag-beetle-brute", "shellback-crab"]
 const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
 	"covenant/levy": "covenant/ravenblade-dagger.glb", "bastion/shieldbearer": "bastion/captain-sword.glb",
 	"covenant/shadowblade": "covenant/ravenblade-dagger.glb"}
@@ -110,6 +112,7 @@ static func rigged_unit(key: String, height: float) -> Array:
 	if rig.skeleton == null:
 		return []
 	rig.set_height(height)
+	rig.weight = 1.0 if key.get_file() in HEAVY else 0.0
 	rig.pose_idle(0.0)
 	for rel in weapons_of(key):
 		_attach_weapon(rig, rel, height)

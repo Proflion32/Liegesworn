@@ -10,6 +10,7 @@ const WATCHTOWER_HEIGHT := 5.5
 const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
 const DEATH_FALL := 0.45
+const DEATH_STAGGER := 0.15
 const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
@@ -830,8 +831,8 @@ func _process(delta: float) -> void:
 			else:
 				if v["rig"] != null:
 					v["rig"].blend = 1.0 - exp(-12.0 * delta)
-					v["rig"].pose_dead()
-				var fall := clampf(dt2 / DEATH_FALL, 0.0, 1.0)
+					v["rig"].pose_dead(dt2)
+				var fall := clampf((dt2 - DEATH_STAGGER) / DEATH_FALL, 0.0, 1.0)
 				body.rotation.x = PI / 2 * fall * fall
 				body.position.y = -maxf(0.0, dt2 - 1.2) * 0.6
 				if fall >= 1.0 and dust_was == 0:

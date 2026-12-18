@@ -5,7 +5,7 @@ const Cfg = preload("res://scripts/config.gd")
 # Procedural poses for the Mixamo skeleton the rig factory produces. Rotations are written in the
 # model's own frame (Y up, facing +Z) and converted to each bone's local space at its rest pose.
 
-const BONES := ["LeftArm", "RightArm", "Spine1", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "RightHand"]
+const BONES := ["LeftArm", "RightArm", "Spine1", "Head", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "RightHand"]
 const X := Vector3.RIGHT
 const Y := Vector3.UP
 const Z := Vector3.BACK
@@ -20,6 +20,7 @@ var fit: Node3D
 var skeleton: Skeleton3D
 var height := 1.0
 var style := "punch"
+var weight := 0.0
 var blend := 1.0
 var _pose := {}
 var _bob := 0.0
@@ -76,6 +77,11 @@ func _apply(rots: Dictionary, bob: float) -> void:
 	fit.position.y = _bob * height
 
 
+# Squash and stretch about the feet; `k` > 0 stretches up, < 0 squashes.
+func _squash(k: float) -> void:
+	fit.scale = Vector3(1.0 - k * 0.5, 1.0 + k, 1.0 - k * 0.5)
+
+
 func _arms_down() -> Dictionary:
 	return {"LeftArm": [[Z, -68.0]], "RightArm": [[Z, 68.0]]}
 
@@ -83,36 +89,47 @@ func _arms_down() -> Dictionary:
 func pose_idle(t: float) -> void:
 	var r := _arms_down()
 	var s := sin(t * 2.2)
-	r["Spine1"] = [[X, 2.5 * s]]
+	r["Spine1"] = [[X, 2.5 * s], [Z, 1.5 * sin(t * 0.9)]]
+	r["Head"] = [[X, -1.5 * s]]
+	_squash(0.006 * s)
 	_apply(r, 0.008 * (1.0 + s))
 
 
-func pose_dead() -> void:
+# `t` is the time since death: a stagger back, then a limp body for the fall.
+func pose_dead(t := 1.0) -> void:
 	var r := _arms_down()
-	r["LeftArm"].append([X, -40.0])
-	r["RightArm"].append([X, -55.0])
-	r["Spine1"] = [[X, 18.0]]
+	var jolt := _keys(t, [[0.0, 0.0], [0.1, 1.0], [0.3, 0.0]])
+	r["LeftArm"].append([X, -40.0 - 50.0 * jolt])
+	r["RightArm"].append([X, -55.0 - 50.0 * jolt])
+	r["Spine1"] = [[X, 18.0 - 38.0 * jolt]]
+	r["Head"] = [[X, -25.0 * jolt]]
 	r["LeftUpLeg"] = [[X, -25.0]]
 	r["RightUpLeg"] = [[X, -10.0]]
 	r["LeftLeg"] = [[X, 30.0]]
 	r["RightLeg"] = [[X, 15.0]]
+	_squash(0.0)
 	_apply(r, 0.0)
 
 
 func pose_walk(phase: float) -> void:
 	var s := sin(phase)
 	var c := cos(phase)
+	var swing := 22.0 - 6.0 * weight
 	var r := _arms_down()
-	r["LeftArm"].append([X, 18.0 * s])
-	r["RightArm"].append([X, -18.0 * s])
+	r["LeftArm"].append([X, swing * s])
+	r["RightArm"].append([X, -swing * s])
+	r["Spine1"] = [[X, 4.0 + 2.0 * weight], [Y, -6.0 * s], [Z, 3.0 * weight * s]]
+	r["Head"] = [[Y, 4.0 * s]]
 	r["LeftUpLeg"] = [[X, -26.0 * s]]
 	r["RightUpLeg"] = [[X, 26.0 * s]]
 	r["LeftLeg"] = [[X, 32.0 * maxf(0.0, c)]]
 	r["RightLeg"] = [[X, 32.0 * maxf(0.0, -c)]]
-	_apply(r, absf(s) * 0.035)
+	_squash(-(0.012 + 0.02 * weight) * absf(c))
+	_apply(r, absf(s) * (0.035 + 0.015 * weight))
 
 
-func pose_ready(t: float) -> void:
+# The combat stance, which attacks start from and return to.
+func _stance(t: float) -> Dictionary:
 	var s := sin(t * 3.4)
 	var r := _arms_down()
 	match style:
@@ -128,65 +145,102 @@ func pose_ready(t: float) -> void:
 		_:
 			r["RightArm"].append([X, -50.0 - 5.0 * s])
 			r["LeftArm"].append([X, -30.0])
-	r["Spine1"] = [[X, 6.0], [Y, 8.0]]
+	r["Spine1"] = [[X, 6.0 + 2.0 * weight], [Y, 8.0]]
+	r["Head"] = [[Y, -8.0]]
 	r["LeftUpLeg"] = [[X, -14.0]]
 	r["RightUpLeg"] = [[X, 10.0]]
 	r["LeftLeg"] = [[X, 14.0]]
 	r["RightLeg"] = [[X, 10.0]]
-	_apply(r, -0.02 + 0.006 * s)
+	return r
 
 
-# `a` runs 0..1 over ATTACK_TIME: wind up, strike at STRIKE, recover. Returns how far the body steps in.
+func pose_ready(t: float) -> void:
+	_squash(0.0)
+	_apply(_stance(t), -0.02 + 0.006 * sin(t * 3.4))
+
+
+# `a` runs 0..1 over ATTACK_TIME and the blow lands at STRIKE. Every channel starts and ends at the
+# stance: anticipation before the strike, overshoot after it, then a settle that heavy units take
+# longer over. Returns how far the body steps in.
 func pose_attack(a: float) -> float:
-	var hit := smoothstep(STRIKE - 0.05, STRIKE + 0.06, a) * (1.0 - smoothstep(0.55, 1.0, a))
-	var r := _arms_down()
+	var r := _stance(0.0)
+	var w := weight
+	var coil := 0.24 - 0.04 * w
+	var past := 0.46 + 0.1 * w
+	var k := func(at_coil: float, at_strike: float, at_past: float) -> float:
+		return _keys(a, [[0.0, 0.0], [coil, at_coil], [STRIKE, at_strike], [past, at_past], [1.0, 0.0]])
 	var step := 0.0
+	var squash := 0.0
 	match style:
 		"swing":
-			r["RightArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -165.0], [0.36, -35.0], [1.0, 0.0]])])
-			r["RightArm"].append([Y, _keys(a, [[0.0, 0.0], [0.24, -25.0], [0.36, 30.0], [1.0, 0.0]])])
-			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -35.0], [0.36, -15.0], [1.0, 0.0]])])
-			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.24, -12.0], [0.36, 18.0], [1.0, 0.0]])],
-				[Y, _keys(a, [[0.0, 0.0], [0.24, 26.0], [0.36, -24.0], [1.0, 0.0]])]]
-			step = _keys(a, [[0.0, 0.0], [0.24, -0.03], [0.36, 0.22], [1.0, 0.0]])
+			r["RightArm"].append([Z, k.call(30.0, 10.0, -10.0)])
+			r["RightArm"].append([X, k.call(-120.0, 25.0, 60.0)])
+			r["RightArm"].append([Y, k.call(-25.0, 25.0, 40.0)])
+			r["LeftArm"].append([X, k.call(-20.0, 20.0, 25.0)])
+			r["Spine1"].append([X, k.call(-16.0, 12.0, 18.0)])
+			r["Spine1"].append([Y, k.call(26.0, -26.0, -34.0)])
+			step = k.call(-0.06, 0.22, 0.26)
+			squash = k.call(-0.04, 0.07, -0.08)
 		"thrust":
-			var reach := _keys(a, [[0.0, 0.0], [0.22, -45.0], [0.34, -95.0], [1.0, 0.0]])
+			var reach: float = k.call(30.0, -60.0, -70.0)
 			r["RightArm"].append([X, reach])
 			r["RightHand"] = [[X, -reach]]
-			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.22, -60.0], [0.34, -90.0], [1.0, 0.0]])])
-			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.22, -6.0], [0.34, 14.0], [1.0, 0.0]])],
-				[Y, _keys(a, [[0.0, 0.0], [0.22, 28.0], [0.34, -20.0], [1.0, 0.0]])]]
-			step = _keys(a, [[0.0, 0.0], [0.22, -0.05], [0.34, 0.32], [1.0, 0.0]])
+			r["LeftArm"].append([X, k.call(20.0, -55.0, -60.0)])
+			r["Spine1"].append([X, k.call(-8.0, 14.0, 18.0)])
+			r["Spine1"].append([Y, k.call(30.0, -24.0, -28.0)])
+			step = k.call(-0.1, 0.34, 0.4)
+			squash = k.call(-0.05, 0.08, -0.06)
 		"throw":
-			r["RightArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -175.0], [0.36, -60.0], [1.0, 0.0]])])
-			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -50.0], [0.36, -20.0], [1.0, 0.0]])])
-			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.24, -14.0], [0.36, 18.0], [1.0, 0.0]])],
-				[Y, _keys(a, [[0.0, 0.0], [0.24, 30.0], [0.36, -25.0], [1.0, 0.0]])]]
-			step = _keys(a, [[0.0, 0.0], [0.24, -0.04], [0.36, 0.12], [1.0, 0.0]])
+			r["RightArm"].append([Z, k.call(25.0, 0.0, -10.0)])
+			r["RightArm"].append([X, k.call(-150.0, -10.0, 60.0)])
+			r["LeftArm"].append([X, k.call(-40.0, 10.0, 20.0)])
+			r["Spine1"].append([X, k.call(-18.0, 14.0, 20.0)])
+			r["Spine1"].append([Y, k.call(32.0, -26.0, -32.0)])
+			step = k.call(-0.06, 0.12, 0.16)
+			squash = k.call(-0.05, 0.07, -0.06)
 		"shoot":
-			var aim := smoothstep(0.0, 0.2, a) * (1.0 - smoothstep(0.7, 1.0, a))
-			r["LeftArm"].append([X, -88.0 * aim])
-			r["RightArm"].append([X, -80.0 * aim])
-			r["RightArm"].append([Y, -35.0 * aim * (1.0 - hit)])
-			r["Spine1"] = [[X, -7.0 * hit], [Y, 12.0 * aim]]
-			step = -0.08 * hit
+			var aim := _keys(a, [[0.0, 0.0], [0.12, 1.0], [0.8, 1.0], [1.0, 0.0]])
+			r["LeftArm"].append([X, -43.0 * aim])
+			r["RightArm"].append([X, -45.0 * aim])
+			r["RightArm"].append([Y, _keys(a, [[0.0, 0.0], [STRIKE - 0.02, -60.0], [STRIKE + 0.04, 20.0], [0.6, 0.0]])])
+			r["Spine1"].append([X, _keys(a, [[0.0, 0.0], [STRIKE, 0.0], [STRIKE + 0.06, -13.0], [0.7, 0.0]])])
+			r["Spine1"].append([Y, 10.0 * aim])
+			step = _keys(a, [[0.0, 0.0], [STRIKE, 0.0], [STRIKE + 0.06, -0.08], [0.8, 0.0]])
+			squash = _keys(a, [[0.0, 0.0], [STRIKE - 0.02, -0.02], [STRIKE + 0.04, 0.03], [0.6, 0.0]])
 		"cast":
-			r["RightArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -150.0], [0.36, -100.0], [1.0, 0.0]])])
-			r["LeftArm"].append([X, _keys(a, [[0.0, 0.0], [0.24, -60.0], [0.36, -100.0], [1.0, 0.0]])])
-			r["Spine1"] = [[X, _keys(a, [[0.0, 0.0], [0.24, -12.0], [0.36, 12.0], [1.0, 0.0]])]]
-			step = _keys(a, [[0.0, 0.0], [0.36, 0.1], [1.0, 0.0]])
+			r["RightArm"].append([X, k.call(-110.0, -55.0, -50.0)])
+			r["LeftArm"].append([X, k.call(-40.0, -75.0, -70.0)])
+			r["Spine1"].append([X, k.call(-16.0, 12.0, 10.0)])
+			r["Head"].append([X, k.call(-10.0, 6.0, 4.0)])
+			step = k.call(-0.04, 0.12, 0.1)
+			squash = k.call(-0.03, 0.08, -0.03)
 		_:
-			var left := int(a * 3.0) % 2 == 1
-			var jab := sin(PI * fmod(a * 3.0, 1.0))
-			r["LeftArm" if left else "RightArm"].append([X, -95.0 * jab])
-			r["Spine1"] = [[Y, (14.0 if left else -14.0) * jab], [X, 8.0 * jab]]
-			step = 0.15 * jab
-	var lunge := maxf(0.0, step) / 0.32
-	r["LeftUpLeg"] = [[X, -14.0 - 22.0 * lunge]]
-	r["RightUpLeg"] = [[X, 10.0 + 14.0 * lunge]]
-	r["LeftLeg"] = [[X, 14.0 + 10.0 * lunge]]
-	r["RightLeg"] = [[X, 10.0]]
-	_apply(r, -0.02 - 0.03 * lunge)
+			if w >= 0.5:
+				for arm in ["LeftArm", "RightArm"]:
+					r[arm].append([X, k.call(-110.0, 40.0, 45.0)])
+				r["Spine1"].append([X, k.call(-18.0, 24.0, 26.0)])
+				step = k.call(-0.05, 0.18, 0.2)
+				squash = k.call(0.06, -0.12, -0.08)
+			else:
+				r["RightArm"].append([Z, k.call(35.0, -5.0, -15.0)])
+				r["RightArm"].append([X, k.call(25.0, -45.0, -50.0)])
+				r["RightArm"].append([Y, k.call(15.0, -30.0, -40.0)])
+				r["Spine1"].append([Y, k.call(30.0, -30.0, -36.0)])
+				step = k.call(-0.05, 0.2, 0.24)
+				squash = k.call(-0.04, 0.06, -0.06)
+	var amp := 1.0 + 0.4 * w
+	var lunge := maxf(0.0, step) / 0.4
+	var twist := 0.0
+	for turn in r["Spine1"]:
+		if turn[0] == Y:
+			twist += turn[1]
+	r["Head"].append([Y, -0.5 * twist])
+	r["LeftUpLeg"] = [[X, -14.0 - 26.0 * lunge]]
+	r["RightUpLeg"] = [[X, 10.0 + 18.0 * lunge]]
+	r["LeftLeg"] = [[X, 14.0 + 14.0 * lunge + 10.0 * maxf(0.0, -squash) / 0.1]]
+	r["RightLeg"] = [[X, 10.0 + 10.0 * maxf(0.0, -squash) / 0.1]]
+	_squash(squash * amp)
+	_apply(r, -0.02 - 0.03 * lunge + 0.15 * minf(0.0, squash))
 	return step * height
 
 
