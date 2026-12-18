@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Cfg = preload("res://scripts/config.gd")
+const Grip = preload("res://scripts/grip.gd")
 
 # Plays the Quaternius Universal Animation Library clips on rigged units. Every rig is imported with a
 # bone map onto Godot's humanoid profile, so one set of clips drives all of them.
@@ -17,10 +18,10 @@ const WEAPON_MOVES := {"sword": ["Sword_Regular_A", "Sword_Regular_B"], "dagger"
 	"crossbow": ["Pistol_Shoot"], "sling": ["OverhandThrow"], "javelin": ["OverhandThrow"],
 	"bomb": ["OverhandThrow"], "boulder": ["OverhandThrow"], "staff": ["Spell_Simple_Shoot"],
 	"lantern": ["Spell_Simple_Shoot"]}
-const STANCES := {"crossbow": "Pistol_Idle", "staff": "Spell_Simple_Idle",
+const STANCES := {"crossbow": "Pistol_Idle",  "staff": "Spell_Simple_Idle",
 	"lantern": "Spell_Simple_Idle", "sword": "Sword_Idle", "axe": "Sword_Idle", "hammer": "Sword_Idle",
 	"maul": "Sword_Idle", "club": "Sword_Idle", "scythe": "Sword_Idle"}
-# Casters hold their staff or lantern in the left hand, cast with the right and jab with the staff up close.
+# The spell clips cast with the left hand, so casters keep their staff or lantern in the right and swing it up close.
 const CASTERS := ["staff", "lantern"]
 # Seconds into each attack clip at which the blow lands, measured as the striking hand's fastest frame.
 const IMPACT := {"Sword_Regular_A": 0.25, "Sword_Regular_B": 0.27, "Sword_Regular_C": 0.65, "Sword_Attack": 0.4,
@@ -32,6 +33,10 @@ const RECOVERY := {"Sword_Regular_A": "Sword_Regular_A_Rec", "Sword_Regular_B": 
 const LOOPS := ["Idle", "Walk", "Zombie_Idle", "Zombie_Walk_Fwd", "Sword_Idle", "Idle_Shield", "Pistol_Idle",
 	"Spell_Simple_Idle"]
 const HEAVY_SPEED := 0.85
+# A held handle runs along the hand bone's +Z, out past the thumb; a thrusting shaft runs along its +Y, out past
+# the fingers, so a punch drives the point forward.
+const GRIP_AXES := Basis(Vector3.RIGHT, PI / 2)
+const THRUST_AXES := Basis()
 
 static var _library: AnimationLibrary
 
@@ -45,6 +50,7 @@ var walk := "Walk"
 var combo := 0
 var close := false
 var swing := ""
+var grip: Grip
 var attack_time := 0.5
 var _swung := -1
 
@@ -63,8 +69,9 @@ func _init(fit_node: Node3D) -> void:
 	_apply_frame(library().get_animation(idle), 0.0)
 
 
-# Every clip once, trimmed to the bones our rigs have, plus a second name for each attack so a repeated
-# attack can crossfade into itself.
+# Every clip once, trimmed to the bones our rigs have and without finger tracks, since a fist that suits the
+# clips' human hands tears our models' paws, plus a second name for each attack so a repeated attack can crossfade
+# into itself.
 static func library() -> AnimationLibrary:
 	if _library != null:
 		return _library
@@ -73,7 +80,8 @@ static func library() -> AnimationLibrary:
 	var mapped := {}
 	for i in bone_map.profile.bone_size:
 		var name := bone_map.profile.get_bone_name(i)
-		if bone_map.get_skeleton_bone_name(name) != &"":
+		if bone_map.get_skeleton_bone_name(name) != &"" and bone_map.profile.get_group(i) != &"LeftHand" \
+				and bone_map.profile.get_group(i) != &"RightHand":
 			mapped[String(name)] = true
 	for path in LIBRARIES:
 		var scene: Node = (load(path) as PackedScene).instantiate()
@@ -105,14 +113,14 @@ func arm(kind: String, main_hand: bool) -> void:
 		if stance == "Idle":
 			stance = "Idle_Shield"
 		return
-	if not main_hand and kind not in CASTERS:
+	if not main_hand:
 		return
 	var bash := moves.has("Shield_OneShot")
 	moves = WEAPON_MOVES.get(kind, moves).duplicate()
 	if bash:
 		moves.append("Shield_OneShot")
 	stance = STANCES.get(kind, "Idle_Shield" if bash else "Idle")
-	swing = "Punch_Jab" if kind in CASTERS else ""
+	swing = "Sword_Regular_B" if kind in CASTERS else ""
 
 
 func _loop(clip: String) -> void:
@@ -171,19 +179,34 @@ func _apply_frame(anim: Animation, t: float) -> void:
 			skeleton.set_bone_pose_position(b, anim.position_track_interpolate(i, t) * skeleton.motion_scale)
 
 
-# Holds `model` in a hand. `held` places the model relative to the hand in the model frame, measured
-# with the arms hanging at the start of the idle clip.
-func attach(hand: String, model: Node3D, held: Transform3D) -> void:
-	var b := skeleton.find_bone(hand)
+# Where a hand closes, in the fit frame, with the arms hanging at the start of the idle clip: at the middle
+# finger's knuckle, or at the wrist without finger bones. Retargeting gives every hand the same bone axes, so the
+# grip turns with the wrist the way the clips expect, with +Y through the fist or, for a thrust, along the fingers.
+func fist(side: String, thrust := false) -> Transform3D:
+	var hand := _model_xf() * _global_pose(skeleton.find_bone(side + "Hand"))
+	var axes := hand.basis.orthonormalized() * (THRUST_AXES if thrust else GRIP_AXES)
+	var middle := skeleton.find_bone(side + "MiddleProximal")
+	if middle < 0:
+		return Transform3D(axes, hand.origin)
+	return Transform3D(axes, (_model_xf() * _global_pose(middle)).origin)
+
+
+# Fixes `model` to `bone` and closes that side's hand around it; `held` places it in the fit frame, measured with
+# the arms hanging at the start of the idle clip.
+func attach(bone: String, side: String, model: Node3D, held: Transform3D) -> void:
+	var b := skeleton.find_bone(bone)
 	if b < 0:
 		model.free()
 		return
-	var hand_xf := _model_xf() * _global_pose(b)
+	if grip == null:
+		grip = Grip.new()
+		skeleton.add_child(grip)
+	grip.hold(skeleton, side)
 	var att := BoneAttachment3D.new()
-	att.bone_name = hand
+	att.bone_name = bone
 	skeleton.add_child(att)
 	att.add_child(model)
-	model.transform = hand_xf.affine_inverse() * Transform3D(Basis(), hand_xf.origin) * held
+	model.transform = (_model_xf() * _global_pose(b)).affine_inverse() * held
 
 
 func _model_xf() -> Transform3D:

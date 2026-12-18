@@ -16,22 +16,23 @@ const HERO_HEIGHT := {
 }
 const LEVY_HEIGHT := {"bastion": 1.2, "horde": 1.3, "covenant": 1.25}
 # Weapon length as a fraction of the wielder's height, which hand holds it, how far up the grip sits,
-# and its tilt from straight up towards the front and away from the body while the arm hangs (degrees).
-# Hilted and hafted weapons come out of the fist at about a right angle to the arm, so a raised arm
-# lifts the blade overhead; staves, lanterns and the sling run along the arm.
+# and, for those not held through the fist, the tilt from straight up towards the front and away from the body
+# while the arm hangs (degrees).
 const WEAPONS := {
 	"sword": [0.4, "R", 0.12, 80.0, 10.0], "dagger": [0.22, "R", 0.15, 85.0, 10.0], "axe": [0.45, "R", 0.15, 75.0, 10.0],
 	"club": [0.35, "R", 0.15, 75.0, 10.0], "hammer": [0.45, "R", 0.15, 75.0, 10.0], "maul": [0.5, "R", 0.2, 70.0, 10.0],
 	"pickaxe": [0.4, "R", 0.15, 75.0, 10.0], "mallet": [0.3, "L", 0.15, 75.0, -10.0], "drumstick": [0.2, "R", 0.2, 70.0, 10.0],
 	"scythe": [0.7, "R", 0.4, 70.0, 10.0], "spear": [0.75, "R", 0.4, 90.0, 5.0], "pike": [0.85, "R", 0.4, 90.0, 5.0],
 	"lance": [0.95, "R", 0.35, 90.0, 5.0], "javelin": [0.6, "R", 0.4, 90.0, 5.0],
-	"crossbow": [0.4, "R", 0.35, 0.0, 180.0], "staff": [0.65, "L", 0.4, 5.0, 12.0], "lantern": [0.55, "L", 0.45, 5.0, 15.0],
+	"crossbow": [0.4, "R", 0.35, 0.0, 0.0], "staff": [0.65, "R", 0.4, 5.0, 12.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
 	"sling": [0.25, "R", 0.9, 0.0, 0.0], "shield": [0.3, "L", 0.5, 0.0, 0.0], "bomb": [0.16, "R", 0.5, 0.0, 0.0],
 	"boulder": [0.24, "R", 0.5, 0.0, 0.0],
 }
 
-# The middle of the paw from the wrist, with the arm hanging, as a fraction of the wielder's height.
-const PALM := Vector3(0.0, -0.035, 0.015)
+# Handles pass through the closed fist; shafts for thrusting, and the crossbow like a pistol, point along the
+# fingers.
+const FIST := ["sword", "dagger", "axe", "club", "hammer", "maul", "pickaxe", "mallet", "drumstick", "scythe", "javelin"]
+const THRUST := ["spear", "pike", "lance", "crossbow"]
 const HEAVY := ["shieldbearer", "charger", "catknight", "ravager", "hurler", "drummer", "knight", "bruiser",
 	"golem", "pond-toad", "mossback", "stag-beetle-brute", "shellback-crab"]
 # Attacks, idle and walk for units that fight without weapons.
@@ -156,8 +157,12 @@ static func _attach_weapon(rig: RigAnim, rel: String, height: float) -> void:
 	var model := fitted(rel, 0.0, 0.0, height * float(spec[0]))
 	if model == null:
 		return
-	var length := height * float(spec[0])
-	var outward := deg_to_rad(float(spec[4])) * (-1.0 if spec[1] == "L" else 1.0)
-	var lean := Basis(Vector3.BACK, outward) * Basis(Vector3.RIGHT, deg_to_rad(float(spec[3])))
-	var held := Transform3D(lean, PALM * height) * Transform3D(Basis(), Vector3(0, -length * float(spec[2]), 0))
-	rig.attach("LeftHand" if spec[1] == "L" else "RightHand", model, held)
+	var side := "Left" if spec[1] == "L" else "Right"
+	var fist: Transform3D = rig.fist(side, kind in THRUST)
+	var held: Transform3D
+	if kind in FIST or kind in THRUST:
+		held = fist
+	else:
+		var outward := deg_to_rad(float(spec[4])) * (-1.0 if spec[1] == "L" else 1.0)
+		held = Transform3D(Basis(Vector3.BACK, outward) * Basis(Vector3.RIGHT, deg_to_rad(float(spec[3]))), fist.origin)
+	rig.attach(side + "Hand", side, model, held * Transform3D(Basis(), Vector3(0, -height * float(spec[0]) * float(spec[2]), 0)))

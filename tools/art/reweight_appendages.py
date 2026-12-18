@@ -1,4 +1,5 @@
-"""Hand tails and other boneless parts that a rig gave to a limb over to the nearest body bone.
+"""Hand tails and other boneless parts that a rig gave to a limb over to the nearest body bone, and smooth the
+finger weights across each paw.
 
 The auto-rigger weights every vertex to the closest bones, so a tail fanned out behind the arms follows the
 arms and one hanging between the legs follows the legs. A vertex counts as stray when it lies much further from
@@ -6,6 +7,9 @@ its limb bone than that bone's own surface does, taken as a low percentile becau
 even distance from its bone while stray parts lie further out. Paws sit far from the thin finger bones, so on
 hands only the distance behind the bone counts; models face +Z. Stray vertices are blended onto the nearest bone
 of the hips-to-head chain.
+
+The rigger's finger weights change abruptly across a paw, so a closing fist tears it into shards. Weights of
+the hand and finger bones are evened out over the paw's surface, which makes a curl bend the paw instead.
 """
 import argparse
 
@@ -19,6 +23,7 @@ STRAY = 2.0
 FULL = 3.0
 GROW = 2
 SMOOTH = 6
+PAW_SMOOTH = 12
 
 
 def _array(g, blob, index):
@@ -64,6 +69,28 @@ def _closest(points, a, b):
     return a + t[:, None] * ab
 
 
+# Evens the weights of the hand and finger bones over the vertices they move, keeping each vertex's four
+# strongest bones.
+def _smooth_paws(joints, weights, names, weld, edges):
+    dense = np.zeros((weld.max() + 1, len(names)))
+    np.add.at(dense, (np.repeat(weld, 4), joints.astype(int).ravel()), weights.ravel() / np.bincount(weld)[weld].repeat(4))
+    paw = [i for i, n in enumerate(names) if n.removeprefix("Left").removeprefix("Right").startswith("Hand")]
+    region = dense[:, paw].sum(axis=1) > 0.01
+    a, b = edges[:, 0], edges[:, 1]
+    count = np.bincount(np.concatenate([a, b]), minlength=len(dense)) + 1.0
+    for _ in range(PAW_SMOOTH):
+        total = dense.copy()
+        np.add.at(total, a, dense[b])
+        np.add.at(total, b, dense[a])
+        smoothed = total / count[:, None]
+        dense[region] = smoothed[region]
+    dense /= np.maximum(dense.sum(axis=1, keepdims=True), 1e-9)
+    top = np.argsort(-dense, axis=1)[:, :4]
+    w = np.take_along_axis(dense, top, axis=1)
+    w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    return top[weld], w[weld]
+
+
 def _segment_distance(points, a, b):
     return np.linalg.norm(points - _closest(points, a, b), axis=1)
 
@@ -103,7 +130,8 @@ def reweight(src, dst):
             reach[mine] = _closest(pos[mine], heads[b], tails[b])[:, 2] - pos[mine, 2]
         score = reach / radius[owner]
         blend = np.where(limb[owner], np.clip((score - STRAY) / (FULL - STRAY), 0.0, 1.0), 0.0)
-        blend = _spread(blend, *_edges(g, blob, prim, pos))
+        weld, edges = _edges(g, blob, prim, pos)
+        blend = _spread(blend, weld, edges)
         chain = [names.index(n) for n in CHAIN if n in names]
         target = np.array(chain)[dist[:, chain].argmin(axis=1)]
 
@@ -118,6 +146,7 @@ def reweight(src, dst):
                 new_j[v, k] = target[v]
             new_w[v, k] += blend[v]
         new_w /= new_w.sum(axis=1, keepdims=True)
+        new_j, new_w = _smooth_paws(new_j, new_w, names, weld, edges)
         changed += int((blend > 0.01).sum())
         blob[w_start:w_start + new_w.astype(np.float32).nbytes] = new_w.astype(np.float32).tobytes()
         _, j_start = _array(g, blob, prim.attributes.JOINTS_0)
