@@ -29,7 +29,7 @@ const WEAPONS := {
 	"boulder": [0.24, "R", 0.5, 0.0, 0.0],
 }
 
-# Handles pass through the closed fist; shafts for thrusting, and the crossbow like a pistol, point along the
+# Handles pass through the closed fist; shafts for thrusting, and the crossbow, point along the
 # fingers.
 const FIST := ["sword", "dagger", "axe", "club", "hammer", "maul", "pickaxe", "mallet", "drumstick", "scythe", "javelin"]
 const THRUST := ["spear", "pike", "lance", "crossbow"]

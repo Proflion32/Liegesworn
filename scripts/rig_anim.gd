@@ -15,10 +15,10 @@ const WEAPON_MOVES := {"sword": ["Sword_Regular_A", "Sword_Regular_B"], "dagger"
 	"axe": ["TreeChopping"], "pickaxe": ["TreeChopping"], "club": ["Sword_Attack"], "mallet": ["Sword_Attack"],
 	"drumstick": ["Sword_Attack"], "hammer": ["Sword_Regular_C"], "maul": ["Sword_Regular_C"],
 	"scythe": ["Sword_Regular_B"], "spear": ["Punch_Cross"], "pike": ["Punch_Cross"], "lance": ["Punch_Cross"],
-	"crossbow": ["Pistol_Shoot"], "sling": ["OverhandThrow"], "javelin": ["OverhandThrow"],
+	"sling": ["OverhandThrow"], "javelin": ["OverhandThrow"],
 	"bomb": ["OverhandThrow"], "boulder": ["OverhandThrow"], "staff": ["Spell_Simple_Shoot"],
 	"lantern": ["Spell_Simple_Shoot"]}
-const STANCES := {"crossbow": "Pistol_Idle",  "staff": "Spell_Simple_Idle",
+const STANCES := {"staff": "Spell_Simple_Idle",
 	"lantern": "Spell_Simple_Idle", "sword": "Sword_Idle", "axe": "Sword_Idle", "hammer": "Sword_Idle",
 	"maul": "Sword_Idle", "club": "Sword_Idle", "scythe": "Sword_Idle"}
 # The spell clips cast with the left hand, so casters keep their staff or lantern in the right and swing it up close.
@@ -27,18 +27,28 @@ const CASTERS := ["staff", "lantern"]
 const IMPACT := {"Sword_Regular_A": 0.25, "Sword_Regular_B": 0.27, "Sword_Regular_C": 0.65, "Sword_Attack": 0.4,
 	"Sword_Dash": 0.33, "Punch_Jab": 0.15, "Punch_Cross": 0.18, "TreeChopping": 0.13, "Shield_OneShot": 0.08,
 	"Shield_Dash": 0.07, "Melee_Hook": 0.27, "OverhandThrow": 0.28, "Spell_Simple_Shoot": 0.08,
-	"Pistol_Shoot": 0.03, "Zombie_Scratch": 0.58}
+	"Zombie_Scratch": 0.58, "rifle/Shoot": 0.06}
 const RECOVERY := {"Sword_Regular_A": "Sword_Regular_A_Rec", "Sword_Regular_B": "Sword_Regular_B_Rec",
 	"Melee_Hook": "Melee_Hook_Rec"}
-const LOOPS := ["Idle", "Walk", "Zombie_Idle", "Zombie_Walk_Fwd", "Sword_Idle", "Idle_Shield", "Pistol_Idle",
-	"Spell_Simple_Idle"]
+const LOOPS := ["Idle", "Walk", "Zombie_Idle", "Zombie_Walk_Fwd", "Sword_Idle", "Idle_Shield", "Spell_Simple_Idle"]
 const HEAVY_SPEED := 0.85
 # A held handle runs along the hand bone's +Z, out past the thumb; a thrusting shaft runs along its +Y, out past
 # the fingers, so a punch drives the point forward.
 const GRIP_AXES := Basis(Vector3.RIGHT, PI / 2)
 const THRUST_AXES := Basis()
 
+# A shouldered crossbow, after KayKit's Shoot(2h): the chest turns side-on, the head turns back to the target and
+# both arms reach the stock. Built per rig from its own arm lengths, on the legs of the pistol idle.
+const AIM_BASE := "Pistol_Idle"
+# How far each bone faces from the target, in degrees, the head looking straight at it.
+const AIM_TWIST := {"Spine": -20.0, "Chest": -38.0, "UpperChest": -57.0, "Neck": -28.0, "Head": 0.0}
+const AIM_BONES := ["Spine", "Chest", "UpperChest", "Neck", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+	"RightUpperArm", "RightLowerArm", "RightHand"]
+const AIM_LOWERED := 25.0
+const SHOT := [[0.0, 0.0, 0.0], [0.06, 0.0, 0.0], [0.12, -6.0, 1.0], [0.4, 0.0, 0.15], [0.77, 0.0, 0.0]]
+
 static var _library: AnimationLibrary
+static var _rifles := {}
 
 var fit: Node3D
 var skeleton: Skeleton3D
@@ -115,6 +125,11 @@ func arm(kind: String, main_hand: bool) -> void:
 		return
 	if not main_hand:
 		return
+	if kind == "crossbow":
+		player.add_animation_library("rifle", _rifle())
+		moves = ["rifle/Shoot"]
+		stance = "rifle/Idle"
+		return
 	var bash := moves.has("Shield_OneShot")
 	moves = WEAPON_MOVES.get(kind, moves).duplicate()
 	if bash:
@@ -156,15 +171,131 @@ func pose_attack() -> void:
 	var name := clip + ("~" if player.current_animation == clip else "")
 	player.play(name, ATTACK_FADE)
 	player.seek(start)
-	attack_time = (library().get_animation(clip).length - start) / speed
+	attack_time = (player.get_animation(clip).length - start) / speed
 	if RECOVERY.has(clip):
 		player.queue(RECOVERY[clip])
-		attack_time += library().get_animation(RECOVERY[clip]).length / speed
+		attack_time += player.get_animation(RECOVERY[clip]).length / speed
 
 
 func pose_dead() -> void:
 	if player.assigned_animation != "Death01":
 		player.play("Death01", ATTACK_FADE)
+
+
+func _rifle() -> AnimationLibrary:
+	var key: String = fit.get_child(0).scene_file_path
+	if _rifles.has(key):
+		return _rifles[key]
+	var saved := []
+	for b in skeleton.get_bone_count():
+		saved.append([skeleton.get_bone_pose_position(b), skeleton.get_bone_pose_rotation(b)])
+	var base: Animation = library().get_animation(AIM_BASE)
+	var hold := _aim_clip(base, [[0.0, AIM_LOWERED, 0.0], [base.length * 0.5, AIM_LOWERED - 2.0, 0.0],
+		[base.length, AIM_LOWERED, 0.0]], base.length)
+	hold.loop_mode = Animation.LOOP_LINEAR
+	var shot := _aim_clip(base, SHOT, SHOT[-1][0])
+	for b in saved.size():
+		skeleton.set_bone_pose_position(b, saved[b][0])
+		skeleton.set_bone_pose_rotation(b, saved[b][1])
+	var lib := AnimationLibrary.new()
+	lib.add_animation("Idle", hold)
+	lib.add_animation("Shoot", shot)
+	lib.add_animation("Shoot~", shot)
+	_rifles[key] = lib
+	return lib
+
+
+# `keys` are [time, degrees the aim drops, recoil from 0 to 1].
+func _aim_clip(base: Animation, keys: Array, length: float) -> Animation:
+	var anim: Animation = base.duplicate()
+	anim.length = length
+	anim.loop_mode = Animation.LOOP_NONE
+	var root := String(anim.track_get_path(0).get_concatenated_names())
+	for i in range(anim.get_track_count() - 1, -1, -1):
+		if String(anim.track_get_path(i).get_subname(0)) in AIM_BONES:
+			anim.remove_track(i)
+	var tracks := {}
+	for bone in AIM_BONES:
+		if skeleton.find_bone(bone) >= 0:
+			tracks[bone] = anim.add_track(Animation.TYPE_ROTATION_3D)
+			anim.track_set_path(tracks[bone], NodePath(root + ":" + bone))
+	for k in keys:
+		var pose := _aim_pose(base, k[1], k[2])
+		for bone in tracks:
+			anim.rotation_track_insert_key(tracks[bone], k[0], pose[bone])
+	return anim
+
+
+func _aim_pose(base: Animation, lowered: float, kick: float) -> Dictionary:
+	_apply_frame(base, 0.0)
+	var to_skel := _model_xf().basis.inverse()
+	var up := (to_skel * Vector3.UP).normalized()
+	var fwd := (to_skel * Vector3.BACK).normalized()
+	var right := fwd.cross(up)
+	for bone in AIM_TWIST:
+		var b := skeleton.find_bone(bone)
+		if b < 0:
+			continue
+		var facing := _global_pose(b).basis.z
+		var turn := deg_to_rad(AIM_TWIST[bone]) - fwd.signed_angle_to(facing - up * facing.dot(up), up)
+		var lean := deg_to_rad(-4.0 * kick) if bone != "Head" else 0.0
+		_turn(b, Basis(up, turn) * Basis(right, lean))
+	var aim := Basis(right, deg_to_rad(-lowered)) * fwd
+	var reach := _arm_length("Right")
+	var shoulder := _global_pose(skeleton.find_bone("RightUpperArm")).origin
+	var back := aim * reach * 0.12 * kick
+	var rear := shoulder + aim * reach * 0.45 - right * reach * 0.15 + up * reach * (0.05 + 0.05 * kick) - back
+	_reach("Right", rear, -up + right * 0.5, Basis(aim.cross(up).normalized(), aim, aim.cross(up).cross(aim).normalized()))
+	var fore := rear + aim * reach * 0.5 - up * reach * 0.06
+	var cup := (aim + right * 0.8).normalized()
+	_reach("Left", fore, -up - right * 0.5, Basis(cup.cross(up).normalized(), cup, cup.cross(up).cross(cup).normalized()))
+	var pose := {}
+	for bone in AIM_BONES:
+		var b := skeleton.find_bone(bone)
+		if b >= 0:
+			pose[bone] = skeleton.get_bone_pose_rotation(b)
+	return pose
+
+
+func _arm_length(side: String) -> float:
+	var s := _global_pose(skeleton.find_bone(side + "UpperArm")).origin
+	var e := _global_pose(skeleton.find_bone(side + "LowerArm")).origin
+	return s.distance_to(e) + e.distance_to(_global_pose(skeleton.find_bone(side + "Hand")).origin)
+
+
+# Two-bone reach: puts the wrist at `target` with the elbow bending toward `pole`, then sets the hand's axes.
+func _reach(side: String, target: Vector3, pole: Vector3, hand: Basis) -> void:
+	var upper := skeleton.find_bone(side + "UpperArm")
+	var lower := skeleton.find_bone(side + "LowerArm")
+	var wrist := skeleton.find_bone(side + "Hand")
+	var s := _global_pose(upper).origin
+	var e := _global_pose(lower).origin
+	var a := s.distance_to(e)
+	var b := e.distance_to(_global_pose(wrist).origin)
+	var dir := (target - s).normalized()
+	var dist := clampf(s.distance_to(target), absf(a - b) + 0.001, (a + b) * 0.999)
+	var bend := acos(clampf((a * a + dist * dist - b * b) / (2.0 * a * dist), -1.0, 1.0))
+	var side_dir := (pole - dir * pole.dot(dir)).normalized()
+	var elbow := s + dir * a * cos(bend) + side_dir * a * sin(bend)
+	_point(upper, e - s, elbow - s)
+	e = _global_pose(lower).origin
+	_point(lower, _global_pose(wrist).origin - e, s + dir * dist - e)
+	_set_global_basis(wrist, hand)
+
+
+func _point(b: int, from: Vector3, to: Vector3) -> void:
+	_turn(b, Basis(Quaternion(from.normalized(), to.normalized())))
+
+
+# Turns bone `b` by `by`, given in skeleton space.
+func _turn(b: int, by: Basis) -> void:
+	_set_global_basis(b, by * _global_pose(b).basis.orthonormalized())
+
+
+func _set_global_basis(b: int, basis: Basis) -> void:
+	var p := skeleton.get_bone_parent(b)
+	var parent := _global_pose(p).basis.orthonormalized() if p >= 0 else Basis()
+	skeleton.set_bone_pose_rotation(b, (parent.inverse() * basis).get_rotation_quaternion())
 
 
 # Sets the skeleton to a frame of `anim` directly, so weapons can be fitted before the player runs.
