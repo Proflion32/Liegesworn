@@ -1,0 +1,19 @@
+{
+  "name": "bastion-archer-v2",
+  "seed": 4200,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "refs": [
+    "bastion-archer/1203-120342/image_2.png"
+  ],
+  "prompt": "Image 1 is the exact character to redraw. Keep everything about it identical: the same species, face, eyes, colours, markings, clothes, proportions, rendering style, framing and T-pose with both arms held straight out horizontally to the sides at shoulder height, paws open and empty. Change only the tail: a small compact rounded tail attached low at the base of the back just above the hips, hanging down behind the legs, smaller than the head. Seen from the front the tail is almost completely hidden behind the body, nothing of it shows beside the arms, beside the torso or between the arms and the body, and there is clear empty space all around both arms. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    4200,
+    4201,
+    4202,
+    4203
+  ],
+  "errors": []
+}
