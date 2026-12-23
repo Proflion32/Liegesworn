@@ -117,6 +117,8 @@ def _binary(workdir, name, url):
 def _ngrok(port, workdir, token, tag):
     exe = _binary(workdir, "ngrok", "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz")
     log = os.path.join(workdir, f"ngrok-{port}.log")
+    if os.path.exists(log):
+        os.remove(log)
     cmd = [exe, "http", str(port), "--authtoken", token, "--log", log, "--log-format", "json"]
     if tag:
         cmd += ["--metadata", tag]
