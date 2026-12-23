@@ -1,0 +1,52 @@
+{
+  "id": "1223-031552-a5ab",
+  "kind": "3d",
+  "name": "horde-spearthrower-v2",
+  "status": "done",
+  "created": 1797995752.300264,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "horde-spearthrower-v2",
+    "res": 1024,
+    "seed": "23"
+  },
+  "error": null,
+  "children": [],
+  "started": 1797997291.1635087,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 770.4,
+    "raw": {
+      "file_mb": 12.73,
+      "faces": 281922,
+      "vertices": 249858,
+      "extents": [
+        0.895,
+        0.893,
+        1.001
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 5.87,
+      "faces": 50000,
+      "vertices": 40507,
+      "extents": [
+        0.896,
+        0.893,
+        1.003
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 23,
+    "face_budget": 50000
+  },
+  "seconds": 804.7
+}
