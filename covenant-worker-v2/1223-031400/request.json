@@ -1,0 +1,20 @@
+{
+  "name": "covenant-worker-v2",
+  "seed": 5300,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "smooth": true,
+  "refs": [
+    "src/lantern-worker/image_0.png"
+  ],
+  "prompt": "Image 1 is the exact character to redraw. Keep everything about it identical: the same species, face, eyes, colours, markings, clothes, proportions and rendering style, front view, full body in frame. Keep the T-pose with both arms held straight out horizontally to the sides at shoulder height, hands open and empty. Change only the wings: two small bat wings folded small and closed flat against the upper back, high between the shoulder blades, pointing upward, narrower than the shoulders. Seen from the front the wings barely show above the shoulders, nothing of them shows beside or below the arms or between the arms and the body, and there is clear empty space all around both arms. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    5300,
+    5301,
+    5302,
+    5303
+  ],
+  "errors": []
+}

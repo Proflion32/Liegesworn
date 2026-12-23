@@ -1,0 +1,20 @@
+{
+  "name": "shellback-crab-v2",
+  "seed": 5500,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "smooth": true,
+  "refs": [
+    "src/mon-shellback-crab/image_0.png"
+  ],
+  "prompt": "Image 1 is the exact character to redraw. Keep everything about it identical: the same species, face, eyes, colours, markings, clothes, proportions and rendering style, front view, full body in frame. Change only the pose: a clean T-pose with both arms held straight out horizontally to the sides at shoulder height, fully separated from the body with clear empty space between each arm and the torso, hands open and empty, legs straight and slightly apart with space between them. The big claws are at the ends of the outstretched arms, pointing outward to the sides. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, no weapon, nothing held, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    5500,
+    5501,
+    5502,
+    5503
+  ],
+  "errors": []
+}
