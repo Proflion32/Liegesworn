@@ -1,0 +1,51 @@
+{
+  "id": "1223-033038-ad6a",
+  "kind": "3d",
+  "name": "covenant-worker-v2",
+  "status": "done",
+  "created": 1797996638.5213234,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "covenant-worker-v2",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1797999625.1904159,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 655.1,
+    "raw": {
+      "file_mb": 10.08,
+      "faces": 285460,
+      "vertices": 191444,
+      "extents": [
+        0.974,
+        0.999,
+        0.773
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.48,
+      "faces": 50000,
+      "vertices": 33225,
+      "extents": [
+        0.975,
+        0.998,
+        0.772
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 686.2
+}

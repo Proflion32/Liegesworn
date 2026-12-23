@@ -1,0 +1,51 @@
+{
+  "id": "1223-033038-9b2b",
+  "kind": "3d",
+  "name": "pond-toad-v2",
+  "status": "done",
+  "created": 1797996638.8821404,
+  "source": "api",
+  "req": {
+    "kind": "3d",
+    "name": "pond-toad-v2",
+    "res": 1024
+  },
+  "error": null,
+  "children": [],
+  "started": 1798000311.344407,
+  "result": {
+    "gpu": 0,
+    "mode": "server",
+    "generate_s": 552.0,
+    "raw": {
+      "file_mb": 9.5,
+      "faces": 278378,
+      "vertices": 171227,
+      "extents": [
+        1.003,
+        0.765,
+        0.573
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "game": {
+      "file_mb": 3.58,
+      "faces": 50000,
+      "vertices": 32431,
+      "extents": [
+        1.001,
+        0.765,
+        0.572
+      ],
+      "textures": [
+        "2048x2048"
+      ]
+    },
+    "res": 1024,
+    "seed": 42,
+    "face_budget": 50000
+  },
+  "seconds": 584.3
+}
