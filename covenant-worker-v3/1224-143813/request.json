@@ -1,0 +1,20 @@
+{
+  "name": "covenant-worker-v3",
+  "seed": 7300,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "smooth": true,
+  "refs": [
+    "src/lantern-worker/image_0.png"
+  ],
+  "prompt": "Image 1 shows the outfit and colours to keep: charcoal grey fur, lavender wing membranes, a plain white cloth apron round the waist and a small glowing green lantern pendant on a short cord resting flat on the chest. Redraw the character as an unmistakable bat, not a bear: very large tall pointed ears with pale lavender insides, a short flat upturned leaf-shaped bat nose, two tiny white fangs showing over the lip, big shiny black eyes, a fluffy pale grey fur ruff around the neck, a compact furry body, small clawed bat feet. Cute stylised fantasy game character, front view, full body in frame, standing in a clean T-pose with both arms held straight out horizontally to the sides at shoulder height, hands are small clawed paws, open and empty, clear empty space between each arm and the body, legs straight and slightly apart. The bat wings are folded small and closed, tucked flat against the upper back between the shoulder blades, their tips just showing above the shoulders, nothing of the wings beside or below the arms. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, nothing held, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7300,
+    7301,
+    7302,
+    7303
+  ],
+  "errors": []
+}
