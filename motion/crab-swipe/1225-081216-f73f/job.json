@@ -1,0 +1,32 @@
+{
+  "id": "1225-081216-f73f",
+  "kind": "motion",
+  "name": "crab-swipe",
+  "status": "done",
+  "created": 1798186336.3414304,
+  "source": "api",
+  "req": {
+    "kind": "motion",
+    "name": "crab-swipe",
+    "duration": 2.0,
+    "samples": 3,
+    "seed": 12,
+    "prompt": "A person hunched low swipes the right arm sideways in a wide fast horizontal arc at chest height, then pulls it back."
+  },
+  "error": null,
+  "children": [],
+  "started": 1798186441.6170433,
+  "result": {
+    "files": [
+      "motion_00.bvh",
+      "motion_00.npz",
+      "motion_01.bvh",
+      "motion_01.npz",
+      "motion_02.bvh",
+      "motion_02.npz"
+    ],
+    "fps": 30,
+    "generate_s": 60.2
+  },
+  "seconds": 60.2
+}

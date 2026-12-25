@@ -1,0 +1,32 @@
+{
+  "id": "1225-081216-67c9",
+  "kind": "motion",
+  "name": "captain-slash",
+  "status": "done",
+  "created": 1798186336.4820983,
+  "source": "api",
+  "req": {
+    "kind": "motion",
+    "name": "captain-slash",
+    "duration": 2.0,
+    "samples": 3,
+    "seed": 13,
+    "prompt": "A person holding a sword in the right hand steps forward and slashes diagonally from high on the right down to low on the left."
+  },
+  "error": null,
+  "children": [],
+  "started": 1798186501.7754352,
+  "result": {
+    "files": [
+      "motion_00.bvh",
+      "motion_00.npz",
+      "motion_01.bvh",
+      "motion_01.npz",
+      "motion_02.bvh",
+      "motion_02.npz"
+    ],
+    "fps": 30,
+    "generate_s": 63.5
+  },
+  "seconds": 63.5
+}

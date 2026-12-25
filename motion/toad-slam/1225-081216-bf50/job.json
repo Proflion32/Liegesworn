@@ -1,0 +1,32 @@
+{
+  "id": "1225-081216-bf50",
+  "kind": "motion",
+  "name": "toad-slam",
+  "status": "done",
+  "created": 1798186336.198643,
+  "source": "api",
+  "req": {
+    "kind": "motion",
+    "name": "toad-slam",
+    "duration": 2.5,
+    "samples": 3,
+    "seed": 11,
+    "prompt": "A heavy person crouches low, raises both fists high above the head and slams them down hard onto the ground in front of them."
+  },
+  "error": null,
+  "children": [],
+  "started": 1798186374.2017982,
+  "result": {
+    "files": [
+      "motion_00.bvh",
+      "motion_00.npz",
+      "motion_01.bvh",
+      "motion_01.npz",
+      "motion_02.bvh",
+      "motion_02.npz"
+    ],
+    "fps": 30,
+    "generate_s": 67.4
+  },
+  "seconds": 67.4
+}
