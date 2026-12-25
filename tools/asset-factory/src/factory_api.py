@@ -18,16 +18,18 @@ PORT = 7860
 
 
 class AssetFactory:
-    def __init__(self, work, trellis=None, rig=None, default_res=1024, faces=50000):
-        self.trellis, self.rig = trellis, rig
+    def __init__(self, work, trellis=None, rig=None, motion=None, default_res=1024, faces=50000):
+        self.trellis, self.rig, self.motion = trellis, rig, motion
         self.default_res, self.faces = default_res, faces
         self.board = JobBoard("Asset Factory", work)
-        self.trellis_q, self.rig_q = queue.Queue(), queue.Queue()
+        self.trellis_q, self.rig_q, self.motion_q = queue.Queue(), queue.Queue(), queue.Queue()
         if trellis:
             for _ in trellis.gpus:
                 threading.Thread(target=self._loop, args=(self.trellis_q, trellis, self._make_model), daemon=True).start()
         if rig:
             threading.Thread(target=self._loop, args=(self.rig_q, rig, self._make_rig), daemon=True).start()
+        if motion:
+            threading.Thread(target=self._loop, args=(self.motion_q, motion, self._make_motion), daemon=True).start()
         self._routes()
 
     def submit(self, req, source="api", upload=None):
@@ -36,8 +38,16 @@ class AssetFactory:
             raise ValueError("3D generation is off in this session")
         if kind == "rig" and not self.rig:
             raise ValueError("rigging is off in this session")
-        if kind not in ("3d", "rig"):
+        if kind == "motion" and not self.motion:
+            raise ValueError("motion generation is off in this session")
+        if kind not in ("3d", "rig", "motion"):
             raise ValueError(f"unknown job kind {kind!r}")
+        if kind == "motion":
+            if not req.get("prompt"):
+                raise ValueError("a motion job needs a prompt")
+            job = self.board.create(req, source, kind, children=[])
+            self.motion_q.put(job)
+            return job
         data = _input(req, upload, "image" if kind == "3d" else "model")
         job = self.board.create(req, source, kind, children=[])
         if kind == "3d":
@@ -92,8 +102,15 @@ class AssetFactory:
                                     input_image=Image.open(image) if os.path.exists(image) else None,
                                     title=f"{job['name']} rigged  ({job['id']})", stats=stats, segments=out["segments"])
 
+    def _make_motion(self, job):
+        r = job["req"]
+        job["result"] = self.motion.run(job["dir"], r["prompt"], duration=float(r.get("duration", 3.0)),
+                                        seed=int(r.get("seed", 42)), samples=int(r.get("samples", 1)),
+                                        steps=int(r.get("steps", 100)))
+
     def health(self):
-        return {"ok": True, "3d": bool(self.trellis and self.trellis.ready), "rig": bool(self.rig and self.rig.ready)}
+        return {"ok": True, "3d": bool(self.trellis and self.trellis.ready), "rig": bool(self.rig and self.rig.ready),
+                "motion": bool(self.motion and self.motion.ready)}
 
     def _routes(self):
         app, board = self.board.app, self.board
@@ -107,7 +124,7 @@ class AssetFactory:
             if request.headers.get("content-type", "").startswith("application/json"):
                 req, upload = await request.json(), None
             else:
-                req = parse_form(await request.form(), ints=("res", "faces"), bools=("redirect", "rig", "fingers", "skin", "free_orientation"))
+                req = parse_form(await request.form(), ints=("res", "faces", "samples", "steps"), bools=("redirect", "rig", "fingers", "skin", "free_orientation"))
                 upload = await image.read() if image is not None and image.filename else None
             try:
                 job = self.submit(req, upload=upload)
@@ -121,14 +138,17 @@ class AssetFactory:
         def index():
             form = f"""<form class=card action="/jobs" method="post" enctype="multipart/form-data">
 <input type=hidden name=redirect value=true>
-<b>Kind</b> <select name=kind><option value=3d>3D from image</option><option value=rig>rig a model</option></select>
+<b>Kind</b> <select name=kind><option value=3d>3D from image</option><option value=rig>rig a model</option><option value=motion>motion from text</option></select>
 <b>Name</b> <input name=name> <b>Seed</b> <input name=seed size=8><br>
 <b>Image</b> <input type=file name=image accept="image/*"> or URL <input name=image_url size=40>
 <label><input type=checkbox name=rig value=true checked> rig after 3D</label><br>
 <b>Model to rig (URL)</b> <input name=model_url size=40>
 <b>Res</b> <select name=res><option>1024</option><option>512</option></select>
-<b>Faces</b> <input name=faces value={self.faces} size=6> <button>Submit</button></form>"""
-            caps = " &nbsp; ".join(f"{k}: {'on' if v else 'off'}" for k, v in (("3D", self.trellis), ("rig", self.rig)))
+<b>Faces</b> <input name=faces value={self.faces} size=6><br>
+<b>Motion prompt</b> <input name=prompt size=60> <b>Seconds</b> <input name=duration value=3 size=4>
+<b>Samples</b> <input name=samples value=1 size=3> <button>Submit</button></form>"""
+            caps = " &nbsp; ".join(f"{k}: {'on' if v else 'off'}" for k, v in (("3D", self.trellis), ("rig", self.rig),
+                                                                             ("motion", self.motion)))
             return board.page("Asset Factory", f"<h2>Asset Factory</h2><p>{caps}</p>{form}{board.job_table()}")
 
         @app.get("/jobs/{jid}/view", response_class=HTMLResponse)
@@ -141,6 +161,8 @@ class AssetFactory:
                 extra += f"<p><a href='/jobs/{jid}/files/model_game.glb'>game GLB</a> &nbsp; <a href='/jobs/{jid}/files/model_raw.glb'>raw GLB</a></p>"
             if j["kind"] == "rig" and j["status"] == "done":
                 extra += f"<p><a href='/jobs/{jid}/files/model_rigged.glb'>rigged GLB</a></p>"
+            if j["kind"] == "motion" and j["status"] == "done":
+                extra += "<p>" + " &nbsp; ".join(f"<a href='/jobs/{jid}/files/{f}'>{f}</a>" for f in j["result"]["files"]) + "</p>"
             extra += "".join(f"<p>{board.jobs[c]['kind']}: <a href='/jobs/{c}/view'>{c}</a> ({board.jobs[c]['status']})</p>"
                              for c in j.get("children", []))
             return board.job_page(jid, extra)
@@ -176,8 +198,8 @@ def _background(worker, fn, label):
     return t
 
 
-def launch(rt, enable_3d=True, enable_rig=False, quant="q8", default_res=1024, faces=50000, use_server=True,
-           hf_token=None):
+def launch(rt, enable_3d=True, enable_rig=False, enable_motion=False, quant="q8", default_res=1024, faces=50000,
+           use_server=True, hf_token=None):
     os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
     trellis = rig = None
     if enable_3d:
@@ -187,13 +209,19 @@ def launch(rt, enable_3d=True, enable_rig=False, quant="q8", default_res=1024, f
     if enable_rig:
         from rig_worker import RigWorker
         rig = RigWorker(rt.base, gpu=len(rt.gpus) - 1)
+    motion = None
+    if enable_motion:
+        from motion_worker import MotionWorker
+        motion = MotionWorker(rt.base)
     loaders = []
     if trellis:
         trellis.start_weight_download()
         loaders.append(_background(trellis, lambda: trellis.setup(rt.caps), "3D setup"))
     if rig:
         loaders.append(_background(rig, lambda: rig.setup(hf_token=hf_token), "rigging"))
-    factory = AssetFactory(os.path.join(rt.work, "jobs"), trellis, rig, default_res, faces)
+    if motion:
+        loaders.append(_background(motion, lambda: motion.setup(hf_token=hf_token), "motion"))
+    factory = AssetFactory(os.path.join(rt.work, "jobs"), trellis, rig, motion, default_res, faces)
     link = factory.board.serve(PORT, rt.base)
     print("Asset Factory:", link, "\n(jobs wait until the models finish loading)")
     for t in loaders:

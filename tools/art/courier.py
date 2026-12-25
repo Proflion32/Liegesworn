@@ -50,7 +50,10 @@ def collect(factory, job_ids, out):
         job = factory.get(f"/jobs/{jid}").json()
         if job["status"] != "done":
             print(jid, job["status"], (job.get("error") or "")[:300])
-        names = FILES.get(job["kind"]) or [t["file"] for t in job.get("tracks", [])]
+        if job["kind"] == "motion":
+            names = (job.get("result") or {}).get("files", [])
+        else:
+            names = FILES.get(job["kind"]) or [t["file"] for t in job.get("tracks", [])]
         folder = os.path.join(out, job["kind"], job["name"], jid)
         os.makedirs(folder, exist_ok=True)
         saved = 0

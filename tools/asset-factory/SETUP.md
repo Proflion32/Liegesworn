@@ -4,6 +4,7 @@
 |---|---|---|
 | `model_factory.ipynb` | Game-ready 3D models from images (TRELLIS.2) | Kaggle GPU T4 x2, or Colab T4 |
 | `rig_factory.ipynb` | Rigged humanoids from models (Make-It-Animatable) | Kaggle or Colab, one T4 |
+| `motion_factory.ipynb` | Animations from text (NVIDIA Kimodo) | Kaggle or Colab, one T4, about 30 GB RAM |
 | `music_factory.ipynb` | Soundtrack (ACE-Step 1.5) | Kaggle or Colab, one T4 |
 
 Build them with `python tools/asset-factory/build_notebooks.py`; they land in `tools/asset-factory/dist/`
@@ -23,6 +24,11 @@ rate-limited on. Each free ngrok account runs one tunnel at a time, so two facto
 The rig factory needs an `HF_TOKEN` secret from an account that accepted the terms at
 huggingface.co/datasets/jasongzy/Mixamo. It outputs a T-pose GLB with a Mixamo-standard skeleton,
 which Godot retargets animations onto.
+
+The motion factory needs an `HF_TOKEN` from an account granted access to
+huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct, the base of Kimodo's text encoder. The encoder runs on the
+CPU in bfloat16 (about 16 GB of RAM) so the T4 only holds the motion model. Each job is a prompt and a duration
+and returns BVH and NPZ clips on Kimodo's SOMA skeleton, with a standard T-pose rest.
 
 ## Concept art
 Images come from the `art` GitHub Actions workflow (FLUX.2 klein on Cloudflare Workers AI), which commits them

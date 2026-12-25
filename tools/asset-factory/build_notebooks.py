@@ -32,6 +32,14 @@ NOTEBOOKS = {
         "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
                "factory = factory_api.launch(rt, enable_3d=False, enable_rig=True, hf_token=common.hf_token())",
     },
+    "motion_factory.ipynb": {
+        "title": "Liegesworn Motion Factory",
+        "settings": "IDLE_STOP_MIN = 30\nMAX_HOURS = 6",
+        "modules": ["common", "jobboard", "factory_api", "motion_worker", "motion_runner", "render_preview"],
+        "packages": "fastapi uvicorn python-multipart trimesh moderngl",
+        "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
+               "factory = factory_api.launch(rt, enable_3d=False, enable_motion=True, hf_token=common.hf_token())",
+    },
     "music_factory.ipynb": {
         "title": "Liegesworn Music Factory",
         "settings": "DIT_MODEL = \"acestep-v15-turbo\"\nLM_MODEL = \"acestep-5Hz-lm-1.7B\"\nLM_BACKEND = \"pt\"\n"
