@@ -1,0 +1,20 @@
+{
+  "name": "captain-hp",
+  "seed": 8100,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "smooth": true,
+  "refs": [
+    "src/bastion-captain-suede-a/image_0.png"
+  ],
+  "prompt": "A badger knight captain. Image 1 shows the character: keep the same animal species, face markings, fur colours, outfit pieces, materials and colour scheme. Redraw this character with heroic stylised proportions like an anthropomorphic animal hero in a fantasy strategy game: the head is only one fifth of the total height, a slim athletic upright build, long legs that make up nearly half of the total height with visible knees, long arms whose hands reach mid-thigh, broad shoulders. Plate armour on the torso and shoulders, a short cape that ends at the waist and hangs behind the back only, never covering the arms. Full body, front view, clean T-pose with both arms straight out horizontally at shoulder height, open empty hands, clear space between arms and body, legs straight and slightly apart. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, nothing held, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    8100,
+    8101,
+    8102,
+    8103
+  ],
+  "errors": []
+}
