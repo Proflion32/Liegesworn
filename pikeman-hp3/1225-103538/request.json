@@ -1,0 +1,18 @@
+{
+  "name": "pikeman-hp3",
+  "seed": 9700,
+  "count": 4,
+  "width": 1024,
+  "height": 1024,
+  "smooth": true,
+  "refs": [],
+  "prompt": "An anthropomorphic hedgehog soldier: a true hedgehog head with a long pointed snout, a black button nose, small round ears and beady black eyes, tan fur on the face, a dense coat of short dark brown spiky quills covering the top and back of the head, the back of the neck and the whole back, lying close to the body; wearing a round steel helmet, a light blue short-sleeved tunic, brown leather boots; tan furry arms and legs. Anatomy: realistic adult human body proportions, seven heads tall, the head is small compared with the body, long legs that make up half of the total height, long arms, athletic build, standing upright like a human. Stylised fantasy strategy game character, clean 3D render, soft materials.  Full body, front view, clean T-pose with both arms straight out horizontally at shoulder height, open empty hands, clear space between arms and body, legs straight and slightly apart. Soft even studio lighting, isolated on a pure flat white background, no floor, no cast shadow, nothing held, no text.",
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    9700,
+    9701,
+    9702,
+    9703
+  ],
+  "errors": []
+}
