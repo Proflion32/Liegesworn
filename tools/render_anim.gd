@@ -1,8 +1,8 @@
 extends SceneTree
 
 # Renders animation states on a grid of units to numbered frames, for review:
-#   godot --path . -s tools/render_anim.gd -- --out=/tmp/anim [--units=a/b,c/d] [--attacks]
-# --attacks plays three attacks in a row, the last one at melee range.
+#   godot --path . -s tools/render_anim.gd -- --out=/tmp/anim [--units=a/b,c/d] [--attacks] [--moves=clip,clip]
+# --attacks plays three attacks in a row, the last one at melee range. --moves swaps in other attack clips.
 
 const Models = preload("res://scripts/models.gd")
 
@@ -15,6 +15,7 @@ const ATTACKS := [["idle", 0.3], ["ready", 0.4], ["attack", 1.0], ["attack", 1.0
 var units := ["bastion/pikeman", "horde/brawler", "covenant/owlarcher", "covenant/mothmage", "horde/hurler",
 	"horde/ravager", "bastion/lancer", "covenant/shadowblade", "monsters/pond-toad"]
 var cols := 3
+var moves := []
 const WALK_SPEED := 2.6
 
 var _rigs := []
@@ -30,6 +31,8 @@ func _init() -> void:
 			units = Array(arg.trim_prefix("--units=").split(","))
 		elif arg == "--attacks":
 			timeline = ATTACKS
+		elif arg.begins_with("--moves="):
+			moves = Array(arg.trim_prefix("--moves=").split(","))
 	cols = ceili(sqrt(units.size()))
 	DirAccess.make_dir_recursive_absolute(out)
 	var vp := _stage()
@@ -82,6 +85,8 @@ func _stage() -> SubViewport:
 	for i in units.size():
 		var made := Models.rigged_unit(units[i], 1.5)
 		made[1].player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if not moves.is_empty():
+			made[1].moves = moves.duplicate()
 		var holder := Node3D.new()
 		holder.position = Vector3((i % cols) * CELL, -(i / cols) * CELL, 0)
 		var turn := Node3D.new()

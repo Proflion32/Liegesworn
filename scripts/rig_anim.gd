@@ -7,6 +7,8 @@ const Grip = preload("res://scripts/grip.gd")
 # bone map onto Godot's humanoid profile, so one set of clips drives all of them.
 
 const LIBRARIES := ["res://anim/ual1.glb", "res://anim/ual2.glb"]
+# Clips made by the motion factory; each GLB is a set of named animations on the SOMA skeleton.
+const MOTION_DIR := "res://anim/motion/"
 const BONE_MAP := "res://anim/mixamo_map.tres"
 const FADE := 0.15
 const ATTACK_FADE := 0.08
@@ -93,7 +95,12 @@ static func library() -> AnimationLibrary:
 		if bone_map.get_skeleton_bone_name(name) != &"" and bone_map.profile.get_group(i) != &"LeftHand" \
 				and bone_map.profile.get_group(i) != &"RightHand":
 			mapped[String(name)] = true
-	for path in LIBRARIES:
+	var paths := LIBRARIES.duplicate()
+	if DirAccess.dir_exists_absolute(MOTION_DIR):
+		for file in ResourceLoader.list_directory(MOTION_DIR):
+			if file.ends_with(".glb"):
+				paths.append(MOTION_DIR + file)
+	for path in paths:
 		var scene: Node = (load(path) as PackedScene).instantiate()
 		var source: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 		for clip in source.get_animation_list():
@@ -104,9 +111,12 @@ static func library() -> AnimationLibrary:
 				var keep := kind == Animation.TYPE_ROTATION_3D or (kind == Animation.TYPE_POSITION_3D and bone == "Hips")
 				if not keep or not mapped.has(bone):
 					anim.remove_track(i)
-			anim.loop_mode = Animation.LOOP_LINEAR if clip in LOOPS else Animation.LOOP_NONE
+			if clip in LOOPS:
+				anim.loop_mode = Animation.LOOP_LINEAR
+			elif not path.begins_with(MOTION_DIR):
+				anim.loop_mode = Animation.LOOP_NONE
 			_library.add_animation(clip, anim)
-			if IMPACT.has(clip):
+			if IMPACT.has(clip) or path.begins_with(MOTION_DIR):
 				_library.add_animation(clip + "~", anim)
 		scene.free()
 	return _library
@@ -167,7 +177,7 @@ func pose_attack() -> void:
 	if close and swing != "":
 		clip = swing
 	var speed := player.speed_scale
-	var start := maxf(0.0, float(IMPACT[clip]) - Cfg.ATTACK_POINT * speed)
+	var start := maxf(0.0, float(IMPACT.get(clip, 0.0)) - Cfg.ATTACK_POINT * speed)
 	var name := clip + ("~" if player.current_animation == clip else "")
 	player.play(name, ATTACK_FADE)
 	player.seek(start)

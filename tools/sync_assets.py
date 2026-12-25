@@ -19,7 +19,8 @@ BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "wo
 CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
           "briar-wolf", "pond-toad", "lantern-wisp"]
 # Rigs and the animation clips are imported onto Godot's humanoid bone profile so the clips play on every rig.
-RETARGET = {"assets/rigged": "res://anim/mixamo_map.tres", "anim": "res://anim/ual_map.tres"}
+RETARGET = {"assets/rigged": "res://anim/mixamo_map.tres", "anim": "res://anim/ual_map.tres",
+            "anim/motion": "res://anim/soma_map.tres"}
 IMPORT = """[remap]
 
 importer="scene"
@@ -46,12 +47,22 @@ def wanted(src):
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/projectiles/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/textures/terrain/*.png")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/*.glb")]
+    files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/motion/*.glb")]
     return files
 
 
+def bone_map_for(glb):
+    rel = os.path.relpath(glb, ROOT)
+    folders = [f for f in RETARGET if rel.startswith(f + os.sep)]
+    return RETARGET[max(folders, key=len)] if folders else None
+
+
 def retarget():
-    for folder, bone_map in RETARGET.items():
+    for folder in RETARGET:
         for glb in glob.glob(os.path.join(ROOT, folder, "**", "*.glb"), recursive=True):
+            bone_map = bone_map_for(glb)
+            if bone_map != RETARGET[folder]:
+                continue
             path = glb + ".import"
             if os.path.exists(path):
                 text = open(path).read()
