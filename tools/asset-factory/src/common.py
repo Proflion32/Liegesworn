@@ -56,7 +56,7 @@ def secret(name):
 def hf_token():
     token = secret("HF_TOKEN")
     if not token:
-        print("No HF_TOKEN secret; rigging may fail")
+        print("No HF_TOKEN secret: on Kaggle tick it under Add-ons -> Secrets for this notebook")
     return token
 
 
