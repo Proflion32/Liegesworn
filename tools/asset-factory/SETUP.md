@@ -25,8 +25,9 @@ The rig factory needs an `HF_TOKEN` secret from an account that accepted the ter
 huggingface.co/datasets/jasongzy/Mixamo. It outputs a T-pose GLB with a Mixamo-standard skeleton,
 which Godot retargets animations onto.
 
-The motion factory needs an `HF_TOKEN` from an account granted access to
-huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct, the base of Kimodo's text encoder. The encoder runs on the
+The motion factory's text encoder is built on Llama-3-8B-Instruct. `LLAMA` in its settings names where to get it:
+the default is NousResearch's ungated copy; `meta-llama/Meta-Llama-3-8B-Instruct` is Meta's own, which needs an
+`HF_TOKEN` from an account granted access. Both are under Meta's Llama 3 licence. The encoder runs on the
 CPU in bfloat16 (about 16 GB of RAM) so the T4 only holds the motion model. Each job is a prompt and a duration
 and returns BVH and NPZ clips on Kimodo's SOMA skeleton, with a standard T-pose rest.
 

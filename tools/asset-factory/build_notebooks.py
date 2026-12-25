@@ -34,11 +34,11 @@ NOTEBOOKS = {
     },
     "motion_factory.ipynb": {
         "title": "Liegesworn Motion Factory",
-        "settings": "IDLE_STOP_MIN = 30\nMAX_HOURS = 6",
+        "settings": "LLAMA = \"NousResearch/Meta-Llama-3-8B-Instruct\"\nIDLE_STOP_MIN = 30\nMAX_HOURS = 6",
         "modules": ["common", "jobboard", "factory_api", "motion_worker", "motion_runner", "render_preview"],
         "packages": "fastapi uvicorn python-multipart trimesh moderngl",
         "run": "import common, factory_api\n\nrt = common.Runtime.detect()\n"
-               "factory = factory_api.launch(rt, enable_3d=False, enable_motion=True, hf_token=common.hf_token())",
+               "factory = factory_api.launch(rt, enable_3d=False, enable_motion=True, hf_token=common.hf_token(), llama=LLAMA)",
     },
     "music_factory.ipynb": {
         "title": "Liegesworn Music Factory",

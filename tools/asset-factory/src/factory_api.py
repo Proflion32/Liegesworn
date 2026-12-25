@@ -199,7 +199,7 @@ def _background(worker, fn, label):
 
 
 def launch(rt, enable_3d=True, enable_rig=False, enable_motion=False, quant="q8", default_res=1024, faces=50000,
-           use_server=True, hf_token=None):
+           use_server=True, hf_token=None, llama="meta-llama/Meta-Llama-3-8B-Instruct"):
     os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
     trellis = rig = None
     if enable_3d:
@@ -212,7 +212,7 @@ def launch(rt, enable_3d=True, enable_rig=False, enable_motion=False, quant="q8"
     motion = None
     if enable_motion:
         from motion_worker import MotionWorker
-        motion = MotionWorker(rt.base)
+        motion = MotionWorker(rt.base, llama)
     loaders = []
     if trellis:
         trellis.start_weight_download()
