@@ -14,7 +14,7 @@ on:
       notebook:
         description: Factory notebook
         type: choice
-        options: [model, rig, music]
+        options: [model, rig, music, motion]
         default: model
       slug:
         description: Kernel slug on Kaggle, if not the default for the notebook
