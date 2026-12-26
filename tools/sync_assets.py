@@ -19,7 +19,7 @@ BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "wo
 CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
           "briar-wolf", "pond-toad", "lantern-wisp"]
 # Rigs and the animation clips are imported onto Godot's humanoid bone profile so the clips play on every rig.
-RETARGET = {"assets/rigged": "res://anim/mixamo_map.tres", "anim": "res://anim/ual_map.tres",
+RETARGET = {"assets/rigged": "res://anim/ual_map.tres", "anim": "res://anim/ual_map.tres",
             "anim/motion": "res://anim/soma_map.tres"}
 IMPORT = """[remap]
 
@@ -36,18 +36,18 @@ def wanted(src):
     files = []
     for faction, heroes in FACTIONS.items():
         for unit in heroes + ["levy"] + UNITS[faction]:
-            lo = f"final/rigged-lo/{faction}/{unit}.glb" if unit not in heroes else ""
-            files.append(lo if lo and os.path.exists(os.path.join(src, lo)) else f"final/rigged/{faction}/{unit}.glb")
-        for hero in heroes + UNITS[faction]:
-            files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/{faction}/{hero}-*.glb")]
+            files.append(f"final/rigged/{faction}/{unit}.glb")
+            files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/{faction}/{unit}-*.glb")]
         files += [f"final/{faction}/{b}.glb" for b in BUILDINGS]
     files += [f"final/env/{e}.glb" for e in ENV]
     files += [f"final/rigged/monsters/{c}.glb" for c in CREEPS]
+    files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/monsters/*-*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/lod/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/projectiles/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/textures/terrain/*.png")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/motion/*.glb")]
+    files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/units/*/*.res")]
     return files
 
 
@@ -85,7 +85,7 @@ def main():
             missing += 1
             continue
         d = os.path.join(ROOT, rel) if rel.startswith("anim/") else \
-            os.path.join(dst, rel.removeprefix("final/").replace("rigged-lo/", "rigged/"))
+            os.path.join(dst, rel.removeprefix("final/"))
         os.makedirs(os.path.dirname(d), exist_ok=True)
         if not os.path.exists(d) or os.path.getmtime(d) < os.path.getmtime(s) or os.path.getsize(d) != os.path.getsize(s):
             shutil.copy2(s, d)

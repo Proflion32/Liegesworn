@@ -9,3 +9,4 @@ assets/
 *.import
 addons/godotsteam/
 anim/*.glb
+anim/units/

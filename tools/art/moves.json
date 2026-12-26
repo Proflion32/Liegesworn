@@ -1,0 +1,362 @@
+{
+"strikes": {
+ "rise": {"clip": "Sword_Regular_A", "hit": 0.27, "follow": 0.75, "then": "Sword_Regular_A_Rec"},
+ "return": {"clip": "Sword_Regular_B", "hit": 0.27, "follow": 0.8, "then": "Sword_Regular_B_Rec"},
+ "chop": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.85},
+ "overhead": {"clip": "Sword_Attack", "hit": 0.4, "follow": 0.8},
+ "spin": {"clip": "Sword_Heavy_Combo", "hit": 0.4, "follow": 0.7},
+ "wheel": {"clip": "Sword_Heavy_Combo", "from": 0.9, "hit": 1.2, "follow": 0.7},
+ "leap": {"clip": "Sword_Heavy_Combo", "from": 2.2, "hit": 2.57, "follow": 0.95},
+ "dash": {"clip": "Sword_Dash", "hit": 0.33, "follow": 0.85},
+ "hack": {"clip": "TreeChopping", "hit": 0.13, "follow": 0.75},
+ "hook": {"clip": "Melee_Hook", "hit": 0.27, "follow": 0.65, "then": "Melee_Hook_Rec"},
+ "cross": {"clip": "Punch_Cross", "hit": 0.18, "follow": 0.6},
+ "jab": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.55},
+ "claw": {"clip": "Zombie_Scratch", "hit": 0.58, "follow": 0.75},
+ "bash": {"clip": "Shield_OneShot", "hit": 0.1, "follow": 0.6},
+ "ram": {"clip": "Shield_Dash", "hit": 0.1, "follow": 0.8},
+ "throw": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.85},
+ "lob": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.95, "speed": 0.85, "lean": -6},
+ "cast": {"clip": "Spell_Simple_Shoot", "hit": 0.08, "follow": 0.7, "then": "Spell_Simple_Idle", "hold": "upright"},
+ "conjure": {"clip": "Punch_Cross", "hit": 0.18, "follow": 0.8, "arms": "Spell_Simple_Shoot", "arms_hit": 0.08, "hold": "upright", "lean": 8},
+ "thrust": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.7, "hold": "guard", "thrust": 1.0},
+ "lunge": {"clip": "Sword_Dash", "hit": 0.33, "follow": 0.8, "arms": "Punch_Jab", "arms_hit": 0.15, "hold": "guard", "thrust": 1.0},
+ "overthrust": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.7, "hold": "high", "thrust": 1.0},
+ "charge": {"clip": "Shield_Dash", "hit": 0.1, "follow": 0.85, "hold": "couched", "thrust": 1.0},
+ "sweeplow": {"clip": "Sword_Regular_B", "hit": 0.27, "follow": 0.8, "then": "Sword_Regular_B_Rec", "lean": 14},
+ "poke": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.55, "hold": "low", "thrust": 0.8},
+ "shot": {"clip": "Pistol_Idle", "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1},
+ "fall": {"clip": "Death01", "hit": 0, "follow": 2.4},
+ "knocked": {"clip": "Hit_Knockback", "hit": 0, "follow": 2.6, "then": "Death01"},
+ "javelin": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.85, "point": [-0.05, 0.1, 1]},
+ "kneelshot": {"clip": "Crouch_Idle", "lean": -36, "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1},
+ "braceshot": {"clip": "Idle_Shield", "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1, "lean": 5},
+ "lungeshot": {"clip": "Sword_Idle", "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1, "lean": -4},
+ "raise": {"clip": "Spell_Simple_Shoot", "hit": 0.08, "follow": 0.85, "then": "Spell_Simple_Idle", "hold": "upright", "to": "aloft", "lean": -8},
+ "level": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.75, "hold": "upright", "to": "level"},
+ "heave": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.9, "arms": "OverhandThrow", "arms_hit": 0.33}
+},
+"units": {
+ "bastion/captain": {
+  "idle": {"clip": "Idle_FoldArms"},
+  "ready": {"clip": "Sword_Idle"},
+  "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.35},
+  "attacks": ["rise", "return", "chop"]
+ },
+ "bastion/warden": {
+  "idle": {"clip": "Idle_Shield", "hold": "upright"},
+  "ready": {"clip": "Idle_Shield", "hold": "guard"},
+  "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.75, "hold": "guard", "speed": 0.9},
+  "attacks": ["thrust", "bash", "overthrust"],
+  "padding": 0.04
+ },
+ "bastion/archer": {
+  "idle": {"clip": "Idle", "aim": 48},
+  "ready": {"clip": "Pistol_Idle", "aim": 25},
+  "run": {"clip": "Jog_Fwd", "aim": 42, "lean": 6},
+  "attacks": ["shot"],
+  "two_handed": true
+ },
+ "bastion/knight": {
+  "idle": {"clip": "Idle", "hold": "shoulder"},
+  "ready": {"clip": "Sword_Idle", "hold": "ready"},
+  "run": {"clip": "Jog_Fwd", "hold": "shoulder", "speed": 0.85, "lean": 6},
+  "attacks": ["chop", "spin"],
+  "two_handed": true
+ },
+ "bastion/lightcaller": {
+  "idle": {"clip": "Idle_Lantern", "hold": "upright", "lean": -4},
+  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright"},
+  "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.35},
+  "attacks": ["cast", "level"],
+  "padding": 0.04
+ },
+ "bastion/levy": {
+  "idle": {"clip": "Idle", "hold": "upright", "lean": 5},
+  "ready": {"clip": "Pistol_Idle", "hold": "guard", "lean": 6},
+  "run": {"clip": "Jog_Fwd", "hold": "port"},
+  "attacks": ["thrust"],
+  "two_handed": true
+ },
+ "bastion/worker": {
+  "idle": {"clip": "Idle", "lean": -4, "turn": {"Head": [0, -14, 0]}},
+  "ready": {"clip": "Idle"},
+  "run": {"clip": "Jog_Fwd", "lean": 4},
+  "attacks": ["hack"]
+ },
+ "bastion/pikeman": {
+  "idle": {"clip": "Idle", "hold": "upright"},
+  "ready": {"clip": "Sword_Idle", "hold": "guard"},
+  "run": {"clip": "Jog_Fwd", "hold": "guard", "lean": 10},
+  "attacks": ["lunge", "poke"],
+  "two_handed": true
+ },
+ "bastion/crossbow": {
+  "idle": {"clip": "Idle_No", "aim": 34, "speed": 0.6},
+  "ready": {"clip": "Idle_Shield", "aim": 14},
+  "run": {"clip": "Jog_Fwd", "aim": 50, "speed": 1.1},
+  "attacks": ["braceshot"],
+  "two_handed": true
+ },
+ "bastion/shieldbearer": {
+  "idle": {"clip": "Idle_Shield"},
+  "ready": {"clip": "Idle_Shield", "lean": 12},
+  "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.9, "lean": 10, "speed": 0.9},
+  "attacks": ["bash", "return", "overhead"],
+  "padding": 0.04
+ },
+ "bastion/cleric": {
+  "idle": {"clip": "Idle", "hold": "upright", "turn": {"Head": [14, 0, 0]}},
+  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": 4},
+  "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.5},
+  "attacks": ["raise"],
+  "padding": 0.04
+ },
+ "bastion/lancer": {
+  "idle": {"clip": "Idle", "hold": "upright", "lean": -4, "turn": {"Head": [0, 18, 0]}, "speed": 1.1},
+  "ready": {"clip": "Idle_Shield", "hold": "couched"},
+  "run": {"clip": "Sprint", "hold": "couched", "lean": 4},
+  "attacks": ["charge", "thrust"],
+  "two_handed": true
+ },
+ "bastion/sapper": {
+  "idle": {"clip": "Idle_Lantern"},
+  "ready": {"clip": "Sword_Idle", "lean": 2},
+  "run": {"clip": "Jog_Fwd", "lean": 8, "speed": 0.95},
+  "attacks": ["lob"]
+ },
+ "horde/warchief": {
+  "idle": {"clip": "Idle_No", "speed": 0.6},
+  "ready": {"clip": "Sword_Idle", "lean": 5},
+  "run": {"clip": "Jog_Fwd", "lean": 16, "speed": 1.05},
+  "attacks": ["leap", "return", "rise"],
+  "padding": 0.04
+ },
+ "horde/grunt": {
+  "idle": {"clip": "Zombie_Idle", "turn": {"Head": [-15, 0, 0]}},
+  "ready": {"clip": "Idle_Shield", "lean": 16},
+  "run": {"clip": "Jog_Fwd", "arms": "Zombie_Walk_Fwd", "arms_weight": 0.5, "speed": 0.8, "lean": 8},
+  "attacks": ["overhead", "hook"],
+  "padding": 0.04
+ },
+ "horde/slinger": {
+  "idle": {"clip": "Idle_Talking", "speed": 1.2},
+  "ready": {"clip": "Idle_Shield", "arms": "Pistol_Idle", "lean": -5},
+  "run": {"clip": "Sprint", "speed": 0.9},
+  "attacks": ["throw"]
+ },
+ "horde/bruiser": {
+  "idle": {"clip": "Idle", "hold": "shoulder", "lean": -4},
+  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 4},
+  "run": {"clip": "Jog_Fwd", "hold": "shoulder", "speed": 0.75, "lean": 8},
+  "attacks": ["leap", "wheel"],
+  "two_handed": true,
+  "padding": 0.04
+ },
+ "horde/bonemender": {
+  "idle": {"clip": "Idle_Lantern", "hold": "upright", "lean": 10},
+  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": 12},
+  "run": {"clip": "Walk_Formal", "hold": "upright", "lean": 14, "speed": 1.5},
+  "attacks": ["raise", "conjure"],
+  "padding": 0.04
+ },
+ "horde/levy": {
+  "idle": {"clip": "Idle", "lean": 10, "speed": 1.3},
+  "ready": {"clip": "Sword_Idle", "lean": 3},
+  "run": {"clip": "Jog_Fwd", "lean": 14, "speed": 1.15},
+  "attacks": ["hack", "return"],
+  "padding": 0.04
+ },
+ "horde/worker": {
+  "idle": {"clip": "Idle", "lean": 8},
+  "ready": {"clip": "Idle", "lean": 14},
+  "run": {"clip": "Jog_Fwd", "lean": 12, "speed": 0.95},
+  "attacks": ["chop"]
+ },
+ "horde/brawler": {
+  "idle": {"clip": "Idle_No", "lean": 6},
+  "ready": {"clip": "Sword_Idle", "lean": 6},
+  "run": {"clip": "Sprint", "arms": "Sword_Idle", "arms_weight": 0.3, "lean": 6},
+  "attacks": ["hack", "hook", "return"]
+ },
+ "horde/spearthrower": {
+  "idle": {"clip": "Idle_No", "hold": "shoulder", "speed": 0.5, "lean": 4},
+  "ready": {"clip": "Pistol_Idle", "hold": "high"},
+  "run": {"clip": "Jog_Fwd", "hold": "high", "lean": 4},
+  "attacks": ["javelin"]
+ },
+ "horde/charger": {
+  "idle": {"clip": "Zombie_Idle", "lean": -6},
+  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 6},
+  "run": {"clip": "Sprint", "hold": "shoulder", "lean": 14, "speed": 0.8},
+  "attacks": ["ram", "chop"],
+  "two_handed": true
+ },
+ "horde/drummer": {
+  "idle": {"clip": "Dance", "speed": 0.5},
+  "ready": {"clip": "Pistol_Idle", "arms": "Sword_Idle", "lean": -4},
+  "run": {"clip": "Jog_Fwd", "arms": "Dance", "arms_weight": 0.5},
+  "attacks": ["overhead"]
+ },
+ "horde/ravager": {
+  "idle": {"clip": "Crouch_Idle", "turn": {"Head": [-20, 0, 0]}},
+  "ready": {"clip": "Sword_Idle", "lean": 8},
+  "run": {"clip": "Sprint", "lean": 10},
+  "attacks": ["dash", "spin", "leap"],
+  "padding": 0.04
+ },
+ "horde/hurler": {
+  "idle": {"clip": "Idle", "arms": "Walk_Carry", "lean": -6, "speed": 0.8},
+  "ready": {"clip": "Idle_Shield", "arms": "Walk_Carry", "lean": -4},
+  "run": {"clip": "Walk_Carry", "speed": 1.35, "lean": 10},
+  "attacks": ["heave"],
+  "padding": 0.04
+ },
+ "covenant/commander": {
+  "idle": {"clip": "Idle", "hold": "upright", "lean": -3},
+  "ready": {"clip": "Sword_Idle", "hold": "low"},
+  "run": {"clip": "Jog_Fwd", "hold": "low", "lean": 6},
+  "attacks": ["return", "wheel", "rise"],
+  "two_handed": true
+ },
+ "covenant/golem": {
+  "idle": {"clip": "Idle", "speed": 0.6, "lean": 6},
+  "ready": {"clip": "Zombie_Idle", "lean": -10, "turn": {"Head": [-12, 0, 0]}},
+  "run": {"clip": "Jog_Fwd", "speed": 0.7, "arms": "Zombie_Idle", "arms_weight": 0.45, "lean": 6},
+  "attacks": ["hook", "claw", "cross"],
+  "padding": 0.04
+ },
+ "covenant/archer": {
+  "idle": {"clip": "Idle_Shield", "aim": 44},
+  "ready": {"clip": "Crouch_Idle", "aim": 8, "lean": -36},
+  "run": {"clip": "Sprint", "aim": 45, "speed": 0.85},
+  "attacks": ["kneelshot"],
+  "two_handed": true
+ },
+ "covenant/footsoldier": {
+  "idle": {"clip": "Idle", "hold": "port", "speed": 1.2},
+  "ready": {"clip": "Sword_Idle", "hold": "high"},
+  "run": {"clip": "Jog_Fwd", "hold": "port", "lean": 4, "speed": 1.05},
+  "attacks": ["overthrust", "lunge"],
+  "two_handed": true
+ },
+ "covenant/healer": {
+  "idle": {"clip": "Idle_Lantern", "hold": "upright"},
+  "ready": {"clip": "Idle_Lantern", "hold": "upright", "lean": 4},
+  "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.4, "lean": 6},
+  "attacks": ["cast"],
+  "padding": 0.04
+ },
+ "covenant/levy": {
+  "idle": {"clip": "Idle_FoldArms", "lean": 6},
+  "ready": {"clip": "Sword_Idle", "lean": 4},
+  "run": {"clip": "Jog_Fwd", "lean": 10, "speed": 1.1},
+  "attacks": ["hook", "jab"]
+ },
+ "covenant/worker": {
+  "idle": {"clip": "Idle", "lean": 6, "speed": 1.1},
+  "ready": {"clip": "Sword_Idle", "lean": -6},
+  "run": {"clip": "Jog_Fwd", "speed": 1.05},
+  "attacks": ["hack", "chop"]
+ },
+ "covenant/ravenblade": {
+  "idle": {"clip": "Idle_No", "turn": {"Head": [10, 0, 0]}},
+  "ready": {"clip": "Sword_Idle", "lean": 7},
+  "run": {"clip": "Sprint", "lean": 14},
+  "attacks": ["hook", "dash", "cross"]
+ },
+ "covenant/owlarcher": {
+  "idle": {"clip": "Idle", "aim": 38, "speed": 0.9},
+  "ready": {"clip": "Sword_Idle", "aim": 16, "lean": -6},
+  "run": {"clip": "Jog_Fwd", "aim": 35, "lean": 2},
+  "attacks": ["lungeshot"],
+  "two_handed": true
+ },
+ "covenant/catknight": {
+  "idle": {"clip": "Idle", "speed": 0.9, "lean": -4},
+  "ready": {"clip": "Sword_Idle", "lean": 1},
+  "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.6, "speed": 0.95},
+  "attacks": ["return", "rise", "overhead"]
+ },
+ "covenant/mothmage": {
+  "idle": {"clip": "Spell_Simple_Idle", "hold": "upright", "speed": 0.7},
+  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": -5},
+  "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.55, "lean": -3},
+  "attacks": ["conjure"],
+  "padding": 0.04
+ },
+ "covenant/shadowblade": {
+  "idle": {"clip": "Crouch_Idle", "speed": 0.8},
+  "ready": {"clip": "Sword_Idle", "lean": 9},
+  "run": {"clip": "Sprint", "lean": 20, "turn": {"Head": [-14, 0, 0]}},
+  "attacks": ["dash", "spin", "wheel"]
+ },
+ "covenant/hexcaster": {
+  "idle": {"clip": "Idle", "hold": "upright", "lean": 16},
+  "ready": {"clip": "Pistol_Idle", "hold": "upright", "lean": 12},
+  "run": {"clip": "Walk", "hold": "upright", "lean": 16, "speed": 1.4},
+  "attacks": ["level", "conjure"],
+  "padding": 0.04
+ },
+ "monsters/thornling": {
+  "idle": {"clip": "Idle_FoldArms", "lean": 8, "speed": 0.8},
+  "ready": {"clip": "Sword_Idle", "arms": "Punch_Cross", "arms_at": 0, "lean": 6},
+  "run": {"clip": "Jog_Fwd", "lean": 18},
+  "attacks": ["jab", "hook"]
+ },
+ "monsters/toadstool-sprout": {
+  "idle": {"clip": "Crouch_Idle", "hold": "port"},
+  "ready": {"clip": "Idle_Shield", "hold": "low", "lean": 14},
+  "run": {"clip": "Jog_Fwd", "hold": "low", "lean": 12},
+  "attacks": ["poke", "thrust"],
+  "two_handed": true
+ },
+ "monsters/puffcap-caller": {
+  "idle": {"clip": "Idle", "hold": "upright", "lean": 20},
+  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": 16},
+  "run": {"clip": "Walk", "hold": "upright", "lean": 20, "speed": 1.3},
+  "attacks": ["raise", "cast"],
+  "padding": 0.04
+ },
+ "monsters/shellback-crab": {
+  "idle": {"clip": "Idle_Shield", "speed": 0.8},
+  "ready": {"clip": "Idle_Shield", "lean": 20},
+  "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.8, "speed": 0.75, "lean": 12},
+  "attacks": ["ram", "overhead"]
+ },
+ "monsters/stag-beetle-brute": {
+  "idle": {"clip": "Idle_No", "speed": 0.5, "lean": 8},
+  "ready": {"clip": "Idle_Shield", "arms": "Sword_Idle", "lean": -4},
+  "run": {"clip": "Jog_Fwd", "speed": 0.75, "lean": 14},
+  "attacks": ["chop", "rise"],
+  "padding": 0.04
+ },
+ "monsters/mossback": {
+  "idle": {"clip": "Idle", "hold": "shoulder", "speed": 0.7},
+  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 3},
+  "run": {"clip": "Jog_Fwd", "hold": "shoulder", "speed": 0.65, "lean": 4},
+  "attacks": ["leap", "spin", "chop"],
+  "two_handed": true,
+  "padding": 0.04
+ },
+ "monsters/briar-wolf": {
+  "idle": {"clip": "Crouch_Idle", "speed": 1.2, "lean": 8},
+  "ready": {"clip": "Zombie_Idle", "lean": 8},
+  "run": {"clip": "Sprint", "lean": 24, "turn": {"Head": [-18, 0, 0]}},
+  "attacks": ["claw", "hook"]
+ },
+ "monsters/pond-toad": {
+  "idle": {"clip": "Idle_FoldArms", "speed": 0.6, "lean": -4},
+  "ready": {"clip": "Idle_Shield", "arms": "Punch_Jab", "arms_at": 0, "lean": 4},
+  "run": {"clip": "Jog_Fwd", "speed": 0.85, "lean": 2},
+  "attacks": ["jab", "cross", "hook"]
+ },
+ "monsters/lantern-wisp": {
+  "idle": {"clip": "Idle_Lantern", "hold": "upright", "speed": 0.8},
+  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": 6},
+  "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.3, "lean": 8},
+  "attacks": ["conjure", "cast"],
+  "padding": 0.04
+ }
+}
+}

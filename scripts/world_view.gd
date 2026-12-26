@@ -14,7 +14,6 @@ const DEATH_STAGGER := 0.15
 # When a rigged unit's death clip reaches the ground, and when corpses start to sink.
 const RIG_FALL := 1.2
 const SINK_AFTER := 1.8
-const MELEE_REACH := 2.2
 const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
@@ -639,8 +638,6 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			var rig = visuals[ev[1]]["rig"]
 			if rig != null:
 				rig.combo += 1
-				var foe: Dictionary = visuals.get(ev[2], {})
-				rig.close = not foe.is_empty() and (foe["target"] as Vector3).distance_to(visuals[ev[1]]["target"]) < MELEE_REACH
 			visuals[ev[1]]["lunge"] = 1.0
 			visuals[ev[1]]["fight_t"] = Time.get_ticks_msec() / 1000.0
 			_attack_sound(visuals[ev[1]], visuals.get(ev[2], {}))
@@ -914,8 +911,8 @@ func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: fl
 	if v["lunge"] > 0.0:
 		rig.pose_attack()
 	elif moving:
-		v["phase"] = v.get("phase", float(v["id"])) + moved / maxf(float(v["height"]) * 0.32, 0.2)
-		rig.pose_walk(v["phase"])
+		v["ran"] = v.get("ran", float(v["id"])) + moved / float(v["height"])
+		rig.pose_run(v["ran"])
 	elif t - v.get("fight_t", -99.0) < 2.5:
 		rig.pose_ready()
 	else:

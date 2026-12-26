@@ -9,7 +9,7 @@ Original 3D fantasy strategy game, evolved from [Commanders' Arena](https://gith
 - 10 heroes (5 classes); you control one, bots fill the rest; levelling, gold, respawns, fountain healing
 - One ability per class: *Shockwave Slam* (melee classes) or *Arcane Bolt* (ranged classes)
 - Host-authoritative simulation at 20 Hz with 10 Hz snapshots; Solo vs bots, Host and Join (direct IP, port 7777)
-- Generated models: faction heroes and levies (rigged, with procedural idle/walk/attack poses and weapons in hand),
+- 48 human units, each with its own outfit, weapons, moves and physics cloth; generated
   keeps, watchtowers, base buildings, forests, rocks, painted terrain and arrows. Each team plays a faction
   (`TEAM_FACTIONS` in `scripts/config.gd`): Oakhollow Crown, Emberhoof Clans or Lanternwake Circle
 
@@ -39,7 +39,7 @@ Models live on the `assets` branch, not here. Fetch them once (and again after n
 
 ```
 git clone --depth 1 --filter=blob:none --sparse -b assets https://github.com/Proflion32/Liegesworn ../assets-src
-git -C ../assets-src sparse-checkout set final/rigged-lo final/rigged final/bastion final/horde final/covenant final/env final/lod final/projectiles textures/terrain
+git -C ../assets-src sparse-checkout set final/rigged final/bastion final/horde final/covenant final/monsters final/env final/lod final/projectiles textures/terrain anim
 python tools/sync_assets.py ../assets-src
 ```
 
@@ -53,12 +53,23 @@ stays as a fallback. Ready-to-play Windows builds: every push to `main` publishe
 
 Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scripts/net.gd` (lobby/network),
 `scripts/game.gd` (match controller), `scripts/world_view.gd` (3D), `scripts/models.gd` (model loading and fitting),
-`scripts/rig_pose.gd` (procedural unit poses), `shaders/terrain.gdshader`, `scripts/hud.gd`, `scripts/camera_rig.gd`,
+`scripts/rig_anim.gd` (unit animation), `scripts/cloth.gd` (capes, robes and hair), `shaders/terrain.gdshader`, `scripts/hud.gd`, `scripts/camera_rig.gd`,
 `scripts/menu.gd`, `scripts/commander.gd` (commander selection, orders, control groups), `scripts/command_card.gd`
 (commander interface), `scripts/commander_ai.gd`, `scripts/keybinds.gd` and `scripts/controls_menu.gd` (rebinding),
 `tests/run_tests.gd`. Interface icons in `ui/icons/` are rendered from the models with `tools/render_icons.gd`.
 
 ## Asset pipeline
+Units are built from Quaternius' CC0 character parts (`human-parts/` on the `assets` branch), then given weapons and moves:
+
+```
+python tools/art/build_humans.py ../assets-src/human-parts assets/rigged   # outfits and colours: tools/art/humans.json
+python tools/art/build_weapons.py assets
+godot --headless --import
+godot --headless --path . -s tools/bake_moves.gd -- res://anim/units       # moves: tools/art/moves.json
+```
+
+The bake turns weapons out of the body frame by frame and prints how much still clips.
+
 `tools/art/` generates concept art through GitHub Actions; `tools/asset-factory/` holds the Colab/Kaggle notebooks for 3D models, rigging and music
 (see `tools/asset-factory/SETUP.md`).
 

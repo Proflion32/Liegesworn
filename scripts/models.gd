@@ -15,37 +15,18 @@ const HERO_HEIGHT := {
 	"covenant/archer": 1.8, "covenant/golem": 2.7, "covenant/healer": 1.85,
 }
 const LEVY_HEIGHT := {"bastion": 1.2, "horde": 1.3, "covenant": 1.25}
-# Weapon length as a fraction of the wielder's height, which hand holds it, how far up the grip sits,
-# and, for those not held through the fist, the tilt from straight up towards the front and away from the body
-# while the arm hangs (degrees).
+# Which hand holds each kind of weapon and how: a handle through the fist, a stock along the fingers, a shield on the
+# back of the hand, a lump in the palm. Weapons are modelled in metres with the grip at the origin.
 const WEAPONS := {
-	"sword": [0.4, "R", 0.12, 80.0, 10.0], "dagger": [0.22, "R", 0.15, 85.0, 10.0], "axe": [0.45, "R", 0.15, 75.0, 10.0],
-	"club": [0.35, "R", 0.15, 75.0, 10.0], "hammer": [0.45, "R", 0.15, 75.0, 10.0], "maul": [0.5, "R", 0.2, 70.0, 10.0],
-	"pickaxe": [0.4, "R", 0.15, 75.0, 10.0], "mallet": [0.3, "L", 0.15, 75.0, -10.0], "drumstick": [0.2, "R", 0.2, 70.0, 10.0],
-	"scythe": [0.7, "R", 0.4, 70.0, 10.0], "spear": [0.75, "R", 0.4, 90.0, 5.0], "pike": [0.85, "R", 0.4, 90.0, 5.0],
-	"lance": [0.95, "R", 0.35, 90.0, 5.0], "javelin": [0.6, "R", 0.4, 90.0, 5.0],
-	"crossbow": [0.4, "R", 0.35, 0.0, 0.0], "staff": [0.65, "R", 0.4, 5.0, 12.0], "lantern": [0.55, "R", 0.45, 5.0, 15.0],
-	"sling": [0.25, "R", 0.9, 0.0, 0.0], "shield": [0.3, "L", 0.5, 0.0, 0.0], "bomb": [0.16, "R", 0.5, 0.0, 0.0],
-	"boulder": [0.24, "R", 0.5, 0.0, 0.0],
+	"sword": ["Right", "handle"], "dagger": ["Right", "handle"], "axe": ["Right", "handle"], "club": ["Right", "handle"],
+	"hammer": ["Right", "handle"], "maul": ["Right", "handle"], "pickaxe": ["Right", "handle"],
+	"drumstick": ["Right", "handle"], "scythe": ["Right", "handle"], "spear": ["Right", "handle"],
+	"pike": ["Right", "handle"], "lance": ["Right", "handle"], "javelin": ["Right", "handle"], "staff": ["Right", "handle"],
+	"lantern": ["Right", "handle"], "sling": ["Right", "handle"], "mallet": ["Left", "handle"],
+	"crossbow": ["Right", "stock"], "shield": ["Left", "shield"], "bomb": ["Right", "lump"], "boulder": ["Right", "lump"],
 }
-
-# Handles pass through the closed fist; shafts for thrusting, and the crossbow, point along the
-# fingers.
-const FIST := ["sword", "dagger", "axe", "club", "hammer", "maul", "pickaxe", "mallet", "drumstick", "scythe", "javelin"]
-const THRUST := ["spear", "pike", "lance", "crossbow"]
-const HEAVY := ["shieldbearer", "charger", "catknight", "ravager", "hurler", "drummer", "knight", "bruiser",
-	"golem", "pond-toad", "mossback", "stag-beetle-brute", "shellback-crab"]
-# Attacks, idle and walk for units that fight without weapons.
-const CREATURES := {"briar-wolf": [["Zombie_Scratch"], "Zombie_Idle", "Zombie_Walk_Fwd"],
-	"thornling": [["Zombie_Scratch"], "Zombie_Idle", "Zombie_Walk_Fwd"], "pond-toad": [["Sword_Attack"], "Idle", "Walk"],
-	"mossback": [["Sword_Attack"], "Idle", "Walk"], "golem": [["Sword_Attack"], "Idle", "Walk"],
-	"shellback-crab": [["Melee_Hook"], "Idle", "Walk"], "stag-beetle-brute": [["Shield_Dash"], "Idle", "Walk"],
-	"toadstool-sprout": [["Shield_Dash"], "Idle", "Walk"], "puffcap-caller": [["Spell_Simple_Shoot"], "Idle", "Walk"],
-	"lantern-wisp": [["Spell_Simple_Shoot"], "Idle", "Walk"]}
-const BORROWED := {"bastion/levy": "bastion/pikeman-pike.glb", "horde/levy": "horde/brawler-axe.glb",
-	"covenant/levy": "covenant/ravenblade-dagger.glb", "bastion/shieldbearer": "bastion/captain-sword.glb",
-	"covenant/shadowblade": "covenant/ravenblade-dagger.glb", "bastion/archer": "bastion/crossbow-crossbow.glb",
-	"covenant/archer": "bastion/crossbow-crossbow.glb", "covenant/owlarcher": "bastion/crossbow-crossbow.glb"}
+# The height the human bodies are modelled at, so that helmets and hair do not shrink their wearers.
+const BODY_HEIGHT := 1.8
 
 static var _scenes := {}
 
@@ -114,25 +95,28 @@ static func hero_key(faction: String, cls: String) -> String:
 
 # Returns [root, RigAnim] for a rigged unit facing -Z, or [] when the model is missing.
 static func rigged_unit(key: String, height: float) -> Array:
-	var fit := fitted("rigged/%s.glb" % key, height)
-	if fit == null:
+	var made := unit_model(key, height)
+	return [made[0], RigAnim.new(key, made[3], made[1])] if not made.is_empty() else []
+
+
+# Returns [root, skeleton, weapons, fit] for a unit with its weapons in hand; weapons are [side, model] pairs.
+static func unit_model(key: String, height: float) -> Array:
+	var inst := instance("rigged/%s.glb" % key)
+	if inst == null:
 		return []
+	inst.scale = Vector3.ONE * height / BODY_HEIGHT
+	var fit := Node3D.new()
+	fit.name = "Fit"
+	fit.add_child(inst)
 	var facing := Node3D.new()
 	facing.name = "Facing"
 	facing.rotation.y = PI
 	facing.add_child(fit)
-	var rig := RigAnim.new(fit)
-	if rig.skeleton == null:
-		return []
-	rig.set_speed(key.get_file() in HEAVY)
-	if CREATURES.has(key.get_file()):
-		var c: Array = CREATURES[key.get_file()]
-		rig.moves = c[0].duplicate()
-		rig.idle = c[1]
-		rig.walk = c[2]
+	var skeleton: Skeleton3D = inst.find_children("*", "Skeleton3D", true, false)[0]
+	var weapons := []
 	for rel in weapons_of(key):
-		_attach_weapon(rig, rel, height)
-	return [facing, rig]
+		weapons.append(_attach_weapon(skeleton, rel))
+	return [facing, skeleton, weapons, fit]
 
 
 # Weapon files are named `<unit>-<kind>.glb`. Exported builds list imported resources with an `.import`
@@ -142,27 +126,27 @@ static func weapons_of(key: String) -> Array:
 	var unit := key.get_slice("/", 1)
 	var out := []
 	for f in ResourceLoader.list_directory(ROOT + faction):
-		if f.begins_with(unit + "-") and f.ends_with(".glb") and WEAPONS.has(f.get_basename().get_slice("-", 1)):
+		if f.ends_with(".glb") and f.get_basename().rsplit("-", true, 1)[0] == unit and WEAPONS.has(_kind(f)):
 			out.append("%s/%s" % [faction, f])
-	var armed := out.any(func(rel: String) -> bool: return WEAPONS[rel.get_file().get_basename().get_slice("-", 1)][1] == "R")
-	if not armed and BORROWED.has(key) and has(BORROWED[key]):
-		out.append(BORROWED[key])
 	return out
 
 
-static func _attach_weapon(rig: RigAnim, rel: String, height: float) -> void:
-	var kind := rel.get_file().get_basename().get_slice("-", 1)
-	var spec: Array = WEAPONS[kind]
-	rig.arm(kind, spec[1] == "R")
-	var model := fitted(rel, 0.0, 0.0, height * float(spec[0]))
-	if model == null:
-		return
-	var side := "Left" if spec[1] == "L" else "Right"
-	var fist: Transform3D = rig.fist(side, kind in THRUST)
-	var held: Transform3D
-	if kind in FIST or kind in THRUST:
-		held = fist
-	else:
-		var outward := deg_to_rad(float(spec[4])) * (-1.0 if spec[1] == "L" else 1.0)
-		held = Transform3D(Basis(Vector3.BACK, outward) * Basis(Vector3.RIGHT, deg_to_rad(float(spec[3]))), fist.origin)
-	rig.attach(side + "Hand", side, model, held * Transform3D(Basis(), Vector3(0, -height * float(spec[0]) * float(spec[2]), 0)))
+static func _kind(rel: String) -> String:
+	return rel.get_file().get_basename().rsplit("-", true, 1)[1]
+
+
+static func _attach_weapon(skeleton: Skeleton3D, rel: String) -> Array:
+	var side: String = WEAPONS[_kind(rel)][0]
+	var thumb := Vector3.LEFT if side == "Left" else Vector3.RIGHT
+	var held := Transform3D(Basis(), RigAnim.palm(skeleton, side))
+	match WEAPONS[_kind(rel)][1]:
+		"handle":
+			held.basis = Basis(Vector3.UP, thumb, Vector3.UP.cross(thumb))
+		"shield":
+			held.basis = Basis(thumb.cross(Vector3.FORWARD), thumb, Vector3.FORWARD)
+			held.origin.z -= 0.1
+	var model := instance(rel)
+	if WEAPONS[_kind(rel)][1] == "lump":
+		held.origin.z += bounds(model).size.x * 0.4
+	RigAnim.attach(skeleton, side, model, held)
+	return [side, model]

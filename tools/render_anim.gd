@@ -1,22 +1,21 @@
 extends SceneTree
 
 # Renders animation states on a grid of units to numbered frames, for review:
-#   godot --path . -s tools/render_anim.gd -- --out=/tmp/anim [--units=a/b,c/d] [--attacks] [--moves=clip,clip]
-# --attacks plays three attacks in a row, the last one at melee range. --moves swaps in other attack clips.
+#   godot --path . -s tools/render_anim.gd -- --out=/tmp/anim [--units=a/b,c/d] [--attacks]
+# --attacks plays three attacks in a row.
 
 const Models = preload("res://scripts/models.gd")
 
 const FPS := 30.0
 const CELL := 2.6
 const FULL := [["idle", 0.8], ["ready", 0.5], ["attack", 1.0], ["attack", 1.0], ["ready", 0.4],
-	["walk", 1.8], ["idle", 0.6], ["dead", 2.0]]
-const ATTACKS := [["idle", 0.3], ["ready", 0.4], ["attack", 1.0], ["attack", 1.0], ["close attack", 1.0], ["ready", 0.5]]
+	["run", 1.8], ["idle", 0.6], ["dead", 2.0]]
+const ATTACKS := [["idle", 0.3], ["ready", 0.4], ["attack", 1.0], ["attack", 1.0], ["attack", 1.0], ["ready", 0.5]]
 
 var units := ["bastion/pikeman", "horde/brawler", "covenant/owlarcher", "covenant/mothmage", "horde/hurler",
 	"horde/ravager", "bastion/lancer", "covenant/shadowblade", "monsters/pond-toad"]
 var cols := 3
-var moves := []
-const WALK_SPEED := 2.6
+const RUN_SPEED := 2.6
 
 var _rigs := []
 
@@ -31,8 +30,6 @@ func _init() -> void:
 			units = Array(arg.trim_prefix("--units=").split(","))
 		elif arg == "--attacks":
 			timeline = ATTACKS
-		elif arg.begins_with("--moves="):
-			moves = Array(arg.trim_prefix("--moves=").split(","))
 	cols = ceili(sqrt(units.size()))
 	DirAccess.make_dir_recursive_absolute(out)
 	var vp := _stage()
@@ -46,10 +43,9 @@ func _init() -> void:
 	var dt := 1.0 / FPS
 	for seg in timeline:
 		var steps := int(round(seg[1] * FPS))
-		if String(seg[0]).ends_with("attack"):
+		if seg[0] == "attack":
 			for u in _rigs:
 				u["rig"].combo += 1
-				u["rig"].close = seg[0] == "close attack"
 		for i in steps:
 			caption.text = String(seg[0])
 			_pose(String(seg[0]), dt)
@@ -85,8 +81,7 @@ func _stage() -> SubViewport:
 	for i in units.size():
 		var made := Models.rigged_unit(units[i], 1.5)
 		made[1].player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		if not moves.is_empty():
-			made[1].moves = moves.duplicate()
+		made[1].skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
 		var holder := Node3D.new()
 		holder.position = Vector3((i % cols) * CELL, -(i / cols) * CELL, 0)
 		var turn := Node3D.new()
@@ -94,12 +89,12 @@ func _stage() -> SubViewport:
 		holder.add_child(turn)
 		turn.add_child(made[0])
 		var label := Label3D.new()
-		label.text = "%s\n%s" % [units[i].get_file(), " / ".join(made[1].moves)]
+		label.text = units[i].get_file()
 		label.font_size = 34
 		label.position = Vector3(0, -0.25, 0.5)
 		holder.add_child(label)
 		vp.add_child(holder)
-		_rigs.append({"rig": made[1], "phase": 0.0})
+		_rigs.append({"rig": made[1], "ran": 0.0})
 	return vp
 
 
@@ -111,11 +106,12 @@ func _pose(state: String, dt: float) -> void:
 				rig.pose_idle()
 			"ready":
 				rig.pose_ready()
-			"attack", "close attack":
+			"attack":
 				rig.pose_attack()
-			"walk":
-				u["phase"] += WALK_SPEED * dt / (1.5 * 0.32)
-				rig.pose_walk(u["phase"])
+			"run":
+				u["ran"] += RUN_SPEED * dt / 1.5
+				rig.pose_run(u["ran"])
 			"dead":
 				rig.pose_dead()
 		rig.player.advance(dt)
+		rig.skeleton.advance(dt)

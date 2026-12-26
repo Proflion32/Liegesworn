@@ -95,7 +95,7 @@ const MAX_SUPPLY := 60
 const QUEUE_MAX := 5
 
 const WORKER := {"name": "Worker", "cost": 50.0, "time": 12.0, "supply": 1, "hp": 140.0, "speed": 3.1,
-	"armor": 0.0, "radius": 0.3, "sight": 6.0, "bounty": 20.0, "xp": 20.0, "height": 1.15,
+	"armor": 0.0, "radius": 0.3, "sight": 6.0, "bounty": 20.0, "xp": 20.0, "height": 1.25,
 	"desc": "Mines gold and raises buildings."}
 
 const SOLDIERS := {
@@ -126,12 +126,12 @@ const FACTION_UNITS := {
 		"elite": "shadowblade", "siege": "hexcaster"},
 }
 const UNIT_NAMES := {
-	"bastion": {"worker": "Beaver Builder", "melee": "Hedgehog Pikeman", "ranged": "Squirrel Crossbow",
-		"tank": "Badger Shieldbearer", "support": "Rabbit Cleric", "elite": "Rabbit Lancer", "siege": "Beaver Sapper"},
-	"horde": {"worker": "Goat Hauler", "melee": "Boar Brawler", "ranged": "Lynx Spearthrower",
-		"tank": "Ram Charger", "support": "Ox War Drummer", "elite": "Bull Ravager", "siege": "Ram Boulder Hurler"},
-	"covenant": {"worker": "Bat Lamplighter", "melee": "Raven Blade", "ranged": "Owl Archer",
-		"tank": "Cat Knight", "support": "Moth Mage", "elite": "Lynx Shadowblade", "siege": "Raven Hexcaster"},
+	"bastion": {"worker": "Mason", "melee": "Pikeman", "ranged": "Crossbowman",
+		"tank": "Shieldbearer", "support": "Cleric", "elite": "Lancer", "siege": "Sapper"},
+	"horde": {"worker": "Hauler", "melee": "Brawler", "ranged": "Spearthrower",
+		"tank": "Hammer Charger", "support": "War Drummer", "elite": "Ravager", "siege": "Boulder Hurler"},
+	"covenant": {"worker": "Lamplighter", "melee": "Ravenblade", "ranged": "Nightwatch Arbalest",
+		"tank": "Violet Knight", "support": "Moon Mage", "elite": "Shadowblade", "siege": "Hexcaster"},
 }
 const SUPPORT_ROLE := {
 	"bastion": {"kind": "heal", "amount": 22.0, "desc": "Heals the most wounded ally nearby."},
@@ -219,24 +219,24 @@ const HERO_SPAWN_CLEAR := 2.5
 const LEVY_SPREAD := 0.55
 const CREEP_LEASH := 9.0
 const CREEPS := {
-	"thornling": {"name": "Thornling", "hp": 300.0, "dmg": 16.0, "range": 0.9, "atk_cd": 1.1, "speed": 2.8, "armor": 1.0,
-		"radius": 0.35, "height": 1.0, "bounty": 22.0, "xp": 35.0},
-	"toadstool-sprout": {"name": "Toadstool Sprout", "hp": 260.0, "dmg": 13.0, "range": 0.9, "atk_cd": 1.0, "speed": 2.6,
-		"armor": 0.0, "radius": 0.33, "height": 0.9, "bounty": 18.0, "xp": 28.0},
-	"puffcap-caller": {"name": "Puffcap Caller", "hp": 240.0, "dmg": 18.0, "range": 4.5, "atk_cd": 1.6, "speed": 2.4,
-		"armor": 0.0, "radius": 0.33, "height": 1.0, "bounty": 26.0, "xp": 40.0, "ranged": true, "magic": true},
-	"shellback-crab": {"name": "Shellback Crab", "hp": 620.0, "dmg": 24.0, "range": 1.0, "atk_cd": 1.4, "speed": 2.2,
-		"armor": 5.0, "radius": 0.55, "height": 1.1, "bounty": 45.0, "xp": 70.0},
-	"stag-beetle-brute": {"name": "Stag Beetle Brute", "hp": 1000.0, "dmg": 38.0, "range": 1.2, "atk_cd": 1.6, "speed": 2.4,
-		"armor": 4.0, "radius": 0.7, "height": 1.6, "bounty": 90.0, "xp": 140.0},
-	"mossback": {"name": "Mossback", "hp": 1600.0, "dmg": 48.0, "range": 1.4, "atk_cd": 1.8, "speed": 2.0,
-		"armor": 6.0, "radius": 0.9, "height": 2.2, "bounty": 160.0, "xp": 240.0},
-	"briar-wolf": {"name": "Briar Wolf", "hp": 380.0, "dmg": 20.0, "range": 0.9, "atk_cd": 0.9, "speed": 3.4, "armor": 1.0,
-		"radius": 0.4, "height": 1.25, "bounty": 30.0, "xp": 45.0},
-	"pond-toad": {"name": "Pond Toad", "hp": 900.0, "dmg": 30.0, "range": 1.1, "atk_cd": 1.6, "speed": 2.0, "armor": 5.0,
-		"radius": 0.75, "height": 1.5, "bounty": 70.0, "xp": 110.0},
-	"lantern-wisp": {"name": "Lantern Wisp", "hp": 220.0, "dmg": 20.0, "range": 4.5, "atk_cd": 1.5, "speed": 2.8,
-		"armor": 0.0, "radius": 0.3, "height": 0.95, "bounty": 24.0, "xp": 36.0, "ranged": true, "magic": true},
+	"thornling": {"name": "Cutthroat", "hp": 300.0, "dmg": 16.0, "range": 0.9, "atk_cd": 1.1, "speed": 2.8, "armor": 1.0,
+		"radius": 0.35, "height": 1.35, "bounty": 22.0, "xp": 35.0},
+	"toadstool-sprout": {"name": "Poacher", "hp": 260.0, "dmg": 13.0, "range": 0.9, "atk_cd": 1.0, "speed": 2.6,
+		"armor": 0.0, "radius": 0.33, "height": 1.3, "bounty": 18.0, "xp": 28.0},
+	"puffcap-caller": {"name": "Hedge Witch", "hp": 240.0, "dmg": 18.0, "range": 4.5, "atk_cd": 1.6, "speed": 2.4,
+		"armor": 0.0, "radius": 0.33, "height": 1.35, "bounty": 26.0, "xp": 40.0, "ranged": true, "magic": true},
+	"shellback-crab": {"name": "Shield Outlaw", "hp": 620.0, "dmg": 24.0, "range": 1.0, "atk_cd": 1.4, "speed": 2.2,
+		"armor": 5.0, "radius": 0.55, "height": 1.45, "bounty": 45.0, "xp": 70.0},
+	"stag-beetle-brute": {"name": "Outlaw Champion", "hp": 1000.0, "dmg": 38.0, "range": 1.2, "atk_cd": 1.6, "speed": 2.4,
+		"armor": 4.0, "radius": 0.7, "height": 1.75, "bounty": 90.0, "xp": 140.0},
+	"mossback": {"name": "Bandit King", "hp": 1600.0, "dmg": 48.0, "range": 1.4, "atk_cd": 1.8, "speed": 2.0,
+		"armor": 6.0, "radius": 0.9, "height": 2.3, "bounty": 160.0, "xp": 240.0},
+	"briar-wolf": {"name": "Wildman", "hp": 380.0, "dmg": 20.0, "range": 0.9, "atk_cd": 0.9, "speed": 3.4, "armor": 1.0,
+		"radius": 0.4, "height": 1.4, "bounty": 30.0, "xp": 45.0},
+	"pond-toad": {"name": "River Thug", "hp": 900.0, "dmg": 30.0, "range": 1.1, "atk_cd": 1.6, "speed": 2.0, "armor": 5.0,
+		"radius": 0.75, "height": 1.6, "bounty": 70.0, "xp": 110.0},
+	"lantern-wisp": {"name": "Lantern Cultist", "hp": 220.0, "dmg": 20.0, "range": 4.5, "atk_cd": 1.5, "speed": 2.8,
+		"armor": 0.0, "radius": 0.3, "height": 1.3, "bounty": 24.0, "xp": 36.0, "ranged": true, "magic": true},
 }
 const CAMP_TYPES := {
 	"small": ["thornling", "thornling", "puffcap-caller"],
