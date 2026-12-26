@@ -20,7 +20,7 @@
  "cast": {"clip": "Spell_Simple_Shoot", "hit": 0.08, "follow": 0.7, "then": "Spell_Simple_Idle", "hold": "upright"},
  "conjure": {"clip": "Punch_Cross", "hit": 0.18, "follow": 0.8, "arms": "Spell_Simple_Shoot", "arms_hit": 0.08, "hold": "upright", "lean": 8},
  "thrust": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.7, "hold": "guard", "thrust": 1.0},
- "lunge": {"clip": "Sword_Dash", "hit": 0.33, "follow": 0.8, "arms": "Punch_Jab", "arms_hit": 0.15, "hold": "guard", "thrust": 1.0},
+ "lunge": {"from": 0.24, "clip": "Sword_Dash", "hit": 0.33, "follow": 0.8, "arms": "Punch_Jab", "arms_hit": 0.15, "hold": "couched", "thrust": 1.0},
  "overthrust": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.7, "hold": "high", "thrust": 1.0},
  "charge": {"clip": "Shield_Dash", "hit": 0.1, "follow": 0.85, "hold": "couched", "thrust": 1.0},
  "sweeplow": {"clip": "Sword_Regular_B", "hit": 0.27, "follow": 0.8, "then": "Sword_Regular_B_Rec", "lean": 14},

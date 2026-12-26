@@ -13,7 +13,7 @@ const RECIPES := "res://tools/art/moves.json"
 const FPS := 30.0
 const HEIGHT := 1.8
 # The most of a wind-up kept before the blow, squeezed into Cfg.ATTACK_POINT so hits land on time.
-const WINDUP := 0.35
+const WINDUP := 0.24
 const SETTLE := 0.3
 const UPPER := ["Spine", "Chest", "UpperChest", "Neck", "Head", "LeftShoulder", "LeftUpperArm", "LeftLowerArm",
 	"LeftHand", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"]
@@ -92,7 +92,7 @@ func _strike(rig: Rig, name: String, rest: Dictionary) -> Array:
 		var t := f / FPS
 		var at := t * speed
 		if hit > 0.0:
-			at = lerpf(from, hit, pow(t / Cfg.ATTACK_POINT, 1.5)) if t < Cfg.ATTACK_POINT else hit + (t - Cfg.ATTACK_POINT) * speed
+			at = lerpf(from, hit, pow(t / Cfg.ATTACK_POINT, 1.2)) if t < Cfg.ATTACK_POINT else hit + (t - Cfg.ATTACK_POINT) * speed
 		var pose := rig.sample(clip, minf(at, clip.length))
 		if s.has("arms"):
 			var over := rig.clip(s["arms"])

@@ -4,7 +4,7 @@ extends SpringBoneSimulator3D
 # <part><column>_<link>, so Cape1_0 heads the second column of a cape.
 
 # Stiffness, drag, gravity and thickness of each part.
-const PARTS := {"Cape": [0.35, 0.45, 0.8, 0.03], "Robe": [2.2, 0.55, 0.6, 0.025], "Hair": [1.2, 0.4, 0.5, 0.02]}
+const PARTS := {"Cape": [1.2, 0.6, 0.5, 0.03], "Robe": [2.2, 0.55, 0.6, 0.025], "Hair": [1.2, 0.4, 0.5, 0.02]}
 # Capsules that follow the body: bone, the bone at the far end, radius.
 const LIMBS := [["LeftUpperLeg", "LeftLowerLeg", 0.105], ["RightUpperLeg", "RightLowerLeg", 0.105],
 	["LeftLowerLeg", "LeftFoot", 0.085], ["RightLowerLeg", "RightFoot", 0.085], ["Hips", "Chest", 0.13],

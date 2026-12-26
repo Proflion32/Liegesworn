@@ -48,6 +48,8 @@ const SAMPLES := 16
 # Points this close to the grip are inside the fist.
 const FIST_RADIUS := 0.12
 const TOLERANCE := 0.015
+# The most, in radians, that a wrist bends to clear the body; anything left is shown in the report.
+const WRIST := 0.9
 const STEPS := [0.45, 0.22, 0.1, 0.05]
 
 # No correction: turns of the hand, then of the upper arm.
@@ -353,6 +355,7 @@ func _clear(entry: Array, last: PackedFloat32Array) -> PackedFloat32Array:
 		var total := _overlap(entry, capsules) * 6000.0
 		for i in 6:
 			total += fix[i] * fix[i] * (0.35 if i < 3 else 1.2) + pow(fix[i] - last[i], 2) * 1.5
+		total += pow(maxf(0.0, Vector3(fix[0], fix[1], fix[2]).length() - WRIST), 2) * 400.0
 		return total
 	var best := none
 	var least: float = cost.call(none)
