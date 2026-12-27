@@ -30,6 +30,9 @@ const HOLDS := {
 	"shoulder": [Vector3(0.3, -0.42, 0.42), Vector3(0.12, 0.8, -0.62)],
 	"couched": [Vector3(0.36, -0.55, -0.15), Vector3(-0.08, 0.0, 1.0)],
 	"low": [Vector3(0.28, -0.75, 0.2), Vector3(-0.5, -0.12, 0.85)],
+	"drum": [Vector3(0.7, -0.35, 0.62), Vector3(-0.6, 0.62, 0.5)],
+	"drumhigh": [Vector3(0.6, 0.2, 0.45), Vector3(-0.35, 0.85, 0.35)],
+	"drumhead": [Vector3(0.62, -0.42, 0.72), Vector3(-0.85, -0.1, 0.52)],
 }
 # Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, and the way it faces.
 const COVERS := {

@@ -1,5 +1,7 @@
 {
 "strikes": {
+  "drumroll": {"clip": "Sword_Idle", "hit": 0.15, "follow": 0.55, "hold": "drumhigh", "to": "drumhead", "lean": -4},
+  "drumbeat": {"clip": "Sword_Idle", "hit": 0.15, "follow": 0.75, "hold": "drum", "to": "drumhead", "lean": -8},
  "rise": {"clip": "Sword_Regular_A", "hit": 0.27, "follow": 0.75, "then": "Sword_Regular_A_Rec"},
  "return": {"clip": "Sword_Regular_B", "hit": 0.27, "follow": 0.8, "then": "Sword_Regular_B_Rec"},
  "chop": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.85},
@@ -164,7 +166,7 @@
  },
  "horde/levy": {
   "idle": {"clip": "Idle", "lean": 10, "speed": 1.3},
-  "ready": {"clip": "Sword_Idle", "lean": 3},
+  "ready": {"clip": "Sword_Idle", "lean": 6},
   "run": {"clip": "Jog_Fwd", "lean": 14, "speed": 1.15},
   "attacks": ["hack", "return"],
   "padding": 0.04
@@ -177,42 +179,46 @@
  },
  "horde/brawler": {
   "idle": {"clip": "Idle_No", "lean": 6},
-  "ready": {"clip": "Sword_Idle", "lean": 6},
+  "ready": {"clip": "Sword_Idle", "lean": 10, "speed": 1.4},
   "run": {"clip": "Sprint", "arms": "Sword_Idle", "arms_weight": 0.3, "lean": 6},
-  "attacks": ["hack", "hook", "return"]
+  "attacks": ["hack", "hook", "return"],
+  "padding": 0.04
  },
  "horde/spearthrower": {
-  "idle": {"clip": "Idle_No", "hold": "shoulder", "speed": 0.5, "lean": 4},
+  "idle": {"clip": "Idle_No", "hold": "upright", "speed": 0.5, "lean": 4},
   "ready": {"clip": "Pistol_Idle", "hold": "high"},
   "run": {"clip": "Jog_Fwd", "hold": "high", "lean": 4},
-  "attacks": ["javelin"]
+  "attacks": ["javelin"],
+  "padding": 0.04
  },
  "horde/charger": {
-  "idle": {"clip": "Zombie_Idle", "lean": -6},
-  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 6},
-  "run": {"clip": "Sprint", "hold": "shoulder", "lean": 14, "speed": 0.8},
+  "idle": {"clip": "Zombie_Idle", "hold": "shoulder", "lean": 2},
+  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 12},
+  "run": {"clip": "Sprint", "hold": "port", "lean": 18, "speed": 0.8, "turn": {"Head": [-14, 0, 0]}},
   "attacks": ["ram", "chop"],
-  "two_handed": true
+  "two_handed": true,
+  "padding": 0.06
  },
  "horde/drummer": {
-  "idle": {"clip": "Dance", "speed": 0.5},
-  "ready": {"clip": "Pistol_Idle", "arms": "Sword_Idle", "lean": -4},
-  "run": {"clip": "Jog_Fwd", "arms": "Dance", "arms_weight": 0.5},
-  "attacks": ["overhead"]
+  "idle": {"clip": "Idle", "hold": "drum", "speed": 1.2},
+  "ready": {"clip": "Sword_Idle", "hold": "drum", "lean": -8},
+  "run": {"clip": "Jog_Fwd", "hold": "drum", "lean": -6, "speed": 0.95},
+  "attacks": ["drumroll", "drumbeat"],
+  "padding": 0.04
  },
  "horde/ravager": {
   "idle": {"clip": "Crouch_Idle", "turn": {"Head": [-20, 0, 0]}},
-  "ready": {"clip": "Sword_Idle", "lean": 8},
-  "run": {"clip": "Sprint", "lean": 10},
+  "ready": {"clip": "Sword_Idle", "lean": 14, "speed": 1.3, "turn": {"Head": [-10, 0, 0]}},
+  "run": {"clip": "Sprint", "lean": 14},
   "attacks": ["dash", "spin", "leap"],
-  "padding": 0.04
+  "padding": 0.06
  },
  "horde/hurler": {
   "idle": {"clip": "Idle", "arms": "Walk_Carry", "lean": -6, "speed": 0.8},
   "ready": {"clip": "Idle_Shield", "arms": "Walk_Carry", "lean": -4},
   "run": {"clip": "Walk_Carry", "speed": 1.35, "lean": 10},
   "attacks": ["heave"],
-  "padding": 0.04
+  "padding": 0.06
  },
  "covenant/commander": {
   "idle": {"clip": "Idle", "hold": "upright", "lean": -3},

@@ -456,7 +456,7 @@ def lerp(a, b, t):
     return a + (b - a) * (t[..., None] if np.ndim(t) else t)
 
 
-SIZES = {"fur": 256, "mane": 256, "hide": 512, "loin": 256, "leather": 256, "horn": 128, "bone": 128, "iron": 256, "plait": 128, "wood": 256,
+SIZES = {"fur": 256, "mane": 256, "hide": 512, "loin": 256, "kilt": 512, "leather": 256, "horn": 128, "bone": 128, "iron": 256, "plait": 128, "wood": 256,
          "wrapping": 256, "ember": 128, "drumskin": 256, "stone": 128, "feather": 128, "blade": 256, "magma": 256, "dark": 32}
 
 
@@ -485,13 +485,13 @@ def swatch(name, spec, side):
         seam = (np.abs(v - 0.12) < 0.012) & (np.floor(u * 40) % 2 == 0)
         img[seam] = rgb("#e6d3a6")
         height = fine * 0.35 + streak * edge * 0.6
-    elif name == "loin":
+    elif name in ("loin", "kilt"):
         base, trim = rgb(c.get("cloth", c["main"])), rgb(c["trim"])
         img = lerp(base * 1.12, base * 0.62, np.clip(v * 0.9 + (broad - 0.5) * 0.5, 0, 1))
         img *= (0.9 + 0.2 * noise(side, 4, 15, (1, 8)))[..., None]
         teeth = np.abs((u * 7) % 1 * 2 - 1)
         img[(v > 0.7 + 0.06 * teeth) & (v < 0.76 + 0.06 * teeth)] = trim
-        img[((v > 0.84) & (v < 0.87)) | (np.abs(u - 0.5) > 0.465)] = trim * 0.85
+        img[((v > 0.84) & (v < 0.87)) | ((name == "loin") & (np.abs(u - 0.5) > 0.465))] = trim * 0.85
         img[v > 0.95] *= 0.6
         height = noise(side, 60, 16) * 0.3
     elif name == "leather":
@@ -1005,7 +1005,7 @@ def worker(h):
     skirt(h, flesh, "hide", 0.46, 0.22, 5, 0.06)
     belt(h, flesh, 0.02, 0.09, "leather", 0.032)
     back = chest + [0, 0.0, -0.25]
-    turned(h, back, UP, [(0.09, -0.2), (0.13, -0.19), (0.15, -0.05), (0.165, 0.13), (0.178, 0.14), (0.178, 0.17), (0.15, 0.17), (0.14, 0.1)], "wrapping", "spine_03", 18)
+    turned(h, back, UP, [(0.09, -0.2), (0.13, -0.19), (0.15, -0.05), (0.165, 0.13), (0.178, 0.14), (0.178, 0.17), (0.15, 0.17), (0.14, 0.1)], "wood", "spine_03", 18)
     for y in (-0.12, 0.05):
         turned(h, back + [0, y, 0], UP, [(0.15, 0), (0.168, 0.004), (0.168, 0.03), (0.15, 0.034)], "leather", "spine_03", 18)
     rng = np.random.default_rng(4)
@@ -1027,7 +1027,7 @@ def brawler(h):
     chest = h.at("spine_03")
     crest(h, 9, (0.95, 2.9), 0.085, 0.024, 3, droop=0.0, lean=0.1)
     whiskers(h, 0.075, 0.02, 8)
-    skirt(h, flesh, "loin", 0.36, 0.3, 6, 0.05)
+    skirt(h, flesh, "kilt", 0.36, 0.3, 6, 0.05)
     belt(h, flesh, 0.02, 0.15, "leather", 0.036)
     turned(h, surface_at(flesh, 0, h.at("pelvis")[1] + 0.1, True, 0.04), [0, 0, 1], [(0.055, 0), (0.06, 0.012), (0.045, 0.02), (0.02, 0.026), (0.001, 0.03)], "iron", flesh.weigh, 14)
     for s in "lr":
@@ -1046,7 +1046,7 @@ def spearthrower(h):
     head, chest = h.at("Head"), h.at("spine_03")
     band(h, flesh, head + [0, 0.12, -0.015], head + [0, 0.16, -0.015], cuff(0, 1, 0.022, 0.15), "leather", ("Head",), 24)
     fan(h, head + [0, 0.15, -0.125], [0, 0, -1], [1, 0, 0], 5, 0.21, 0.026, "Head", 1.5, down=-1.0)
-    skirt(h, flesh, "loin", 0.38, 0.3, 7, 0.06)
+    skirt(h, flesh, "kilt", 0.38, 0.3, 7, 0.06)
     belt(h, flesh, 0.02, 0.1, "leather", 0.034)
     p = flesh.pos
     cowl = flesh.of("clavicle_l", "clavicle_r", "spine_03", "neck_01") & (p[:, 1] > chest[1] + 0.09)
@@ -1076,8 +1076,8 @@ def charger(h):
     for s in (-1, 1):
         c = head + [s * 0.135, 0.12, -0.05]
         t = np.linspace(0, 1, 9)
-        coil = [c + [s * 0.1 * a, 0.1 * (1 - 0.35 * a) * np.sin(1.9 - a * 6.6), -0.1 * (1 - 0.35 * a) * np.cos(1.9 - a * 6.6)] for a in t]
-        horn(h, coil, 0.045, "horn", "Head", 9, 12)
+        coil = [c + [s * (0.02 + 0.13 * a), 0.115 * (1 - 0.3 * a) * np.sin(1.7 + a * 5.4), -0.02 + 0.115 * (1 - 0.3 * a) * np.cos(1.7 + a * 5.4)] for a in t]
+        horn(h, coil, 0.058, "horn", "Head", 9, 12)
         shoulder, side = h.at("upperarm_l") * [s, 1, 1], "l" if s > 0 else "r"
         arm = weights_of(h, **{"upperarm_" + side: 0.6, "clavicle_" + side: 0.4})
         turned(h, shoulder + [-s * 0.02, 0, 0], [s * 0.75, 0.66, 0], [(0.15, 0), (0.165, 0), (0.165, 0.025), (0.145, 0.075), (0.09, 0.115), (0.001, 0.13)], "iron", arm, 20)
@@ -1085,7 +1085,8 @@ def charger(h):
     whiskers(h, 0.12, 0.024, 8)
     mantle(h, flesh, 0.13, 0.026, 0.032, 0.08, 0.1)
     skirt(h, flesh, "hide", 0.4, 0.3, 7, 0.05)
-    belt(h, flesh, 0.02, 0.15, "iron", 0.036)
+    belt(h, flesh, 0.02, 0.15, "leather", 0.036)
+    turned(h, surface_at(flesh, 0, h.at("pelvis")[1] + 0.1, True, 0.04), [0, 0, 1], [(0.07, 0), (0.075, 0.012), (0.05, 0.02), (0.02, 0.03), (0.001, 0.034)], "iron", flesh.weigh, 14)
     for s in "lr":
         wrap(h, flesh, "forearm", s, cuff(0.18, 0.92, 0.022, 0.04), "leather")
         wrap(h, flesh, "forearm", s, cuff(0.3, 0.5, 0.032, 0.03), "iron")
@@ -1101,7 +1102,7 @@ def drummer(h):
     p = flesh.pos
     cowl = flesh.of("clavicle_l", "clavicle_r", "spine_03", "neck_01") & (p[:, 1] > chest[1] + 0.1)
     pelt(h, flesh, cowl, 0.1, 0.024, 0.03, "fur", lift=0.35)
-    skirt(h, flesh, "loin", 0.4, 0.2, 7, 0.05)
+    skirt(h, flesh, "kilt", 0.4, 0.2, 7, 0.05)
     belt(h, flesh, 0.02, 0.13, "leather", 0.036)
     trunk = weights_of(h, spine_01=0.5, spine_02=0.5)
     way = np.array([0, 0.86, 0.5])
