@@ -18,7 +18,19 @@ const FACTIONS := {
 	"horde": {"name": "Emberhoof Clans", "theme": "theme_emberhoof"},
 	"covenant": {"name": "Lanternwake Circle", "theme": "theme_lanternwake"},
 }
-const TEAM_FACTIONS := ["bastion", "horde"]
+const FACTION_KEYS := ["bastion", "horde", "covenant"]
+const DEFAULT_FACTIONS := ["bastion", "horde"]
+const Items = preload("res://scripts/items.gd")
+const KITS := {
+	"bastion": preload("res://scripts/kits/bastion.gd"),
+	"horde": preload("res://scripts/kits/horde.gd"),
+	"covenant": preload("res://scripts/kits/covenant.gd"),
+}
+# Every ability has a number that stands for it in snapshots: faction * 100 + class * 10 + slot for heroes, with the
+# passive in slot 5, then soldiers' passives, then items.
+const PASSIVE_SLOT := 5
+const SOLDIER_CODE := 500
+const ITEM_CODE := 1000
 
 const BASE_POS := [Vector2(17, 87), Vector2(87, 17)]
 
@@ -59,26 +71,31 @@ const BUILDINGS := {
 const HERO_CLASSES := {
 	"tank": {"name": "Tank", "ranged": false, "radius": 0.42, "hp": 710.0, "hp_grow": 95.0,
 		"mana": 255.0, "mana_grow": 29.0, "dmg": 56.0, "dmg_grow": 5.7, "range": 1.2,
-		"atk_cd": 1.25, "speed": 3.0, "armor": 4.0, "armor_grow": 0.9, "hp_regen": 2.2, "mana_regen": 0.9},
+		"atk_cd": 1.25, "speed": 3.0, "armor": 4.0, "armor_grow": 0.9, "hp_regen": 2.2, "mana_regen": 0.9, "power": 0.0, "power_grow": 3.0},
 	"melee": {"name": "Melee DPS", "ranged": false, "radius": 0.38, "hp": 560.0, "hp_grow": 70.0,
 		"mana": 275.0, "mana_grow": 31.0, "dmg": 64.0, "dmg_grow": 7.5, "range": 1.2,
-		"atk_cd": 1.0, "speed": 3.25, "armor": 2.0, "armor_grow": 0.6, "hp_regen": 1.8, "mana_regen": 1.0},
+		"atk_cd": 1.0, "speed": 3.25, "armor": 2.0, "armor_grow": 0.6, "hp_regen": 1.8, "mana_regen": 1.0, "power": 0.0, "power_grow": 3.0},
 	"ranged": {"name": "Ranged DPS", "ranged": true, "proj_speed": 13.0, "radius": 0.36, "hp": 540.0,
 		"hp_grow": 67.0, "mana": 300.0, "mana_grow": 34.0, "dmg": 56.0, "dmg_grow": 7.0, "range": 5.4,
-		"atk_cd": 1.05, "speed": 3.05, "armor": 2.0, "armor_grow": 0.6, "hp_regen": 1.8, "mana_regen": 1.1},
+		"atk_cd": 1.05, "speed": 3.05, "armor": 2.0, "armor_grow": 0.6, "hp_regen": 1.8, "mana_regen": 1.1, "power": 0.0, "power_grow": 3.0},
 	"bruiser": {"name": "Bruiser", "ranged": false, "radius": 0.44, "hp": 675.0, "hp_grow": 91.0,
 		"mana": 250.0, "mana_grow": 28.0, "dmg": 60.0, "dmg_grow": 6.5, "range": 1.3,
-		"atk_cd": 1.2, "speed": 3.0, "armor": 3.0, "armor_grow": 0.85, "hp_regen": 2.4, "mana_regen": 0.8},
+		"atk_cd": 1.2, "speed": 3.0, "armor": 3.0, "armor_grow": 0.85, "hp_regen": 2.4, "mana_regen": 0.8, "power": 0.0, "power_grow": 3.0},
 	"mage": {"name": "Mage", "ranged": true, "proj_speed": 11.0, "radius": 0.36, "hp": 525.0,
 		"hp_grow": 63.0, "mana": 400.0, "mana_grow": 50.0, "dmg": 46.0, "dmg_grow": 4.4, "range": 4.8,
-		"atk_cd": 1.3, "speed": 2.95, "armor": 1.0, "armor_grow": 0.5, "hp_regen": 1.6, "mana_regen": 1.6},
+		"atk_cd": 1.3, "speed": 2.95, "armor": 1.0, "armor_grow": 0.5, "hp_regen": 1.6, "mana_regen": 1.6, "power": 20.0, "power_grow": 7.0},
 }
 const CLASS_KEYS := ["tank", "melee", "ranged", "bruiser", "mage"]
 
-const ABILITIES := {
-	"slam": {"name": "Shockwave Slam", "mana": 70.0, "cd": 9.0, "radius": 2.6, "dmg": 90.0, "dmg_grow": 14.0, "stun": 1.1},
-	"bolt": {"name": "Arcane Bolt", "mana": 65.0, "cd": 7.0, "range": 7.0, "dmg": 120.0, "dmg_grow": 18.0, "speed": 18.0},
-}
+const HERO_RESIST := 4.7
+const MAX_CDR := 0.4
+const MAX_DR := 0.75
+const BASIC_RANKS := 5
+const ULTIMATE_LEVELS := [6, 11, 16]
+const SHOP_RADIUS := 12.0
+const RECALL_TIME := 6.0
+const ASSIST_TIME := 10.0
+const ASSIST_SHARE := 0.4
 
 const COMMANDER_SLOTS := [10, 11]
 const START_GOLD := 250.0
@@ -173,15 +190,8 @@ const UPGRADES := {
 		"desc": "+1.5 armour for soldiers, levies and workers."},
 }
 
-const HERO_NAMES := {
-	"tank": ["Vanguard", "Greywall", "Ironvow"],
-	"melee": ["Stormblade", "Swiftfang", "Razorwind"],
-	"ranged": ["Sylvan Archer", "Skyfletch", "Galeshot"],
-	"bruiser": ["Stonefist", "Ironjaw", "Boulderbrow"],
-	"mage": ["Pyromancer", "Frostweaver", "Stormsinger"],
-}
-
-const MAGIC_RESIST_HERO := 0.22
+static var _soldiers := {}
+static var _hero_stats := {}
 
 
 static func mine_pos(team: int) -> Vector2:
@@ -190,8 +200,85 @@ static func mine_pos(team: int) -> Vector2:
 	return base + away.rotated(deg_to_rad(MINE_ANGLE)) * MINE_OFFSET
 
 
-static func ability_for_class(cls: String) -> String:
-	return "bolt" if HERO_CLASSES[cls]["ranged"] else "slam"
+static func hero(faction: String, cls: String) -> Dictionary:
+	return KITS[faction].HEROES[cls]
+
+
+# A class's numbers with the kit's own multipliers applied.
+static func hero_stats(faction: String, cls: String) -> Dictionary:
+	var key := faction + "/" + cls
+	if not _hero_stats.has(key):
+		_hero_stats[key] = _scaled(HERO_CLASSES[cls], hero(faction, cls).get("stats", {}))
+	return _hero_stats[key]
+
+
+static func soldier(faction: String, role: String) -> Dictionary:
+	var key := faction + "/" + role
+	if not _soldiers.has(key):
+		var own: Dictionary = KITS[faction].SOLDIERS.get(role, {})
+		_soldiers[key] = _scaled(SOLDIERS[role], own.get("stats", {}))
+		if own.has("passive"):
+			_soldiers[key]["passive"] = own["passive"]
+	return _soldiers[key]
+
+
+static func soldier_desc(faction: String, role: String) -> String:
+	if role == "support":
+		return SUPPORT_ROLE[faction]["desc"]
+	return KITS[faction].SOLDIERS.get(role, {}).get("desc", ROLE_DESC[role])
+
+
+static func _scaled(base: Dictionary, by: Dictionary) -> Dictionary:
+	var out := base.duplicate()
+	for key in by:
+		out[key] = out[key] * by[key]
+	return out
+
+
+static func summon_keys() -> Array:
+	var out := []
+	for faction in FACTION_KEYS:
+		out.append_array(KITS[faction].SUMMONS.keys())
+	return out
+
+
+static func summon(key: String) -> Dictionary:
+	for faction in FACTION_KEYS:
+		if KITS[faction].SUMMONS.has(key):
+			return KITS[faction].SUMMONS[key]
+	return {}
+
+
+static func ability_code(faction: String, cls: String, slot: int) -> int:
+	return FACTION_KEYS.find(faction) * 100 + CLASS_KEYS.find(cls) * 10 + slot
+
+
+static func soldier_code(faction: String, role: String) -> int:
+	return SOLDIER_CODE + FACTION_KEYS.find(faction) * 10 + ROLE_KEYS.find(role)
+
+
+static func item_code(key: String) -> int:
+	return ITEM_CODE + Items.ALL.keys().find(key)
+
+
+# The ability, passive or item effect a number stands for.
+static func ability(code: int) -> Dictionary:
+	if code >= ITEM_CODE:
+		var item: Dictionary = Items.ALL.values()[code - ITEM_CODE]
+		return item.get("active", item.get("passive", {}))
+	if code >= SOLDIER_CODE:
+		return soldier(FACTION_KEYS[(code - SOLDIER_CODE) / 10], ROLE_KEYS[(code - SOLDIER_CODE) % 10]).get("passive", {})
+	if code < 0:
+		return {}
+	var kit := hero(FACTION_KEYS[code / 100], CLASS_KEYS[code / 10 % 10])
+	return kit["passive"] if code % 10 == PASSIVE_SLOT else kit["abilities"][code % 10]
+
+
+# The most ranks a hero of this level can have in a slot.
+static func rank_cap(slot: int, level: int) -> int:
+	if slot == 3:
+		return ULTIMATE_LEVELS.filter(func(at: int) -> bool: return level >= at).size()
+	return mini(BASIC_RANKS, (level + 1) / 2)
 
 
 static func armor_reduction(armor: float) -> float:
@@ -199,7 +286,7 @@ static func armor_reduction(armor: float) -> float:
 
 
 static func xp_to_next(level: int) -> float:
-	return 180.0 + 110.0 * level
+	return 120.0 + 70.0 * level
 
 
 static func hero_kill_bounty(level: int) -> float:

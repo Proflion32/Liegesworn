@@ -96,6 +96,19 @@ static func assign(players: Array) -> Array:
 	return out
 
 
+# The two factions that suit the most players' wishes, one for each team and never the same.
+static func factions_for(seats: Array) -> Array:
+	var best := Cfg.DEFAULT_FACTIONS
+	var most := -1
+	for a in Cfg.FACTION_KEYS:
+		for b in Cfg.FACTION_KEYS:
+			var pleased := seats.filter(func(s: Dictionary) -> bool: return s["faction"] == [a, b][s["team"]]).size()
+			if a != b and pleased > most:
+				most = pleased
+				best = [a, b]
+	return best
+
+
 static func _unfairness(teams: Array, commanders: Array) -> float:
 	var strength := [0.0, 0.0]
 	var repeats := 0

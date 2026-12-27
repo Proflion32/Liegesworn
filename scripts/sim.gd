@@ -3,13 +3,22 @@ extends RefCounted
 const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const CommanderAI = preload("res://scripts/commander_ai.gd")
+const HeroAI = preload("res://scripts/hero_ai.gd")
+const Abilities = preload("res://scripts/abilities.gd")
+const Items = preload("res://scripts/items.gd")
 
-enum Kind { HERO, LEVY, TOWER, KEEP, WORKER, SOLDIER, STRUCT, MINE, CREEP }
+enum Kind { HERO, LEVY, TOWER, KEEP, WORKER, SOLDIER, STRUCT, MINE, CREEP, SUMMON }
+enum Flag { STUN = 1, ROOT = 2, SILENCE = 4, SLOW = 8, HIDDEN = 16, IMMUNE = 32, TAUNT = 64, STEADY = 128, RECALL = 256, DASH = 512, CAST = 1024 }
+# What dealt some damage: a plain attack, an ability, or a passive or lingering effect, which sets off no more passives.
+enum Hit { ATTACK, SPELL, PROC }
+# Columns of a hero's row in a snapshot.
+enum Hero { ID, SLOT, PEER, NAME, CLS, LEVEL, XP, XP_NEXT, GOLD, MANA, MAX_MANA, Q_CD, RESPAWN, KILLS, DEATHS, TEAM, CDS, RANKS, POINTS,
+	ITEMS, ITEM_CDS, STATUS, ASSISTS, CASTING, DMG, ARMOR, POWER, CAN_SHOP, DAMAGE_DONE }
 
 const UNIT_KINDS := [Kind.WORKER, Kind.SOLDIER]
-const SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine",
+static var SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine",
 	"thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
-	"elite", "siege", "briar-wolf", "pond-toad", "lantern-wisp"]
+	"elite", "siege", "briar-wolf", "pond-toad", "lantern-wisp"] + Cfg.summon_keys()
 
 
 class Ent:
@@ -62,7 +71,36 @@ class Ent:
 	var max_mana := 0.0
 	var hp_regen := 0.0
 	var mana_regen := 0.0
-	var q_cd := 0.0
+	var faction := ""
+	var ranks := [0, 0, 0, 0]
+	var points := 1
+	var cds := [0.0, 0.0, 0.0, 0.0]
+	var items := []
+	var item_cds := []
+	var power := 0.0
+	var resist := 0.0
+	var cdr := 0.0
+	# Bonuses in force: the lasting ones from the kit and items, and those with every status added.
+	var base_mods := {}
+	var mods := {}
+	var pace := 1.0
+	var shield := 0.0
+	var flags := 0
+	var status := []
+	var casting := {}
+	# The dash or shove carrying the unit along.
+	var motion := {}
+	# An aimed ability waiting for its target to come into range.
+	var wish := {}
+	# Counters and cooldowns of passives, by ability code.
+	var memo := {}
+	var recall := 0.0
+	var assists := 0
+	var hurt_by := {}
+	var damage_done := 0.0
+	var earned := 0.0
+	var owner := -1
+	var life := 0.0
 	var respawn := 0.0
 	var kills := 0
 	var deaths := 0
@@ -87,8 +125,10 @@ class Ent:
 
 # What a save holds besides the units, the map and the computer commanders.
 const SAVED := ["time", "tick", "next_id", "projectiles", "_next_projectile", "next_wave", "winner", "team_kills", "gold", "upgrades",
-	"commander_peer", "gold_mined", "camp_respawn"]
+	"commander_peer", "gold_mined", "camp_respawn", "factions", "pending", "zones", "next_zone"]
 const ID_GAP := 1000
+const LOOK_EVERY := 4
+const STRIP := 2.0
 
 static var _fields := []
 
@@ -111,6 +151,11 @@ var gold_mined := [0.0, 0.0]
 var _builders := {}
 var _ai: Array = []
 var camp_respawn: Array = []
+var factions := Cfg.DEFAULT_FACTIONS.duplicate()
+# Ability steps still to come, and ability areas that stay on the ground.
+var pending := []
+var zones := []
+var next_zone := 0
 
 
 func save() -> PackedByteArray:
@@ -124,7 +169,7 @@ func save() -> PackedByteArray:
 
 static func restore(bytes: PackedByteArray) -> RefCounted:
 	var state: Dictionary = bytes_to_var(bytes)
-	var sim := new(state["seed"])
+	var sim := new(state["seed"], [], state["factions"])
 	sim.rng.state = state["rng"]
 	sim.map.set_occupied(state["occupied"])
 	for key in SAVED:
@@ -167,7 +212,8 @@ func change_peer(from: int, to: int) -> void:
 		commander_peer[team] = to
 
 
-func _init(map_seed: int = 1, slots: Array = []) -> void:
+func _init(map_seed: int = 1, slots: Array = [], teams: Array = Cfg.DEFAULT_FACTIONS) -> void:
+	factions = teams.duplicate()
 	map = MapData.new(map_seed)
 	rng.seed = map_seed * 7919 + 17
 	for team in 2:
@@ -209,8 +255,7 @@ func _init(map_seed: int = 1, slots: Array = []) -> void:
 		var idx := slot / 2
 		var info: Dictionary = taken.get(slot, {})
 		var cls: String = info.get("cls", Cfg.CLASS_KEYS[idx % Cfg.CLASS_KEYS.size()])
-		var names: Array = Cfg.HERO_NAMES[cls]
-		var hname: String = info.get("name", names[team % names.size()])
+		var hname: String = info.get("name", Cfg.hero(factions[team], cls)["name"])
 		_add_hero(slot, team, cls, hname, int(info.get("peer", 0)))
 
 
@@ -222,6 +267,8 @@ func _add(kind: int, team: int, pos: Vector2) -> Ent:
 	e.team = team
 	e.pos = pos
 	e.facing = 0.0 if team == 0 else PI
+	if team in [0, 1]:
+		e.faction = factions[team]
 	ents[e.id] = e
 	return e
 
@@ -240,25 +287,42 @@ func _add_hero(slot: int, team: int, cls: String, hname: String, peer: int) -> E
 
 
 func _apply_hero_stats(e: Ent, full: bool) -> void:
-	var c: Dictionary = Cfg.HERO_CLASSES[e.cls]
+	var c: Dictionary = Cfg.hero_stats(e.faction, e.cls)
 	var lv := e.level - 1
 	var hp_frac := 1.0 if full else e.hp / e.max_hp
-	var mana_frac := 1.0 if full else (e.mana / e.max_mana if e.max_mana > 0 else 1.0)
-	e.max_hp = c["hp"] + c["hp_grow"] * lv
-	e.max_mana = c["mana"] + c["mana_grow"] * lv
+	var mana_frac := 1.0 if full else e.mana / e.max_mana
+	e.max_hp = c["hp"] + c["hp_grow"] * lv + Items.total(e.items, "hp")
+	e.max_mana = c["mana"] + c["mana_grow"] * lv + Items.total(e.items, "mana")
 	e.hp = e.max_hp * hp_frac
 	e.mana = e.max_mana * mana_frac
-	e.dmg = c["dmg"] + c["dmg_grow"] * lv
-	e.armor = c["armor"] + c["armor_grow"] * lv
+	e.dmg = c["dmg"] + c["dmg_grow"] * lv + Items.total(e.items, "dmg")
+	e.armor = c["armor"] + c["armor_grow"] * lv + Items.total(e.items, "armor")
+	e.resist = Cfg.HERO_RESIST + Items.total(e.items, "resist")
+	e.power = c["power"] + c["power_grow"] * lv + Items.total(e.items, "power")
+	e.cdr = minf(Items.total(e.items, "cdr"), Cfg.MAX_CDR)
 	e.atk_range = c["range"]
 	e.atk_cd = c["atk_cd"]
 	e.speed = c["speed"]
 	e.radius = c["radius"]
 	e.ranged = c["ranged"]
 	e.proj_speed = c.get("proj_speed", 12.0)
-	e.hp_regen = c["hp_regen"]
-	e.mana_regen = c["mana_regen"]
+	e.hp_regen = c["hp_regen"] + Items.total(e.items, "hp_regen")
+	e.mana_regen = c["mana_regen"] + Items.total(e.items, "mana_regen")
 	e.sight = 9.0
+	e.base_mods = {}
+	for key in ["speed", "haste", "lifesteal"]:
+		var sum := Items.total(e.items, key)
+		if sum != 0.0:
+			e.base_mods[key] = sum
+	_add_passive_stats(e, e.level)
+	Abilities.refresh(e)
+
+
+func _add_passive_stats(e: Ent, rank: int) -> void:
+	for entry in Abilities.passives(e):
+		var stats: Dictionary = entry[0].get("stats", {})
+		for key in stats:
+			e.base_mods[key] = e.base_mods.get(key, 0.0) + Abilities.val(stats[key], rank)
 
 
 func apply_command(peer: int, cmd: Dictionary) -> void:
@@ -267,17 +331,19 @@ func apply_command(peer: int, cmd: Dictionary) -> void:
 			_commander_command(commander_peer.find(peer), cmd)
 		return
 	var hero := hero_for_peer(peer)
-	if hero == null or not hero.alive or winner >= 0:
+	if hero == null or winner >= 0 or _manage_hero(hero, cmd) or not hero.alive or hero.flags & Flag.TAUNT:
 		return
+	var at := clamp_map(Vector2(float(cmd.get("x", hero.pos.x)), float(cmd.get("y", hero.pos.y))))
+	hero.recall = 0.0
 	match String(cmd.get("t", "")):
 		"move":
 			hero.order = "move"
-			hero.order_pos = _clamp_map(Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))))
+			hero.order_pos = at
 			hero.target_id = -1
 			hero.path = PackedVector2Array()
 		"amove":
 			hero.order = "amove"
-			hero.order_pos = _clamp_map(Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))))
+			hero.order_pos = at
 			hero.target_id = -1
 			hero.path = PackedVector2Array()
 		"attack":
@@ -291,7 +357,87 @@ func apply_command(peer: int, cmd: Dictionary) -> void:
 			hero.target_id = -1
 			hero.path = PackedVector2Array()
 		"cast":
-			_try_cast(hero, int(cmd.get("target", -1)))
+			Abilities.cast(self, hero, clampi(int(cmd.get("k", 0)), 0, 3), at, int(cmd.get("target", -1)))
+		"use":
+			Abilities.cast(self, hero, 10 + int(cmd.get("i", 0)), at, int(cmd.get("target", -1)))
+		"recall":
+			start_recall(hero)
+
+
+# Orders a hero can give at any time, dead or alive. Returns whether this was one.
+func _manage_hero(hero: Ent, cmd: Dictionary) -> bool:
+	match String(cmd.get("t", "")):
+		"learn":
+			learn(hero, int(cmd.get("k", -1)))
+		"buy":
+			buy(hero, String(cmd.get("item", "")))
+		"sell":
+			sell(hero, int(cmd.get("i", -1)))
+		_:
+			return false
+	return true
+
+
+static func can_learn(e: Ent, k: int) -> bool:
+	if k < 0 or k > 3 or e.points < 1:
+		return false
+	return e.ranks[k] < Cfg.rank_cap(k, e.level)
+
+
+func learn(e: Ent, k: int) -> void:
+	if can_learn(e, k):
+		e.points -= 1
+		e.ranks[k] += 1
+		events.append(["learn", e.id, k])
+
+
+static func can_shop(e: Ent) -> bool:
+	return not e.alive or e.pos.distance_to(Cfg.BASE_POS[e.team]) < Cfg.SHOP_RADIUS
+
+
+func buy(e: Ent, key: String) -> bool:
+	if not Items.ALL.has(key) or not can_shop(e):
+		return false
+	var deal: Array = Items.price(key, e.items)
+	var free := e.items.find("")
+	if e.gold < deal[0] or (deal[1].is_empty() and free < 0 and e.items.size() >= Items.SLOTS):
+		return false
+	e.gold -= deal[0]
+	for i in deal[1]:
+		e.items[i] = ""
+	free = e.items.find("")
+	if free < 0:
+		free = e.items.size()
+		e.items.append("")
+		e.item_cds.append(0.0)
+	e.items[free] = key
+	e.item_cds[free] = 0.0
+	_apply_hero_stats(e, false)
+	events.append(["buy", e.id, key])
+	return true
+
+
+func sell(e: Ent, i: int) -> void:
+	if i < 0 or i >= e.items.size() or e.items[i] == "" or not can_shop(e):
+		return
+	e.gold += Items.ALL[e.items[i]]["cost"] * Items.SELL_BACK
+	e.items[i] = ""
+	_apply_hero_stats(e, false)
+
+
+func start_recall(e: Ent) -> void:
+	if e.stun > 0.0 or not e.casting.is_empty() or not e.motion.is_empty():
+		return
+	e.order = "idle"
+	e.target_id = -1
+	e.path = PackedVector2Array()
+	e.recall = Cfg.RECALL_TIME
+	events.append(["recall", e.id, Cfg.RECALL_TIME])
+
+
+static func earn(e: Ent, amount: float) -> void:
+	e.gold += amount
+	e.earned += amount
 
 
 func commander_left(peer: int) -> void:
@@ -308,7 +454,7 @@ func hero_for_peer(peer: int) -> Ent:
 	return null
 
 
-func _clamp_map(p: Vector2) -> Vector2:
+func clamp_map(p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, 1.0, map.w - 1.0), clampf(p.y, 1.0, map.h - 1.0))
 
 
@@ -333,12 +479,21 @@ func step() -> void:
 		e.attacked_this_tick = false
 		if e.kind == Kind.HERO:
 			_hero_upkeep(e, dt)
+		if e.alive and not e.status.is_empty():
+			Abilities.tick_status(self, e, dt)
 		if not e.alive:
+			continue
+		if not e.motion.is_empty():
+			Abilities.move(self, e, dt)
 			continue
 		if e.stun > 0.0:
 			e.stun -= dt
 			e.swing = 0.0
 			continue
+		if not e.casting.is_empty() and Abilities.wind_up(self, e, dt):
+			continue
+		if tick % Cfg.TICK_RATE == e.id % Cfg.TICK_RATE and e.kind in [Kind.HERO, Kind.SOLDIER]:
+			Abilities.trigger(self, e, "tick", null)
 		e.atk_timer = maxf(0.0, e.atk_timer - dt)
 		if e.swing > 0.0:
 			e.swing -= dt
@@ -351,9 +506,12 @@ func step() -> void:
 			Kind.TOWER:
 				_tower_ai(e)
 			Kind.HERO:
-				if e.peer == 0:
-					_hero_bot(e)
-				_unit_act(e, dt, 5.5)
+				if e.peer == 0 and (tick + e.slot) % HeroAI.THINK_EVERY == 0:
+					HeroAI.think(self, e)
+				if e.recall > 0.0:
+					_recall(e, dt)
+				else:
+					_unit_act(e, dt, 5.5)
 			Kind.WORKER:
 				_worker_ai(e, dt)
 			Kind.SOLDIER:
@@ -364,7 +522,10 @@ func step() -> void:
 				_production(e, dt)
 			Kind.CREEP:
 				_creep_ai(e, dt)
+			Kind.SUMMON:
+				_summon_ai(e, dt)
 
+	Abilities.update(self, dt)
 	for id in _builders:
 		_construct(ents[id], _builders[id], dt)
 	_respawn_camps(dt)
@@ -374,11 +535,11 @@ func step() -> void:
 	if time >= Cfg.SUDDEN_DEATH_AT:
 		for e: Ent in ents.values():
 			if e.kind == Kind.KEEP and e.alive:
-				_damage(e, Cfg.SUDDEN_DEATH_DPS * dt, -1, false)
+				damage(e, Cfg.SUDDEN_DEATH_DPS * dt, -1, "physical", Hit.PROC)
 
 	for id in ents.keys():
 		var e: Ent = ents[id]
-		if not e.alive and e.kind in [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT, Kind.CREEP]:
+		if not e.alive and e.kind in [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT, Kind.CREEP, Kind.SUMMON]:
 			ents.erase(id)
 
 
@@ -402,10 +563,15 @@ func _spawn_waves() -> void:
 				e.pos += dir.orthogonal() * e.lane_side - dir * (i / 2) * 1.1
 
 
+# Units without a target look for one a few times a second, not all in the same tick.
+func _looks(e: Ent) -> bool:
+	return (tick + e.id) % LOOK_EVERY == 0
+
+
 func _levy_ai(e: Ent, dt: float) -> void:
 	var t := _valid_target(e)
-	if t == null:
-		t = _nearest_enemy(e, e.sight, true)
+	if t == null and _looks(e):
+		t = nearest_enemy(e, e.sight, true)
 		e.target_id = t.id if t != null else -1
 	if t != null:
 		if _in_range(e, t):
@@ -431,14 +597,14 @@ func _tower_ai(e: Ent) -> void:
 	var t := _valid_target(e)
 	if t != null and not _in_range(e, t):
 		t = null
-	if t == null:
+	if t == null and _looks(e):
 		var best: Ent = null
 		var best_d := INF
 		for o: Ent in ents.values():
 			if not o.alive or o.team == e.team or o.kind in [Kind.TOWER, Kind.KEEP, Kind.STRUCT, Kind.MINE]:
 				continue
 			var d := e.pos.distance_to(o.pos) - o.radius
-			if d > e.atk_range:
+			if d > e.atk_range or o.flags & Flag.IMMUNE:
 				continue
 			var score := d + (20.0 if o.kind == Kind.HERO else 0.0)
 			if score < best_d:
@@ -462,9 +628,14 @@ func _hero_upkeep(e: Ent, dt: float) -> void:
 			e.target_id = -1
 			e.path = PackedVector2Array()
 			e.stun = 0.0
+			e.hurt_by = {}
+			events.append(["respawn", e.id])
 		return
-	e.q_cd = maxf(0.0, e.q_cd - dt)
-	e.gold += Cfg.PASSIVE_GOLD * dt
+	for i in 4:
+		e.cds[i] = maxf(0.0, e.cds[i] - dt)
+	for i in e.item_cds.size():
+		e.item_cds[i] = maxf(0.0, e.item_cds[i] - dt)
+	earn(e, Cfg.PASSIVE_GOLD * dt)
 	e.hp = minf(e.max_hp, e.hp + e.hp_regen * dt)
 	e.mana = minf(e.max_mana, e.mana + e.mana_regen * dt)
 	if e.pos.distance_to(Cfg.BASE_POS[e.team]) < Cfg.FOUNTAIN_RADIUS + 2.5:
@@ -486,12 +657,19 @@ func _unit_act(e: Ent, dt: float, idle_range: float) -> void:
 				_attack(e, t)
 			else:
 				_follow_path(e, t.pos, dt)
+		"cast":
+			var t: Ent = ents.get(e.wish["target"])
+			if t == null or not t.alive or not sees(e, t):
+				e.order = "idle"
+			elif not Abilities.cast(self, e, e.wish["slot"], t.pos, t.id):
+				if e.order == "cast":
+					_follow_path(e, t.pos, dt)
 		"amove", "idle":
 			var t := _valid_target(e)
-			if t == null:
-				t = _nearest_enemy(e, idle_range if e.order == "idle" else 7.0, false)
+			if t == null and _looks(e):
+				t = nearest_enemy(e, idle_range if e.order == "idle" else 7.0, false)
 				if t == null and e.order == "amove":
-					t = _nearest_enemy(e, 7.0, true)
+					t = nearest_enemy(e, 7.0, true)
 				if t == null and ents.has(e.last_hitter) and ents[e.last_hitter].alive and ents[e.last_hitter].team != e.team \
 						and ents[e.last_hitter].pos.distance_to(e.pos) < idle_range + 3.0:
 					t = ents[e.last_hitter]
@@ -509,52 +687,13 @@ func _unit_act(e: Ent, dt: float, idle_range: float) -> void:
 					_finish_order(e)
 
 
-func _hero_bot(e: Ent) -> void:
-	if not e.alive:
-		return
-	var hp_frac := e.hp / e.max_hp
-	if hp_frac < 0.3:
-		e.bot_retreat = true
-	elif hp_frac > 0.92:
-		e.bot_retreat = false
-	if e.bot_retreat:
-		e.order = "move"
-		e.order_pos = Cfg.BASE_POS[e.team]
-		e.target_id = -1
-		return
-
-	if e.q_cd <= 0.0:
-		var foe := _nearest_enemy(e, 6.5, false, true)
-		if foe != null:
-			var ab: String = Cfg.ability_for_class(e.cls)
-			if ab == "bolt" or e.pos.distance_to(foe.pos) < Cfg.ABILITIES["slam"]["radius"]:
-				_try_cast(e, foe.id)
-
-	var tower := _nearest_enemy_tower(e, 8.5)
-	if tower != null:
-		var cover := 0
-		for o: Ent in ents.values():
-			if o.alive and o.kind == Kind.LEVY and o.team == e.team and o.pos.distance_to(tower.pos) < tower.atk_range + 0.5:
-				cover += 1
-		if cover < 2:
-			var away := (e.pos - tower.pos).normalized()
-			e.order = "move"
-			e.order_pos = tower.pos + away * (tower.atk_range + 2.5)
-			e.target_id = -1
-			return
-		if _nearest_enemy(e, 6.0, false) == null:
-			e.order = "attack"
-			e.target_id = tower.id
-			return
-
-	if e.order != "attack":
-		var creep := _farm_target(e, 40.0 if e.cls == "bruiser" else 8.0)
-		if creep != null and hp_frac > 0.65:
-			e.order = "attack"
-			e.target_id = creep.id
-			return
-		e.order = "amove"
-		e.order_pos = _lane_front(e)
+func _recall(e: Ent, dt: float) -> void:
+	e.recall -= dt
+	if e.recall <= 0.0:
+		var from := e.pos
+		e.pos = e.spawn
+		e.path = PackedVector2Array()
+		events.append(["blink", e.id, -1, from.x, from.y, e.pos.x, e.pos.y])
 
 
 func nearest_creep(at: Vector2, within: float) -> Ent:
@@ -569,52 +708,6 @@ func nearest_creep(at: Vector2, within: float) -> Ent:
 	return best
 
 
-func _farm_target(e: Ent, within: float) -> Ent:
-	if _nearest_enemy(e, 10.0, false) != null:
-		return null
-	return nearest_creep(e.pos, within)
-
-
-func _lane_front(e: Ent) -> Vector2:
-	var wps := map.lane_waypoints_for(e.lane, e.team)
-	var best_i := 0
-	for o: Ent in ents.values():
-		if o.alive and o.kind == Kind.LEVY and o.team == e.team and o.lane == e.lane:
-			best_i = maxi(best_i, o.wp_i - 1)
-	var idx := clampi(best_i + 3, int(wps.size() * 0.2), wps.size() - 1)
-	return wps[idx]
-
-
-func _try_cast(e: Ent, target_id: int) -> void:
-	if e.q_cd > 0.0 or not e.alive or e.stun > 0.0:
-		return
-	var key: String = Cfg.ability_for_class(e.cls)
-	var ab: Dictionary = Cfg.ABILITIES[key]
-	if e.mana < ab["mana"]:
-		return
-	var power: float = ab["dmg"] + ab["dmg_grow"] * (e.level - 1)
-	if key == "slam":
-		var hit := 0
-		for o: Ent in ents.values():
-			if o.alive and o.team != e.team and not o.kind in [Kind.KEEP, Kind.MINE] and o.pos.distance_to(e.pos) < ab["radius"] + o.radius:
-				_damage(o, power, e.id, true)
-				if o.alive and not o.kind in [Kind.TOWER, Kind.STRUCT]:
-					o.stun = maxf(o.stun, ab["stun"])
-				hit += 1
-		if hit == 0 and target_id < 0:
-			return
-	else:
-		var t: Ent = ents.get(target_id)
-		if t == null or not t.alive or t.team == e.team or e.pos.distance_to(t.pos) > ab["range"]:
-			return
-		_launch({"pos": e.pos, "target": t.id, "dmg": power, "speed": ab["speed"],
-			"src": e.id, "magic": true, "kind": "bolt", "team": e.team})
-		e.facing = (t.pos - e.pos).angle()
-	e.mana -= ab["mana"]
-	e.q_cd = ab["cd"]
-	events.append(["cast", e.id, key])
-
-
 func _keep(team: int) -> Ent:
 	for e: Ent in ents.values():
 		if e.kind == Kind.KEEP and e.team == team:
@@ -626,13 +719,23 @@ func _valid_target(e: Ent) -> Ent:
 	if e.target_id < 0:
 		return null
 	var t: Ent = ents.get(e.target_id)
-	if t == null or not t.alive or t.team == e.team or t.kind == Kind.MINE:
+	if t == null or not t.alive or t.team == e.team or t.kind == Kind.MINE or not sees(e, t):
 		e.target_id = -1
 		return null
 	return t
 
 
-func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only: bool = false) -> Ent:
+# Hidden units can only be made out from close by, or by a tower in range of them.
+func sees(e: Ent, t: Ent) -> bool:
+	if not t.flags & Flag.HIDDEN:
+		return true
+	var d := e.pos.distance_to(t.pos)
+	if d < Abilities.REVEAL_RANGE + t.radius:
+		return true
+	return e.kind == Kind.TOWER or (e.kind == Kind.STRUCT and e.sub == "tower")
+
+
+func nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only: bool = false) -> Ent:
 	var best: Ent = null
 	var best_d := within
 	for o: Ent in ents.values():
@@ -640,10 +743,10 @@ func _nearest_enemy(e: Ent, within: float, include_buildings: bool, heroes_only:
 			continue
 		if heroes_only and o.kind != Kind.HERO:
 			continue
-		if not include_buildings and o.kind in [Kind.TOWER, Kind.KEEP, Kind.STRUCT] and e.kind in [Kind.HERO, Kind.SOLDIER]:
+		if not include_buildings and o.kind in [Kind.TOWER, Kind.KEEP, Kind.STRUCT] and e.kind in [Kind.HERO, Kind.SOLDIER, Kind.SUMMON]:
 			continue
 		var d := e.pos.distance_to(o.pos) - o.radius
-		if d < best_d:
+		if d < best_d and not o.flags & Flag.IMMUNE and sees(e, o):
 			best_d = d
 			best = o
 	return best
@@ -724,7 +827,7 @@ func _creep_ai(e: Ent, dt: float) -> void:
 		e.hp = minf(e.max_hp, e.hp + e.max_hp * (0.25 if e.order == "home" else 0.02) * dt)
 
 
-func _nearest_enemy_tower(e: Ent, within: float) -> Ent:
+func nearest_enemy_tower(e: Ent, within: float) -> Ent:
 	var best: Ent = null
 	var best_d := within
 	for o: Ent in ents.values():
@@ -744,7 +847,8 @@ func _attack(e: Ent, t: Ent) -> void:
 	e.facing = (t.pos - e.pos).angle()
 	if e.atk_timer > 0.0:
 		return
-	e.atk_timer = e.atk_cd
+	Abilities.unhide(e)
+	e.atk_timer = e.atk_cd / maxf(0.3, 1.0 + e.mods.get("haste", 0.0))
 	e.attacked_this_tick = true
 	events.append(["atk", e.id, t.id])
 	e.swing_target = t.id
@@ -759,7 +863,7 @@ func _release(e: Ent) -> void:
 	e.swing = 0.0
 	if t == null or not t.alive:
 		return
-	var dmg := e.dmg * _dmg_mult(e)
+	var dmg: float = (e.dmg + e.mods.get("dmg", 0.0)) * _dmg_mult(e)
 	if t.kind in [Kind.TOWER, Kind.STRUCT, Kind.KEEP]:
 		dmg *= e.vs_struct
 	if e.ranged:
@@ -770,17 +874,17 @@ func _release(e: Ent) -> void:
 			kind = "bolt"
 		elif e.sub == "siege":
 			kind = "shell"
-		_launch({"pos": e.pos, "target": t.id, "dmg": dmg, "speed": e.proj_speed,
+		launch({"pos": e.pos, "target": t.id, "dmg": dmg, "speed": e.proj_speed,
 			"src": e.id, "magic": e.magic, "kind": kind, "team": e.team, "splash": e.splash})
 	elif e.pos.distance_to(t.pos) <= e.atk_range + e.radius + t.radius + Cfg.MELEE_SLACK:
-		_damage(t, dmg, e.id, false)
+		damage(t, dmg, e.id, "physical", Hit.ATTACK)
 
 
 func _dmg_mult(e: Ent) -> float:
 	if not e.kind in [Kind.SOLDIER, Kind.LEVY]:
 		return 1.0
 	var m: float = 1.0 + Cfg.UPGRADES["weapons"]["dmg"] * upgrades[e.team]["weapons"]
-	var faction: String = Cfg.TEAM_FACTIONS[e.team]
+	var faction: String = e.faction
 	if e.kind == Kind.SOLDIER:
 		m *= Cfg.FACTION_PERKS[faction].get("soldier_dmg", 1.0)
 	var cry: Dictionary = Cfg.SUPPORT_ROLE[faction]
@@ -792,31 +896,91 @@ func _dmg_mult(e: Ent) -> float:
 	return m
 
 
-func _damage(t: Ent, amount: float, src_id: int, magic: bool) -> void:
-	if not t.alive:
+# Deals damage of a kind ("physical" is met by armour, "magic" by resistance, "true" by neither) and runs what follows from it.
+func damage(t: Ent, amount: float, src_id: int, kind: String, hit: Hit) -> void:
+	if not t.alive or t.flags & Flag.IMMUNE:
 		return
+	var src: Ent = ents.get(src_id)
 	var dealt := amount
-	if magic:
-		if t.kind == Kind.HERO:
-			dealt *= 1.0 - Cfg.MAGIC_RESIST_HERO
-	else:
-		var armor := t.armor
+	if kind == "magic":
+		dealt *= 1.0 - Cfg.armor_reduction(t.resist + t.mods.get("resist", 0.0))
+	elif kind == "physical":
+		var armor: float = t.armor + t.mods.get("armor", 0.0)
 		if t.kind in [Kind.SOLDIER, Kind.LEVY, Kind.WORKER]:
 			armor += Cfg.UPGRADES["armor"]["armor"] * upgrades[t.team]["armor"]
 		dealt *= 1.0 - Cfg.armor_reduction(armor)
-	t.hp -= dealt
-	events.append(["hit", t.id, int(roundf(dealt))])
-	if src_id >= 0:
-		t.last_hitter = src_id
+	if src != null:
+		dealt *= 1.0 + src.mods.get("out", 0.0)
+	dealt *= 1.0 - minf(Cfg.MAX_DR, t.mods.get("dr", 0.0))
+	events.append(["hit", t.id, int(roundf(dealt)), src_id, kind, hit])
+	var through := Abilities.absorb(t, dealt) if t.shield > 0.0 else dealt
+	t.hp -= through
+	if t.kind == Kind.HERO and through > 0.0:
+		t.recall = 0.0
+	if src == null:
+		if t.hp <= 0.0:
+			_kill(t)
+		return
+	t.last_hitter = src_id
+	var hero := _credit(src)
+	if hero != null and t.kind == Kind.HERO:
+		hero.damage_done += dealt
+		t.hurt_by[hero.id] = time
+	if hit == Hit.ATTACK and src.alive and not t.kind in Abilities.STRUCTURES:
+		var steal: float = src.mods.get("lifesteal", 0.0)
+		if steal > 0.0:
+			heal(src, dealt * steal, src_id)
+		Abilities.trigger(self, src, "attack", t)
 	if t.hp <= 0.0:
-		_kill(t)
+		if t.alive:
+			_kill(t)
+			if src.alive:
+				Abilities.trigger(self, src, "kill", t)
+	elif hit != Hit.PROC:
+		Abilities.trigger(self, t, "hurt", src)
+
+
+func heal(t: Ent, amount: float, _src_id: int) -> void:
+	if not t.alive:
+		return
+	var given := minf(amount, t.max_hp - t.hp)
+	t.hp += given
+	if given >= 10.0:
+		events.append(["healed", t.id, int(roundf(given))])
+
+
+# The hero who gets the credit for what a unit does: itself, or whoever summoned it.
+func _credit(e: Ent) -> Ent:
+	if e != null and e.kind == Kind.SUMMON:
+		e = ents.get(e.owner)
+	return e if e != null and e.kind == Kind.HERO else null
+
+
+# The hero who killed `t`: the last to hit it, or else the enemy hero who most recently hurt it.
+func _hero_killer(t: Ent) -> Ent:
+	var hero := _credit(ents.get(t.last_hitter))
+	if hero != null and hero.team != t.team:
+		return hero
+	var latest := time - Cfg.ASSIST_TIME
+	hero = null
+	for id in t.hurt_by:
+		if t.hurt_by[id] > latest:
+			latest = t.hurt_by[id]
+			hero = ents[id]
+	return hero
 
 
 func _kill(t: Ent) -> void:
 	t.hp = 0.0
 	t.alive = false
+	t.status = []
+	t.casting = {}
+	t.motion = {}
+	t.recall = 0.0
+	Abilities.refresh(t)
 	events.append(["die", t.id])
-	var killer: Ent = ents.get(t.last_hitter)
+	var last: Ent = ents.get(t.last_hitter)
+	var killer := _credit(last)
 	var enemy_team := 1 - t.team if t.team in [0, 1] else -1
 	match t.kind:
 		Kind.KEEP:
@@ -825,26 +989,31 @@ func _kill(t: Ent) -> void:
 			t.deaths += 1
 			t.respawn = Cfg.respawn_time(t.level)
 			team_kills[enemy_team] += 1
-			if killer != null and killer.kind == Kind.HERO:
+			killer = _hero_killer(t)
+			if killer != null:
 				killer.kills += 1
-				killer.gold += Cfg.hero_kill_bounty(t.level)
+				earn(killer, Cfg.hero_kill_bounty(t.level))
+				for id in t.hurt_by:
+					if id != killer.id and t.hurt_by[id] > time - Cfg.ASSIST_TIME:
+						ents[id].assists += 1
+						earn(ents[id], Cfg.hero_kill_bounty(t.level) * Cfg.ASSIST_SHARE)
 			_share_xp(t.pos, enemy_team, Cfg.hero_kill_xp(t.level))
 		Kind.TOWER:
 			for h: Ent in ents.values():
 				if h.kind == Kind.HERO and h.team == enemy_team:
-					h.gold += Cfg.BUILDINGS["tower"]["team_bounty"]
+					earn(h, Cfg.BUILDINGS["tower"]["team_bounty"])
 			_share_xp(t.pos, enemy_team, t.xp_reward)
 		Kind.LEVY, Kind.WORKER, Kind.SOLDIER:
-			if killer != null and killer.kind == Kind.HERO:
-				killer.gold += t.bounty
+			if killer != null:
+				earn(killer, t.bounty)
 			_share_xp(t.pos, enemy_team, t.xp_reward)
 		Kind.CREEP:
-			if killer != null and killer.team in [0, 1]:
-				if killer.kind == Kind.HERO:
-					killer.gold += t.bounty
+			if last != null and last.team in [0, 1]:
+				if killer != null:
+					earn(killer, t.bounty)
 				else:
-					gold[killer.team] += t.bounty
-				_share_xp(t.pos, killer.team, t.xp_reward)
+					gold[last.team] += t.bounty
+				_share_xp(t.pos, last.team, t.xp_reward)
 		Kind.STRUCT:
 			map.occupy(t.pos, path_block(Kind.STRUCT, t.sub), false)
 			gold[enemy_team] += t.bounty
@@ -870,6 +1039,7 @@ func _give_xp(h: Ent, amount: float) -> void:
 	while h.level < Cfg.MAX_LEVEL and h.xp >= Cfg.xp_to_next(h.level):
 		h.xp -= Cfg.xp_to_next(h.level)
 		h.level += 1
+		h.points += 1
 		_apply_hero_stats(h, false)
 		events.append(["lvl", h.id])
 
@@ -906,7 +1076,9 @@ func _move_toward(e: Ent, goal: Vector2, dt: float, _exact: bool) -> void:
 	if dist < 0.01:
 		return
 	e.facing = d.angle()
-	var nxt := e.pos + d / dist * minf(dist, e.speed * dt)
+	if e.flags & Flag.ROOT:
+		return
+	var nxt := e.pos + d / dist * minf(dist, e.speed * e.pace * dt)
 	if map.is_walkable(nxt):
 		e.pos = nxt
 		return
@@ -920,38 +1092,49 @@ func _move_toward(e: Ent, goal: Vector2, dt: float, _exact: bool) -> void:
 		e.pos = nxt
 
 
+# Pushes apart units that overlap, and out of buildings. Units are sorted into strips so that each is only held against its neighbours.
 func _separate() -> void:
-	var mobiles := []
-	for e: Ent in ents.values():
-		if e.alive and e.kind in [Kind.LEVY, Kind.HERO, Kind.WORKER, Kind.SOLDIER]:
-			mobiles.append(e)
+	var strips := {}
 	var statics := []
 	for e: Ent in ents.values():
-		if e.alive and e.kind in [Kind.TOWER, Kind.KEEP, Kind.STRUCT, Kind.MINE]:
+		if not e.alive:
+			continue
+		if e.kind in [Kind.LEVY, Kind.HERO, Kind.WORKER, Kind.SOLDIER, Kind.SUMMON]:
+			if e.motion.is_empty():
+				var x := int(e.pos.x / STRIP)
+				if not strips.has(x):
+					strips[x] = []
+				strips[x].append(e)
+		elif e.kind != Kind.CREEP:
 			statics.append(e)
-	var n := mobiles.size()
-	for i in n:
-		var a: Ent = mobiles[i]
-		for j in range(i + 1, n):
-			var b: Ent = mobiles[j]
-			var d := b.pos - a.pos
-			var min_d := a.radius + b.radius
-			var l := d.length()
-			if l < min_d and l > 0.0001:
-				var push := d / l * (min_d - l) * 0.5
-				if map.is_walkable(a.pos - push):
-					a.pos -= push
-				if map.is_walkable(b.pos + push):
-					b.pos += push
-		for s in statics:
-			var d2: Vector2 = a.pos - s.pos
-			var min2: float = a.radius + s.radius
-			var l2 := d2.length()
-			if l2 < min2 and l2 > 0.0001:
-				a.pos = s.pos + d2 / l2 * min2
+	for x in strips:
+		var here: Array = strips[x]
+		var near: Array = here + strips.get(x + 1, [])
+		for i in here.size():
+			var a: Ent = here[i]
+			for j in range(i + 1, near.size()):
+				var b: Ent = near[j]
+				var d := b.pos - a.pos
+				var min_d := a.radius + b.radius
+				if absf(d.y) >= min_d or absf(d.x) >= min_d:
+					continue
+				var l := d.length()
+				if l < min_d and l > 0.0001:
+					var push := d / l * (min_d - l) * 0.5
+					if map.is_walkable(a.pos - push):
+						a.pos -= push
+					if map.is_walkable(b.pos + push):
+						b.pos += push
+			for s: Ent in statics:
+				var d := a.pos - s.pos
+				var min_d := a.radius + s.radius
+				if absf(d.x) < min_d and absf(d.y) < min_d:
+					var l := d.length()
+					if l < min_d and l > 0.0001:
+						a.pos = s.pos + d / l * min_d
 
 
-func _launch(projectile: Dictionary) -> void:
+func launch(projectile: Dictionary) -> void:
 	projectile["id"] = _next_projectile
 	_next_projectile += 1
 	projectiles.append(projectile)
@@ -959,23 +1142,31 @@ func _launch(projectile: Dictionary) -> void:
 
 func _update_projectiles(dt: float) -> void:
 	var keep := []
-	for p in projectiles:
+	var count := projectiles.size()
+	for i in count:
+		var p: Dictionary = projectiles[i]
+		if p.has("step"):
+			if Abilities.fly(self, p, dt):
+				keep.append(p)
+			continue
 		var t: Ent = ents.get(p["target"])
 		if t == null or not t.alive:
 			continue
 		var d: Vector2 = t.pos - p["pos"]
 		var step_len: float = p["speed"] * dt
 		if d.length() <= step_len + t.radius:
-			_damage(t, p["dmg"], p["src"], p["magic"])
+			var kind := "magic" if p["magic"] else "physical"
+			damage(t, p["dmg"], p["src"], kind, Hit.ATTACK)
 			if p.get("splash", 0.0) > 0.0:
 				events.append(["splash", t.pos.x, t.pos.y, p["splash"], p["magic"]])
 				for o: Ent in ents.values():
 					if o != t and o.alive and o.team == t.team and o.kind != Kind.MINE and o.pos.distance_to(t.pos) < p["splash"]:
-						_damage(o, p["dmg"] * 0.5, p["src"], p["magic"])
+						damage(o, p["dmg"] * 0.5, p["src"], kind, Hit.PROC)
 		else:
 			p["pos"] = p["pos"] + d.normalized() * step_len
 			keep.append(p)
-	projectiles = keep
+	# Hits can launch more: those were added behind the ones just gone through.
+	projectiles = keep + projectiles.slice(count)
 
 
 func _spawn_worker(team: int, pos: Vector2) -> Ent:
@@ -988,8 +1179,8 @@ func _spawn_worker(team: int, pos: Vector2) -> Ent:
 
 
 func _spawn_soldier(team: int, role: String, pos: Vector2) -> Ent:
-	var u: Dictionary = Cfg.SOLDIERS[role]
-	var faction: String = Cfg.TEAM_FACTIONS[team]
+	var faction: String = factions[team]
+	var u := Cfg.soldier(faction, role)
 	var e := _add(Kind.SOLDIER, team, pos)
 	e.sub = role
 	e.max_hp = u["hp"]; e.hp = e.max_hp; e.dmg = u["dmg"]; e.atk_range = u["range"]; e.atk_cd = u["atk_cd"]
@@ -1003,14 +1194,58 @@ func _spawn_soldier(team: int, role: String, pos: Vector2) -> Ent:
 	if role == "support" and Cfg.SUPPORT_ROLE[faction]["kind"] == "arcane":
 		e.magic = true
 		e.splash = Cfg.SUPPORT_ROLE[faction]["splash"]
+	_add_passive_stats(e, 1)
+	Abilities.refresh(e)
 	return e
+
+
+func spawn_summon(master: Ent, key: String, pos: Vector2, life: float, rank: int) -> Ent:
+	var u := Cfg.summon(key)
+	var e := _add(Kind.SUMMON, master.team, pos)
+	e.sub = key
+	e.owner = master.id
+	e.life = life
+	e.facing = master.facing
+	e.max_hp = Abilities.val(u["hp"], rank)
+	e.hp = e.max_hp
+	e.dmg = Abilities.val(u["dmg"], rank)
+	e.armor = Abilities.val(u.get("armor", 0.0), rank)
+	e.atk_range = u.get("range", 1.0)
+	e.atk_cd = u.get("atk_cd", 1.0)
+	e.speed = u.get("speed", 3.2)
+	e.radius = u.get("radius", 0.35)
+	e.ranged = u.get("ranged", false)
+	e.magic = u.get("magic", false)
+	e.sight = 7.0
+	return e
+
+
+# A summoned creature fights whatever its master fights, or anything close, and otherwise keeps to heel.
+func _summon_ai(e: Ent, dt: float) -> void:
+	e.life -= dt
+	var master: Ent = ents.get(e.owner)
+	if e.life <= 0.0 or master == null:
+		_kill(e)
+		return
+	var t := _valid_target(master) if master.alive else null
+	if t == null or t.pos.distance_to(e.pos) > 8.0:
+		t = _valid_target(e)
+		if t == null:
+			t = nearest_enemy(e, 6.0, false)
+	e.target_id = t.id if t != null else -1
+	if t != null and _in_range(e, t):
+		_attack(e, t)
+	elif e.speed > 0.0 and t != null:
+		_follow_path(e, t.pos, dt)
+	elif e.speed > 0.0 and master.alive and e.pos.distance_to(master.pos) > 2.2:
+		_follow_path(e, master.pos, dt)
 
 
 func place_struct(team: int, key: String, pos: Vector2) -> Ent:
 	var b: Dictionary = Cfg.STRUCTURES[key]
 	var e := _add(Kind.STRUCT, team, pos)
 	e.sub = key
-	e.max_hp = b["hp"] * Cfg.FACTION_PERKS[Cfg.TEAM_FACTIONS[team]].get("struct_hp", 1.0)
+	e.max_hp = b["hp"] * Cfg.FACTION_PERKS[factions[team]].get("struct_hp", 1.0)
 	e.hp = e.max_hp * 0.1
 	e.armor = b["armor"]
 	e.radius = b["radius"]
@@ -1194,7 +1429,7 @@ func _commander_command(team: int, cmd: Dictionary) -> void:
 		"rally":
 			var b := _owned(team, int(cmd.get("b", -1)), [Kind.KEEP, Kind.STRUCT])
 			if b != null:
-				b.rally = _clamp_map(Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))))
+				b.rally = clamp_map(Vector2(float(cmd.get("x", 0.0)), float(cmd.get("y", 0.0))))
 
 
 func _researching(team: int, key: String) -> bool:
@@ -1206,7 +1441,7 @@ func _researching(team: int, key: String) -> bool:
 
 func _order_units(team: int, units: Array, o: String, pos: Vector2, target_id: int, queue := false) -> void:
 	var t: Ent = ents.get(target_id)
-	pos = _clamp_map(pos)
+	pos = clamp_map(pos)
 	for i in units.size():
 		var u: Ent = units[i]
 		var spot := pos + _formation(i, units.size())
@@ -1314,7 +1549,7 @@ func _worker_ai(e: Ent, dt: float) -> void:
 
 
 func _soldier_ai(e: Ent, dt: float) -> void:
-	var role: Dictionary = Cfg.SUPPORT_ROLE[Cfg.TEAM_FACTIONS[e.team]]
+	var role: Dictionary = Cfg.SUPPORT_ROLE[e.faction]
 	if e.sub == "support" and role["kind"] == "heal":
 		e.heal_t = maxf(0.0, e.heal_t - dt)
 		if e.heal_t <= 0.0:
@@ -1326,7 +1561,7 @@ func _soldier_ai(e: Ent, dt: float) -> void:
 					worst = o.hp / o.max_hp
 					best = o
 			if best != null:
-				best.hp = minf(best.max_hp, best.hp + role["amount"])
+				heal(best, role["amount"], e.id)
 				e.heal_t = e.atk_cd
 				e.facing = (best.pos - e.pos).angle()
 				events.append(["heal", e.id, best.id])
@@ -1414,13 +1649,25 @@ func _research_frac(e: Ent) -> float:
 	return e.research_t / float(Cfg.UPGRADES[e.research]["time"])
 
 
-const ENT_STRIDE := 13
-const PROJ_KINDS := ["arrow", "tower", "bolt", "shell"]
-const PROJ_STRIDE := 7
+const ENT_STRIDE := 15
+const PROJ_KINDS := ["arrow", "tower", "bolt", "shell", "ability"]
+const PROJ_STRIDE := 8
+
+
+static func _shown_flags(e: Ent) -> int:
+	return e.flags | (Flag.STUN if e.stun > 0.0 else 0) | (Flag.RECALL if e.recall > 0.0 else 0) | (0 if e.motion.is_empty() else Flag.DASH) \
+		| (0 if e.casting.is_empty() else Flag.CAST)
+
+
+# id, ability code, team, shape, x, y, direction, size (see Abilities.size_of), seconds left
+static func _zone_row(z: Dictionary) -> Array:
+	var size := Abilities.size_of(z["step"], z["ctx"]["rank"])
+	return [z["id"], z["ctx"]["code"], z["ctx"]["team"], z["step"].get("shape", "circle"), z["at"].x, z["at"].y, z["ctx"]["dir"].angle(),
+		size.x, size.y, z["left"]]
 
 
 func snapshot() -> Dictionary:
-	# id, kind, team, x, y, facing, hp, max_hp, alive, stunned, radius, sub, progress (workers: 1 carrying, -1 idle)
+	# id, kind, team, x, y, facing, hp, max_hp, alive, stunned, radius, sub, progress (workers: 1 carrying, -1 idle), flags, shield
 	var list := PackedFloat32Array()
 	var queues := {}
 	for e: Ent in ents.values():
@@ -1428,7 +1675,7 @@ func snapshot() -> Dictionary:
 		if e.kind == Kind.WORKER:
 			prog = 1.0 if e.carry > 0.0 else (-1.0 if e.task == "" and e.order == "idle" else 0.0)
 		list.append_array([e.id, e.kind, e.team, e.pos.x, e.pos.y, e.facing, e.hp, e.max_hp,
-			1.0 if e.alive else 0.0, 1.0 if e.stun > 0.0 else 0.0, e.radius, SUB_KEYS.find(e.sub), prog])
+			1.0 if e.alive else 0.0, 1.0 if e.stun > 0.0 else 0.0, e.radius, SUB_KEYS.find(e.sub), prog, _shown_flags(e), e.shield])
 		if not e.queue.is_empty() or e.research != "":
 			queues[e.id] = [e.queue.duplicate(), _queue_frac(e), e.research, _research_frac(e)]
 	var cmd := []
@@ -1439,13 +1686,16 @@ func snapshot() -> Dictionary:
 	for e: Ent in ents.values():
 		if e.kind == Kind.HERO:
 			heroes.append([e.id, e.slot, e.peer, e.hero_name, e.cls, e.level, e.xp, Cfg.xp_to_next(e.level),
-				e.gold, e.mana, e.max_mana, e.q_cd, e.respawn, e.kills, e.deaths, e.team])
-	# id, x, y, kind, team, shooter, target
+				e.gold, e.mana, e.max_mana, e.cds[0], e.respawn, e.kills, e.deaths, e.team, e.cds.duplicate(), e.ranks.duplicate(), e.points,
+				e.items.duplicate(), e.item_cds.duplicate(), e.status.map(func(st: Dictionary) -> Array: return [st["id"], st["left"], st["n"]]),
+				e.assists, [e.casting["code"], e.casting["left"]] if not e.casting.is_empty() else [], e.dmg + e.mods.get("dmg", 0.0),
+				e.armor + e.mods.get("armor", 0.0), Abilities.power(e), can_shop(e), e.damage_done])
+	# id, x, y, kind, team, shooter, target, ability code
 	var projs := PackedFloat32Array()
 	for p in projectiles:
-		projs.append_array([p["id"], p["pos"].x, p["pos"].y, PROJ_KINDS.find(p["kind"]), p["team"], p["src"], p["target"]])
+		projs.append_array([p["id"], p["pos"].x, p["pos"].y, PROJ_KINDS.find(p["kind"]), p["team"], p["src"], p["target"], p.get("code", -1)])
 	var snap := {"time": time, "tick": tick, "ents": list, "heroes": heroes, "projs": projs,
 		"events": events, "winner": winner, "kills": team_kills.duplicate(), "next_wave": next_wave,
-		"cmd": cmd, "queues": queues}
+		"cmd": cmd, "queues": queues, "zones": zones.map(_zone_row)}
 	events = []
 	return snap

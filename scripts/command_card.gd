@@ -141,13 +141,13 @@ func _build_resources() -> void:
 	var supply_box := HBoxContainer.new()
 	supply_box.tooltip_text = "Supply used / available. Supply Posts raise it (max %d)." % Cfg.MAX_SUPPLY
 	hb.add_child(supply_box)
-	_icon_rect(supply_box, Cfg.TEAM_FACTIONS[game.my_team] + "/supply", 34)
+	_icon_rect(supply_box, game.factions[game.my_team] + "/supply", 34)
 	_supply_lbl = _label(supply_box, 22, Ui.PARCHMENT, true)
 	_supply_lbl.custom_minimum_size = Vector2(64, 0)
 	hb.add_child(VSeparator.new())
 	_idle_btn = Button.new()
 	_idle_btn.focus_mode = Control.FOCUS_NONE
-	_idle_btn.icon = Ui.icon(Cfg.TEAM_FACTIONS[game.my_team] + "/worker")
+	_idle_btn.icon = Ui.icon(game.factions[game.my_team] + "/worker")
 	_idle_btn.expand_icon = true
 	_idle_btn.custom_minimum_size = Vector2(84, 36)
 	_idle_btn.pressed.connect(func(): cmd.select_idle_worker())
@@ -370,7 +370,7 @@ func _describe(v: Dictionary) -> String:
 			return "%s\n%s" % [task, Cfg.WORKER["desc"]]
 		Sim.Kind.SOLDIER:
 			var s: Dictionary = Cfg.SOLDIERS[v["sub"]]
-			var fac: String = Cfg.TEAM_FACTIONS[v["team"]]
+			var fac: String = game.factions[v["team"]]
 			var role_desc: String = Cfg.SUPPORT_ROLE[fac]["desc"] if v["sub"] == "support" else Cfg.ROLE_DESC[v["sub"]]
 			var ups := "  (upgrades %d/%d)" % [st[3], st[4]] if v["team"] == cmd.team() else ""
 			return "Damage %d   Armour %d   Range %.1f%s\n%s" % [s["dmg"], s["armor"], s["range"], ups, role_desc]
