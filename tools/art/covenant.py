@@ -675,7 +675,8 @@ def moon_gate(p):
 
 
 def standing_stone(p):
-    block(p, (-0.42, -0.05, -0.27), (0.42, 1.9, 0.27), taper=0.34, lean=(0.1, 0.05), chip=0.02, seed=12)
+    block(p, (-0.42, -0.05, -0.27), (0.42, 1.55, 0.27), taper=0.3, lean=(0.08, 0.04), chip=0.02, seed=12)
+    block(p, (-0.2, 1.5, -0.13), (0.36, 2.05, 0.21), taper=0.72, lean=(0.07, 0.0), chip=0.02, seed=13)
     crescent(p, (0.05, 1.2, 0.235), 0.15, 0.05, 0.04, rigid(p, "root"), gap=0.9, turn=0.4, tile="glow")
     for i, (x, z, k) in enumerate(((-0.6, 0.25, 0.22), (0.56, 0.3, 0.17), (0.35, 0.46, 0.12))):
         block(p, (x - k, -0.03, z - k), (x + k, k * 1.3, z + k), taper=0.3, chip=0.03, seed=20 + i)
