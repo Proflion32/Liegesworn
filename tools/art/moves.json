@@ -215,17 +215,18 @@
   "padding": 0.04
  },
  "covenant/commander": {
-  "idle": {"clip": "Idle", "hold": "upright", "lean": -3},
-  "ready": {"clip": "Sword_Idle", "hold": "low"},
-  "run": {"clip": "Jog_Fwd", "hold": "low", "lean": 6},
-  "attacks": ["return", "wheel", "rise"],
+  "idle": {"clip": "Idle", "hold": "upright", "lean": -4, "speed": 0.8},
+  "ready": {"clip": "Sword_Idle", "hold": "low", "lean": -2},
+  "run": {"clip": "Jog_Fwd", "hold": "low", "lean": 14},
+  "attacks": ["wheel", "return", "spin"],
   "two_handed": true
  },
  "covenant/golem": {
-  "idle": {"clip": "Idle", "speed": 0.6, "lean": 6},
-  "ready": {"clip": "Zombie_Idle", "lean": -10, "turn": {"Head": [-12, 0, 0]}},
-  "run": {"clip": "Jog_Fwd", "speed": 0.7, "arms": "Zombie_Idle", "arms_weight": 0.45, "lean": 6},
-  "attacks": ["hook", "claw", "cross"],
+  "idle": {"clip": "Idle", "speed": 0.6, "lean": 3, "hold": "upright"},
+  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 4, "speed": 0.7},
+  "run": {"clip": "Walk_Formal", "speed": 1.3, "hold": "shoulder", "lean": 6},
+  "attacks": ["overhead", "wheel", "chop"],
+  "two_handed": true,
   "padding": 0.04
  },
  "covenant/archer": {
@@ -236,17 +237,18 @@
   "two_handed": true
  },
  "covenant/footsoldier": {
-  "idle": {"clip": "Idle", "hold": "port", "speed": 1.2},
-  "ready": {"clip": "Sword_Idle", "hold": "high"},
-  "run": {"clip": "Jog_Fwd", "hold": "port", "lean": 4, "speed": 1.05},
-  "attacks": ["overthrust", "lunge"],
-  "two_handed": true
+  "idle": {"clip": "Idle", "hold": "upright", "speed": 0.7, "lean": 8},
+  "ready": {"clip": "Sword_Idle", "hold": "level", "lean": 10},
+  "run": {"clip": "Walk_Formal", "hold": "port", "lean": 12, "speed": 1.6},
+  "attacks": ["lunge", "sweeplow", "overthrust"],
+  "two_handed": true,
+  "padding": 0.03
  },
  "covenant/healer": {
   "idle": {"clip": "Idle_Lantern", "hold": "upright"},
   "ready": {"clip": "Idle_Lantern", "hold": "upright", "lean": 4},
   "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.4, "lean": 6},
-  "attacks": ["cast"],
+  "attacks": ["cast", "raise"],
   "padding": 0.04
  },
  "covenant/levy": {
@@ -276,9 +278,10 @@
  },
  "covenant/catknight": {
   "idle": {"clip": "Idle", "speed": 0.9, "lean": -4},
-  "ready": {"clip": "Sword_Idle", "lean": 1},
+  "ready": {"clip": "Idle_Shield", "lean": 3},
   "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.6, "speed": 0.95},
-  "attacks": ["return", "rise", "overhead"]
+  "attacks": ["return", "overhead", "rise"],
+  "cover": "front"
  },
  "covenant/mothmage": {
   "idle": {"clip": "Spell_Simple_Idle", "hold": "upright", "speed": 0.7},
@@ -288,10 +291,11 @@
   "padding": 0.04
  },
  "covenant/shadowblade": {
-  "idle": {"clip": "Crouch_Idle", "speed": 0.8},
-  "ready": {"clip": "Sword_Idle", "lean": 9},
+  "idle": {"clip": "Idle", "speed": 0.8, "lean": 5},
+  "ready": {"clip": "Sword_Idle", "hold": "high", "lean": 8},
   "run": {"clip": "Sprint", "lean": 20, "turn": {"Head": [-14, 0, 0]}},
-  "attacks": ["dash", "spin", "wheel"]
+  "attacks": ["dash", "spin", "wheel"],
+  "two_handed": true
  },
  "covenant/hexcaster": {
   "idle": {"clip": "Idle", "hold": "upright", "lean": 16},

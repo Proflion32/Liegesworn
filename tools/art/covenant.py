@@ -12,7 +12,7 @@ from build_humans import Piece, cloth, rgb
 # The bones each measurement of a "frame" stretches.
 LENGTHS = {"hips": ("thigh",), "legs": ("calf", "foot"), "torso": ("spine_01", "spine_02", "spine_03", "neck_01"),
            "neck": ("Head",), "shoulders": ("upperarm",), "arms": ("lowerarm", "hand")}
-FABRICS = {"robe": 512, "under": 512, "mantle": 512, "hood": 512, "wing": 512, "veil": 512, "lining": 128, "sash": 256, "tail": 512}
+FABRICS = {"robe": 512, "under": 512, "mantle": 256, "hood": 256, "wing": 512, "veil": 256, "lining": 128, "sash": 256, "tail": 256}
 MASKS = ("moon", "void", "moth", "tear", "slit")
 SIZES = {**FABRICS, **{m: 512 for m in MASKS}, "brass": 256, "plate": 256, "glow": 64, "porcelain": 128, "shadow": 64}
 BRASS = "#c9974a"
@@ -110,6 +110,12 @@ def outward(rows, axis=None):
     middle = rows.mean(1, keepdims=True) if axis is None else np.stack(np.broadcast_arrays(axis[0], rows[..., 1], axis[2]), -1)
     facing = np.einsum("rci,rci->", np.cross(across, down), rows - middle)
     return rows if facing > 0 else rows[:, ::-1]
+
+
+def shared(h, first, second, share):
+    """Weights that split a whole stiff piece between two bones, so it turns part of the way and keeps its shape."""
+    a, b = h.bone(first), h.bone(second)
+    return lambda points: (np.tile([a, b, 0, 0], (len(points), 1)), np.tile([share, 1 - share, 0, 0], (len(points), 1)))
 
 
 def sheet(h, rows, tile, weigh_at, closed=False, lining="lining", thick=0.008, axis=None):
@@ -233,6 +239,21 @@ def hood(h, peak=0.06, back=0.03, jut=0.03, gape=0.72, width=1.0, tile="hood", t
         tube(h, np.array(rims[0][::-1] + rims[1]) + [0, 0, 0.002], 0.0075 * k, trim, weigh, 8)
 
 
+def helm(h, tile="plate"):
+    """A closed pointed helmet with a lit eye slit and a crescent crest running front to back."""
+    c, weigh = face(h), rigid(h, "Head")
+    turned(h, c, [(0.112, -0.175), (0.12, -0.16), (0.121, -0.05), (0.124, 0.03), (0.116, 0.08), (0.092, 0.13), (0.055, 0.175), (0.02, 0.21), (0.002, 0.225)],
+           tile, weigh, squash=1.2, seg=36)
+    for half, low, high, out, look in ((1.25, 0.012, 0.045, 0.129, "brass"), (0.95, 0.019, 0.037, 0.1315, "glow"), (0.1, -0.16, 0.012, 0.1285, "brass")):
+        a = np.linspace(-half, half, 17)
+        sheet(h, [c + np.stack([out * np.sin(a), np.full(17, y), out * 1.2 * np.cos(a)], 1) for y in (high, low)], look, weigh, lining=None, axis=c)
+    before = len(h.pieces)
+    crescent(h, c, 0.15, 0.05, 0.013, weigh, gap=0.95, turn=np.pi - 0.35)
+    for p in h.pieces[before:]:
+        p.pos = (p.pos - c)[:, [2, 1, 0]] * [-1, 1, 1] + c + [0, 0.1, 0.01]
+        p.nrm = p.nrm[:, [2, 1, 0]] * [-1, 1, 1]
+
+
 def collar(h, height=0.16, flare=0.07, gape=0.55, tile="mantle", trim="brass", bone="spine_03", points=0.0):
     """A tall standing collar, open at the throat, that rises towards the back."""
     neck = h.at("neck_01")
@@ -299,6 +320,9 @@ def pleats(h, length, top=0.1, columns=12, links=5):
         drops = np.linspace(0, length, links + 1)
         roots = [h.chain(f"Robe{c}", "pelvis", [[(0.16 + 0.12 * d) * np.sin(a), hips[1] + top - d, (0.13 + 0.12 * d) * np.cos(a) + hips[2] + 0.025]
                                               for d in drops]) for c, a in enumerate(turns)]
+        for p in h.flesh:
+            near = np.clip(1 - np.abs(p.pos[:, 1] - hips[1] + 0.06) / 0.2, 0, 1) * 0.34
+            p.pos[:, [0, 2]] -= (p.pos[:, [0, 2]] - [0, hips[2] + 0.02]) * near[:, None]
         h.hoop = np.array(roots), hips[1] + top, length / links, links, hips
     roots, high, link, links, hips = h.hoop
 
@@ -361,7 +385,7 @@ def cloak(h, length=1.0, width=0.52, split=True, hem="torn", points=5, cut=0.08,
             half = width / 2 * (0.62 + 0.38 * t ** 0.7)
             x = s * half + (a + b) * 0.035 * t
             y = top - length * t - cut * hem_cut((s + 1) * np.pi, hem, points) * t ** 5 - 0.05 * s ** 2 * (1 - t)
-            rows.append(np.stack([x, y, back - 0.05 * t + 0.07 * s ** 2 * (1 - t) + 0.012 * t * np.cos(s * 13)], 1))
+            rows.append(np.stack([x, y, back - 0.17 * t + 0.07 * s ** 2 * (1 - t) + 0.012 * t * np.cos(s * 13)], 1))
         hang(h, f"Cape{6 + i}", "spine_03", rows, tile, 3, 5)
 
 
@@ -372,6 +396,10 @@ def limb(h, start, end, radii, tile, trim="brass", seg=20):
     span = np.linalg.norm(b - a)
     weigh = rigid(h, start)
     lo, hi = 0.12, 0.88
+    for p in h.flesh:
+        t = (p.pos - a) @ way / span
+        gap = np.linalg.norm(p.pos - a - t[:, None] * way * span, axis=1)
+        p.keep((t < lo + 0.05) | (t > hi - 0.05) | (gap > max(radii) + 0.05))
     t = np.linspace(lo, hi, 9)
     r = np.interp(t, np.linspace(lo, hi, len(radii)), radii)
     turned(h, a, list(zip(r, t * span)), tile, weigh, way, seg=seg)
@@ -435,7 +463,7 @@ def sleeves(h, start=0.25, end=0.94, mouth=0.1, droop=0.05, tile="robe", trim="b
             tube(h, np.concatenate([rows[-1], rows[-1][:1]]), 0.006, trim, weigh_at, 6)
 
 
-def bodice(h, top=0.2, bottom=0.02, tile="robe", ease=0.012, wrap=True):
+def bodice(h, top=0.2, bottom=0.07, tile="robe", ease=0.012):
     """A close coat over the chest, lifted off the body so that it hides the buckles under it."""
     low, high = h.at("pelvis")[1] + bottom, h.at("spine_03")[1] + top
     pos = np.concatenate([p.pos for p in h.flesh])
@@ -459,7 +487,7 @@ def bodice(h, top=0.2, bottom=0.02, tile="robe", ease=0.012, wrap=True):
     rows = np.array(rows)
     for _ in range(2):
         rows[1:-1] = (rows[:-2] + 2 * rows[1:-1] + rows[2:]) / 4
-    sheet(h, rows, tile, follow(h, ("spine_01", "spine_02", "spine_03", "pelvis")), True, lining=None)
+    sheet(h, rows, tile, follow(h, ("spine_01", "spine_02", "spine_03", "pelvis")), True, lining=None).uv[:, 1] *= 0.8
 
 
 def girdle(h, height=0.03, wide=0.035, tile="brass", ease=0.0, knot=None):
@@ -490,21 +518,20 @@ def lantern(h, bone="pelvis", at=(0.17, -0.05, 0.05), size=1.0, chain=0.06):
         tube(h, [p + d + [0, 0.03 * k, 0], p + d * 1.12 + [0, -0.01 * k, 0], p + d + [0, -0.048 * k, 0]], 0.0045 * k, "brass", weigh, 6)
 
 
-def pauldrons(h, size=1.0, layers=2, tile="plate", tilt=0.35):
-    """Large plain shoulder plates in overlapping domes with a rolled brass edge."""
+def pauldrons(h, size=1.0, layers=3, tile="plate"):
+    """Large plain shoulder plates: a broad cap over narrower lames down the arm, each with a rolled brass edge."""
     for side, bone in ((1, "upperarm_l"), (-1, "upperarm_r")):
-        weigh = follow(h, ("clavicle", "upperarm"))
-        for i in range(layers):
-            c = h.at(bone) + [side * (0.02 + 0.062 * i), 0.0 - 0.012 * i, 0.0]
-            r = 0.125 * size * (1 - 0.1 * i)
-            axis = np.array([side * (tilt + 0.35 * i), 1.0, 0.0])
-            axis /= np.linalg.norm(axis)
-            rows = [(0.002, r * 0.98)] + [(r * np.sin(a), r * np.cos(a)) for a in np.linspace(0.25, 1.42, 9)]
-            turned(h, c, rows, tile, weigh, axis, 0.95, 28)
-            inner = [(r * 0.94 * np.sin(a), r * 0.94 * np.cos(a)) for a in np.linspace(1.42, 0.3, 7)]
-            turned(h, c, inner, "lining", weigh, axis, 0.95, 28)
-            lip = r * np.sin(1.42)
-            turned(h, c, [(lip * 0.97, r * 0.19), (lip * 1.05, r * 0.17), (lip * 1.05, r * 0.08), (lip * 0.96, r * 0.07)], "brass", weigh, axis, 0.95, 28)
+        for i in reversed(range(layers)):
+            weigh = shared(h, bone, bone.replace("upperarm", "clavicle"), 0.45 + 0.25 * i)
+            c = h.at(bone) + [side * (0.01 + 0.055 * i), 0.012 - 0.012 * i, 0.0]
+            r = 0.15 * size * (1 - 0.13 * i)
+            turn = 0.5 + 0.35 * i
+            axis = np.array([side * np.sin(turn), np.cos(turn), 0.0])
+            curve = [(r * np.sin(a), r * 0.72 * np.cos(a) ** 1.4) for a in np.linspace(0.02, 1.3, 12)]
+            turned(h, c, curve, tile, weigh, axis, 0.92, 28)
+            turned(h, c, [(x * 0.95, y * 0.95) for x, y in curve[::-1]], "lining", weigh, axis, 0.92, 28)
+            lip, low = curve[-1]
+            turned(h, c, [(lip * 0.97, low + 0.012), (lip * 1.05, low + 0.007), (lip * 1.05, low - 0.011), (lip * 0.95, low - 0.014)], "brass", weigh, axis, 0.92, 28)
 
 
 def moon_crown(h, radius=0.2, width=0.07, lift=0.13, back=0.08, gap=0.5, lean=0.12, band=True):
@@ -546,16 +573,16 @@ def antennae(h, length=0.3, wide=0.03):
         sheet(h, np.array(rows).transpose(1, 0, 2), "plume", weigh, lining="plume", thick=0.004, axis=c - [0, 1, 0])
 
 
-def brim(h, radius=0.33, cone=0.13, lift=0.1, veil=0.34, gape=0.6, lanterns=0, tile="hood"):
+def brim(h, radius=0.33, cone=0.13, lift=0.1, veil=0.34, gape=0.6, lanterns=0, tile="hood", bend=0.0):
     """A wide ceremonial hat with a veil hung inside its brim."""
     c = face(h) + [0, lift, -0.01]
     weigh = rigid(h, "Head")
     profile = [(0.002, cone), (0.03, cone * 0.94), (0.075, cone * 0.62), (0.11, cone * 0.42), (radius * 0.66, cone * 0.16), (radius * 0.94, 0.0), (radius, -0.006)]
     ang = np.linspace(0, 2 * np.pi, 48, endpoint=False)
-    sheet(h, [c + np.stack([r * np.sin(ang), np.full(48, y), r * np.cos(ang)], 1) for r, y in profile], tile, weigh, True, thick=0.012)
+    sheet(h, [c + np.stack([r * np.sin(ang), np.full(48, y), r * np.cos(ang) - bend * (y / cone) ** 2], 1) for r, y in profile], tile, weigh, True, thick=0.012)
     ring = np.linspace(0, 2 * np.pi, 49)
     tube(h, c + np.stack([radius * np.cos(ring), 0 * ring - 0.006, radius * np.sin(ring)], 1), 0.009, "brass", weigh, 8)
-    turned(h, c, [(0.002, cone + 0.055), (0.016, cone + 0.035), (0.01, cone + 0.012), (0.034, cone - 0.004)], "brass", weigh)
+    turned(h, c - [0, 0, bend], [(0.002, cone + 0.055), (0.016, cone + 0.035), (0.01, cone + 0.012), (0.026, cone - 0.008)], "brass", weigh)
     if veil:
         ang = np.linspace(gape, 2 * np.pi - gape, 49)
         rows = [c + np.stack([(0.185 + 0.03 * t) * (1 + 0.03 * np.cos(ang * 11) * t) * np.sin(ang), np.full(49, 0.02 - veil * t * 1.0) - 0.05 * t ** 3 * np.cos(ang * 2),
@@ -575,11 +602,11 @@ def scarf(h, layer=8, length=0.8, width=0.09, tile="sash", wrap=True):
         sheet(h, np.array(rows), tile, between(h, (neck[1] + 0.08, "neck_01"), (neck[1] - 0.05, "spine_03")), True, thick=0.006)
     for side in (-1, 1):
         rows = [np.stack([side * 0.05 + np.linspace(-1, 1, 7) * width / 2 * (1 + 0.5 * t), np.full(7, neck[1] - 0.02 - length * t * (1 + 0.12 * side)),
-                          np.full(7, neck[2] - 0.1 - 0.05 * t - 0.01 * side)], 1) for t in np.linspace(0, 1, 15)]
+                          np.full(7, neck[2] - 0.125 - 0.2 * t - 0.01 * side)], 1) for t in np.linspace(0, 1, 15)]
         hang(h, f"Cape{layer}{(side + 1) // 2}", "spine_03", rows, tile, 2, 5, lining=tile)
 
 
-WEAR = {f.__name__: f for f in (mask, hood, collar, mantle, skirt, wings, panel, cloak, guards, sleeves, bodice, girdle, lantern,
+WEAR = {f.__name__: f for f in (mask, helm, hood, collar, mantle, skirt, wings, panel, cloak, guards, sleeves, bodice, girdle, lantern,
                                 pauldrons, moon_crown, halo, antennae, brim, scarf)}
 
 
@@ -697,7 +724,7 @@ def visage(style, spec, side):
     def eyes(d, n, grow=1.0):
         for s in (-1, 1):
             x, y = (0.5 + s * 0.135) * n, 0.42 * n
-            w, t = 0.062 * n * grow, 0.03 * n * grow
+            w, t = 0.075 * n * grow, 0.038 * n * grow
             if style == "moth":
                 d.ellipse([x - w * 0.95, y - w * 1.05, x + w * 0.95, y + w * 1.05], fill=255)
             elif style == "slit":
