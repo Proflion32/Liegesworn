@@ -2,6 +2,14 @@ extends SceneTree
 
 const Sim = preload("res://scripts/sim.gd")
 const Cfg = preload("res://scripts/config.gd")
+const Abilities = preload("res://scripts/abilities.gd")
+const Items = preload("res://scripts/items.gd")
+const Rules = preload("res://scripts/match_rules.gd")
+
+const EFFECTS := ["damage", "heal", "shield", "mana", "cooldown", "stun", "root", "silence", "taunt", "slow", "knock", "pull", "status", "eat", "cleanse"]
+const AIMS := ["none", "point", "dir", "enemy", "ally"]
+const BOT_TAGS := ["damage", "engage", "escape", "heal", "buff", "ult", "sip", "panic"]
+const TRIGGERS := ["attack", "hurt", "cast", "kill", "spell", "tick"]
 
 var failures := 0
 
@@ -41,6 +49,11 @@ func _init() -> void:
 		sim.step()
 	check(me.pos.distance_to(goal) < start.distance_to(goal) - 3.0, "move order: hero walked toward the goal (%.1f -> %.1f)" % [start.distance_to(goal), me.pos.distance_to(goal)])
 
+	_kits()
+	_effects()
+	_hero_growth()
+	_items()
+	_factions()
 	_saves()
 
 	print("== full bot match (8 simulated minutes)")
@@ -223,9 +236,275 @@ func _init() -> void:
 		quit(1)
 
 
+func _kits() -> void:
+	print("== kits")
+	var problems := []
+	for faction in Cfg.FACTION_KEYS:
+		for cls in Cfg.CLASS_KEYS:
+			var kit := Cfg.hero(faction, cls)
+			var where := "%s/%s" % [faction, cls]
+			if kit["abilities"].size() != 4:
+				problems.append(where + " needs four abilities")
+			_check_passive(kit["passive"], where + " passive", problems)
+			for k in 4:
+				var ab: Dictionary = kit["abilities"][k]
+				_check_ability(ab, "%s %s" % [where, ab["name"]], problems)
+				if Cfg.ability(Cfg.ability_code(faction, cls, k)) != ab:
+					problems.append("%s has the wrong code for slot %d" % [where, k])
+			for key in kit.get("build", []):
+				if not Items.ALL.has(key):
+					problems.append("%s builds the unknown item %s" % [where, key])
+		for role in Cfg.KITS[faction].SOLDIERS:
+			if Cfg.soldier(faction, role).has("passive"):
+				_check_passive(Cfg.soldier(faction, role)["passive"], faction + " " + role, problems)
+	for key in Items.ALL:
+		var item: Dictionary = Items.ALL[key]
+		if item.has("active"):
+			_check_ability(item["active"].merged({"desc": item["desc"]}), key, problems)
+		if item.has("passive"):
+			_check_passive(item["passive"], key, problems)
+		if Items.price(key, item.get("from", []))[0] < 100.0 and item.has("from"):
+			problems.append(key + " costs less than its parts are worth")
+	for text in problems:
+		print("        ", text)
+	check(problems.is_empty(), "every kit and item is well formed")
+
+
+func _check_ability(ab: Dictionary, where: String, problems: Array) -> void:
+	for key in ["name", "desc", "aim", "cd", "steps", "look"]:
+		if not ab.has(key):
+			problems.append("%s has no %s" % [where, key])
+	if not ab["aim"] in AIMS or not ab.get("bot", "damage") in BOT_TAGS:
+		problems.append(where + " has an unknown aim or bot tag")
+	_check_steps(ab["steps"], where, problems)
+
+
+func _check_passive(p: Dictionary, where: String, problems: Array) -> void:
+	if p.has("on") and not p["on"] in TRIGGERS:
+		problems.append("%s starts on the unknown %s" % [where, p["on"]])
+	_check_effects(p.get("hit", []) + p.get("self", []), where, problems)
+	_check_steps(p.get("steps", []), where, problems)
+
+
+func _check_steps(steps: Array, where: String, problems: Array) -> void:
+	for step in steps:
+		if not step["do"] in ["self", "target", "area", "shot", "dash", "blink", "zone", "summon"]:
+			problems.append("%s has the unknown step %s" % [where, step["do"]])
+		if step["do"] == "summon" and Cfg.summon(step["unit"]).is_empty():
+			problems.append("%s summons the unknown %s" % [where, step["unit"]])
+		_check_effects(step.get("hit", []) + step.get("ally", []), where, problems)
+		_check_steps(step.get("end", []), where, problems)
+
+
+func _check_effects(effects: Array, where: String, problems: Array) -> void:
+	for eff in effects:
+		if not eff["do"] in EFFECTS:
+			problems.append("%s has the unknown effect %s" % [where, eff["do"]])
+
+
+# Two heroes facing each other on open ground, with nothing else about.
+func _duel(gap: float) -> Array:
+	var sim := Sim.new(5)
+	for id in sim.ents.keys():
+		if not sim.ents[id].kind in [Sim.Kind.HERO, Sim.Kind.KEEP]:
+			sim.ents.erase(id)
+	sim._ai = [null, null]
+	sim.next_wave = INF
+	var a: Sim.Ent = null
+	var b: Sim.Ent = null
+	for e: Sim.Ent in sim.ents.values():
+		if e.kind != Sim.Kind.HERO:
+			continue
+		if e.slot == 0:
+			a = e
+		elif e.slot == 1:
+			b = e
+		else:
+			e.alive = false
+			e.respawn = INF
+	a.peer = 1
+	b.peer = 2
+	a.pos = Vector2(51, 53)
+	b.pos = a.pos + Vector2(gap, 0)
+	a.facing = 0.0
+	for e: Sim.Ent in [a, b]:
+		e.max_hp = 5000.0
+		e.hp = 5000.0
+	return [sim, a, b]
+
+
+func _run_steps(sim: Sim, a: Sim.Ent, b: Sim.Ent, steps: Array) -> void:
+	Abilities.run(sim, steps, {"src": a.id, "team": a.team, "code": 0, "rank": 1, "from": a.pos, "at": b.pos,
+		"dir": (b.pos - a.pos).normalized(), "target": b.id})
+
+
+func _wait(sim: Sim, seconds: float) -> void:
+	for i in roundi(seconds * Cfg.TICK_RATE):
+		sim.step()
+
+
+func _effects() -> void:
+	print("== effects")
+	var d := _duel(4.0)
+	var hit := [{"do": "damage", "amt": 100.0, "kind": "true"}]
+	_run_steps(d[0], d[1], d[2], [{"do": "area", "shape": "cone", "length": 5.0, "angle": 40.0, "hit": hit}])
+	check(is_equal_approx(d[2].hp, 4900.0), "a cone hits what stands in front")
+	_run_steps(d[0], d[1], d[2], [{"do": "area", "shape": "circle", "radius": 2.0, "hit": hit}])
+	check(is_equal_approx(d[2].hp, 4900.0), "a small circle misses what stands outside")
+	_run_steps(d[0], d[1], d[2], [{"do": "area", "shape": "line", "length": 6.0, "width": 1.0, "after": 0.5, "hit": hit}])
+	_wait(d[0], 0.4)
+	var before: float = d[2].hp
+	_wait(d[0], 0.2)
+	check(before >= 4900.0 and d[2].hp <= 4801.0, "a delayed line lands on time")
+
+	d = _duel(5.0)
+	d[1].order = "idle"
+	_run_steps(d[0], d[1], d[2], [{"do": "shot", "speed": 20.0, "range": 8.0, "hit": [{"do": "stun", "time": 1.0}] + hit}])
+	_wait(d[0], 0.4)
+	check(d[2].stun > 0.0 and d[2].hp <= 4901.0, "a shot flies, hits and stuns")
+	d = _duel(5.0)
+	_run_steps(d[0], d[1], d[2], [{"do": "target", "hit": [{"do": "root", "time": 1.0}]}])
+	d[0].apply_command(2, {"t": "move", "x": d[2].pos.x + 5.0, "y": d[2].pos.y})
+	var held: Vector2 = d[2].pos
+	_wait(d[0], 0.8)
+	check(d[2].pos.distance_to(held) < 0.05, "a rooted hero cannot walk")
+	_wait(d[0], 1.0)
+	check(d[2].pos.distance_to(held) > 1.0, "and can once it wears off")
+
+	d = _duel(3.0)
+	_run_steps(d[0], d[1], d[2], [{"do": "target", "hit": [{"do": "shield", "amt": 60.0, "time": 2.0}] + hit}])
+	check(is_equal_approx(d[2].hp, 4960.0) and d[2].shield == 0.0, "a shield takes the damage first")
+	_run_steps(d[0], d[1], d[2], [{"do": "target", "hit": [{"do": "status", "id": "mark", "time": 5.0, "max": 3}]}])
+	_run_steps(d[0], d[1], d[2], [{"do": "target", "hit": [{"do": "status", "id": "mark", "time": 5.0, "max": 3},
+		{"do": "damage", "kind": "true", "per": ["mark", 50.0]}, {"do": "eat", "id": "mark"}]}])
+	check(is_equal_approx(d[2].hp, 4860.0) and Abilities.stacks(d[2], "mark") == 0, "marks build up and go off")
+	_run_steps(d[0], d[1], d[2], [{"do": "target", "hit": [{"do": "slow", "pct": 0.4, "time": 2.0}]}])
+	check(is_equal_approx(d[2].pace, 0.6), "a slow slows")
+	_run_steps(d[0], d[2], d[1], [{"do": "self", "hit": [{"do": "cleanse"}]}])
+	check(is_equal_approx(d[2].pace, 1.0), "a cleanse takes it off")
+	_run_steps(d[0], d[1], d[2], [{"do": "self", "hit": [{"do": "status", "id": "veil", "time": 5.0, "hidden": true}]}])
+	check(d[0].sees(d[2], d[1]) == false, "a hidden hero cannot be seen from three metres")
+	d[1].pos = d[2].pos - Vector2(1.5, 0)
+	check(d[0].sees(d[2], d[1]), "but can from close by")
+
+	d = _duel(4.0)
+	var from: Vector2 = d[1].pos
+	_run_steps(d[0], d[1], d[2], [{"do": "dash", "dist": 3.0, "speed": 15.0}, {"do": "blink", "to": "origin", "after": 1.0}])
+	_wait(d[0], 0.3)
+	check(d[1].pos.distance_to(from) > 2.7, "a dash covers its distance (%.1f)" % d[1].pos.distance_to(from))
+	d[1].order = "idle"
+	d[2].pos += Vector2(9, 0)
+	_wait(d[0], 0.8)
+	check(d[1].pos.distance_to(from) < 1.0, "and a delayed blink brings the hero back")
+
+	d = _duel(1.5)
+	d[0].damage(d[2], 100000.0, d[1].id, "true", Sim.Hit.SPELL)
+	check(not d[2].alive and d[1].kills == 1 and d[1].gold > 0.0, "a kill is credited and paid")
+
+	d = _duel(5.0)
+	_run_steps(d[0], d[1], d[2], [{"do": "zone", "at": "point", "radius": 2.0, "time": 2.0, "every": 0.5, "hit": hit}])
+	d[1].stun = 5.0
+	d[2].stun = 5.0
+	_wait(d[0], 2.5)
+	check(absf(5000.0 - d[2].hp - 400.0) < 15.0 and d[0].zones.is_empty(), "a zone ticks four times and goes (%.0f)" % (5000.0 - d[2].hp))
+
+
+func _hero_growth() -> void:
+	print("== learning and casting")
+	var d := _duel(2.0)
+	var sim: Sim = d[0]
+	var a: Sim.Ent = d[1]
+	sim.apply_command(1, {"t": "cast", "k": 0, "x": 53.0, "y": 53.0, "target": d[2].id})
+	check(a.casting.is_empty() and a.cds[0] == 0.0, "an ability must be learned first")
+	sim.apply_command(1, {"t": "learn", "k": 3})
+	check(a.ranks[3] == 0, "the ultimate waits for level six")
+	sim.apply_command(1, {"t": "learn", "k": 0})
+	check(a.ranks == [1, 0, 0, 0] and a.points == 0, "a skill point buys a rank")
+	var mana := a.mana
+	sim.apply_command(1, {"t": "cast", "k": 0, "x": 53.0, "y": 53.0, "target": d[2].id})
+	check(a.cds[0] > 0.0 and a.mana < mana, "casting costs mana and starts the cooldown")
+	sim._give_xp(a, 100000.0)
+	for i in 20:
+		for k in 4:
+			sim.learn(a, k)
+	check(a.level == Cfg.MAX_LEVEL and a.ranks == [5, 5, 5, 3] and a.points == 0, "a full hero knows everything (%s)" % str(a.ranks))
+	var used := 0
+	for faction in Cfg.FACTION_KEYS:
+		for cls in Cfg.CLASS_KEYS:
+			for k in 4:
+				used += int(_try_ability(faction, cls, k))
+	check(used == 60, "all sixty hero abilities can be cast and do something (%d)" % used)
+
+
+# Casts one ability at an enemy hero close by and reports whether anything came of it.
+func _try_ability(faction: String, cls: String, k: int) -> bool:
+	var other: String = Cfg.FACTION_KEYS.filter(func(f: String) -> bool: return f != faction)[0]
+	var sim := Sim.new(5, [{"slot": 0, "cls": cls, "peer": 1}, {"slot": 1, "cls": "tank", "peer": 2}], [faction, other])
+	var a := sim.hero_for_peer(1)
+	var b := sim.hero_for_peer(2)
+	a.pos = Vector2(51, 53)
+	b.pos = Vector2(53, 53)
+	a.ranks = [3, 3, 3, 2]
+	a.hp = a.max_hp * 0.5
+	a.mana = 1000.0
+	sim.events = []
+	if not Abilities.cast(sim, a, k, b.pos, b.id):
+		print("        %s %s %d would not cast" % [faction, cls, k])
+		return false
+	for i in 40:
+		sim.step()
+	for ev in sim.events:
+		if ev[0] in ["area", "dash", "blink", "status", "shield", "healed", "summon", "burst"] or (ev[0] == "hit" and ev[3] == a.id):
+			return true
+	print("        %s %s %d did nothing" % [faction, cls, k])
+	return false
+
+
+func _items() -> void:
+	print("== items")
+	var d := _duel(20.0)
+	var sim: Sim = d[0]
+	var a: Sim.Ent = d[1]
+	a.gold = 3000.0
+	sim.apply_command(1, {"t": "buy", "item": "boots"})
+	check(a.items.is_empty(), "the shop is only open at home")
+	a.pos = a.spawn
+	sim.apply_command(1, {"t": "buy", "item": "boots"})
+	check(a.items == ["boots"] and a.gold == 2600.0 and a.pace > 1.1, "boots cost gold and speed the hero up")
+	var dmg := a.dmg
+	sim.apply_command(1, {"t": "buy", "item": "whetstone"})
+	sim.apply_command(1, {"t": "buy", "item": "greatblade"})
+	check(a.items == ["boots", "greatblade"] and is_equal_approx(a.gold, 2600.0 - 1500.0) and is_equal_approx(a.dmg, dmg + 42.0),
+		"an item is built out of its parts (%s, %.0f gold left)" % [str(a.items), a.gold])
+	sim.apply_command(1, {"t": "sell", "i": 1})
+	check(a.items == ["boots", ""] and is_equal_approx(a.dmg, dmg), "a sold item takes its stats along")
+	a.hp = 100.0
+	a.max_hp = 700.0
+	sim.apply_command(1, {"t": "buy", "item": "draught"})
+	a.pos = Vector2(51, 53)
+	sim.apply_command(1, {"t": "use", "i": 1})
+	_wait(sim, 4.0)
+	check(a.hp > 160.0 and a.items[1] == "", "a draught heals and is used up (%.0f)" % a.hp)
+	sim.apply_command(1, {"t": "recall"})
+	_wait(sim, Cfg.RECALL_TIME + 0.1)
+	check(a.pos.distance_to(a.spawn) < 0.5, "recalling takes the hero home")
+
+
+func _factions() -> void:
+	print("== factions")
+	var sim := Sim.new(3, [], ["covenant", "bastion"])
+	var heroes := sim.ents.values().filter(func(e: Sim.Ent) -> bool: return e.kind == Sim.Kind.HERO)
+	check(heroes.all(func(e: Sim.Ent) -> bool: return e.faction == ["covenant", "bastion"][e.team]), "each team plays its own faction")
+	var twin: Sim = Sim.restore(sim.save())
+	check(twin.factions == ["covenant", "bastion"], "a save keeps the factions")
+	check(Rules.factions_for([{"team": 0, "faction": "covenant"}, {"team": 1, "faction": "horde"}]) == ["covenant", "horde"], "matchmaking gives teams the factions they asked for")
+	var clash := Rules.factions_for([{"team": 0, "faction": "horde"}, {"team": 1, "faction": "horde"}])
+	check(clash[0] != clash[1] and "horde" in clash, "two teams never play the same faction")
+
+
 func _saves() -> void:
 	print("== saves")
-	var sim := Sim.new(77, [{"slot": 0, "team": 0, "cls": "mage", "name": "Tester", "peer": 1}])
+	var sim := Sim.new(77, [{"slot": 0, "team": 0, "cls": "mage", "name": "Tester", "peer": 1}], ["horde", "covenant"])
 	for i in Cfg.TICK_RATE * 300:
 		sim.step()
 	var t := Time.get_ticks_usec()

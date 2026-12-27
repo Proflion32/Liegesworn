@@ -36,7 +36,7 @@ signal struck(id: int, amount: int, color: Color)
 signal shook(at: Vector3, strength: float)
 
 const STRUCTURES := [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE]
-const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP]
+const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP, Sim.Kind.SUMMON]
 
 var map: MapData
 var visuals := {}
@@ -55,6 +55,7 @@ var sfx: Sfx
 var _my_gold := -1.0
 var _reveal_in := 0.0
 var my_team := 0
+var factions: Array = Cfg.DEFAULT_FACTIONS
 var selected := {}
 
 
@@ -224,7 +225,7 @@ func _ring(root: Node3D, radius: float, color: Color, strength: float, notches :
 
 
 func make_hero(team: int, cls: String, radius: float, is_me: bool) -> Node3D:
-	var key := Models.hero_key(Cfg.TEAM_FACTIONS[team], cls)
+	var key := Models.hero_key(factions[team], cls)
 	var model := _rigged(key, Models.HERO_HEIGHT.get(key, 2.0))
 	if model == null:
 		model = _placeholder(team, radius * 2.0, 2.0)
@@ -233,7 +234,7 @@ func make_hero(team: int, cls: String, radius: float, is_me: bool) -> Node3D:
 
 
 func make_levy(team: int) -> Node3D:
-	var faction: String = Cfg.TEAM_FACTIONS[team]
+	var faction: String = factions[team]
 	var model := _rigged(faction + "/levy", Models.LEVY_HEIGHT[faction])
 	if model == null:
 		model = _placeholder(team, 0.5, 1.2)
@@ -242,7 +243,7 @@ func make_levy(team: int) -> Node3D:
 
 
 func _building(team: int, kind: String) -> Node3D:
-	var rel := "%s/%s.glb" % [Cfg.TEAM_FACTIONS[team], kind]
+	var rel := "%s/%s.glb" % [factions[team], kind]
 	var fit := Models.fitted(rel, WATCHTOWER_HEIGHT) if kind == "watchtower" else Models.fitted(rel, 0.0, Cfg.STRUCT_SIZE[kind])
 	if fit == null:
 		return null
@@ -273,7 +274,7 @@ func make_keep(team: int) -> Node3D:
 
 
 func make_unit(team: int, role: String) -> Node3D:
-	var faction: String = Cfg.TEAM_FACTIONS[team]
+	var faction: String = factions[team]
 	var info: Dictionary = Cfg.WORKER if role == "worker" else Cfg.SOLDIERS[role]
 	var model := _rigged("%s/%s" % [faction, Cfg.FACTION_UNITS[faction][role]], info["height"])
 	if model == null:
@@ -371,6 +372,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		v["alive"] = arr[i + 8] > 0.5
 		v["stun"] = arr[i + 9] > 0.5
 		v["progress"] = arr[i + 12]
+		v["flags"] = int(arr[i + 13])
+		v["shield"] = arr[i + 14]
 		if was_alive and not v["alive"]:
 			v["death_t"] = 0.0
 			v["dust"] = 0
@@ -397,8 +400,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			if rig != null:
 				effects.swing(rig)
 		elif ev[0] == "cast" and visuals.has(ev[1]):
-			_cast_fx(visuals[ev[1]], ev[2])
-			sfx.play("slam" if ev[2] == "slam" else "magic_cast", visuals[ev[1]]["target"])
+			_cast_fx(visuals[ev[1]], Cfg.ability(ev[2]))
+			sfx.play("magic_cast", visuals[ev[1]]["target"])
 		elif ev[0] == "lvl" and visuals.has(ev[1]):
 			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), 3.4, 0.8)
 			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#ffd65a"), 26, 0.6, 1.3)
@@ -702,10 +705,10 @@ func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: fl
 		rig.pose_idle()
 
 
-func _cast_fx(v: Dictionary, ability: String) -> void:
+func _cast_fx(v: Dictionary, ability: Dictionary) -> void:
 	var at: Vector3 = v["target"]
-	if ability == "slam":
-		var reach: float = Cfg.ABILITIES["slam"]["radius"]
+	if ability.get("look", {}).get("shape", "") == "quake":
+		var reach := 2.6
 		effects.shockwave(at, Color("#ffb14a"), reach * 2.6, 0.75, 1.0)
 		effects.dust(at + Vector3(0, 0.15, 0), Color("#b8a27c"), 26, reach * 2.2, 0.55, 1.1, true)
 		effects.sparks(at + Vector3(0, 0.3, 0), Color("#ffc066"), 30, 8.0, 0.55)
