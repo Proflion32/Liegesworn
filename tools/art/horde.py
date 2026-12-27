@@ -1374,7 +1374,7 @@ def bruiser_maul(h):
 
 
 def bonemender_staff(h):
-    ys = np.linspace(-0.8, 0.74, 24)
+    ys = np.linspace(-0.8, 0.88, 26)
     twist = lambda a: np.stack([0.012 * np.cos(ys * 13 + a), ys, 0.012 * np.sin(ys * 13 + a)], 1)
     for a in (0, 2.1, 4.2):
         tube(h, twist(a), 0.0125 * (1 + 0.3 * (ys > 0.5)), "wood", "root", 7)

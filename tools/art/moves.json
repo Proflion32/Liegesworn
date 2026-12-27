@@ -153,9 +153,9 @@
   "bulk": 0.02
  },
  "horde/bruiser": {
-  "idle": {"clip": "Idle", "hold": "shoulder", "lean": 6, "turn": {"Head": [-8, 0, 0]}},
+  "idle": {"clip": "Idle", "hold": "low", "lean": 6, "turn": {"Head": [-8, 0, 0]}},
   "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 12, "turn": {"Head": [-10, 0, 0]}},
-  "run": {"clip": "Jog_Fwd", "hold": "ready", "speed": 0.72, "lean": 16, "turn": {"Head": [-14, 0, 0]}},
+  "run": {"clip": "Jog_Fwd", "hold": "low", "speed": 0.72, "lean": 16, "turn": {"Head": [-14, 0, 0]}},
   "attacks": ["leap", "wheel", "chop"],
   "two_handed": true,
   "padding": 0.08,
