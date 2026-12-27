@@ -201,7 +201,7 @@
   "idle": {"clip": "Zombie_Idle", "hold": "low", "lean": 2},
   "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 12},
   "run": {"clip": "Sprint", "hold": "ready", "lean": 18, "speed": 0.8, "turn": {"Head": [-14, 0, 0]}},
-  "attacks": ["ram", "chop"],
+  "attacks": ["chop", "wheel"],
   "two_handed": true,
   "padding": 0.06,
   "bulk": 0.06

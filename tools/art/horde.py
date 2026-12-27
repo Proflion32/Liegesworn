@@ -1016,7 +1016,7 @@ def worker(h):
     head, chest = h.at("Head"), h.at("spine_03")
     band(h, flesh, head + [0, 0.115, -0.015], head + [0, 0.16, -0.015], cuff(0, 1, 0.02, 0.15), "wrapping", ("Head",), 24)
     crest(h, 3, (2.0, 2.6), 0.11, 0.026, 3, droop=0.5, lean=-0.3)
-    skirt(h, flesh, "hide", 0.46, 0.22, 5, 0.06)
+    skirt(h, flesh, "hide", 0.36, 0.3, 6, 0.09, off=0.03)
     belt(h, flesh, 0.02, 0.09, "leather", 0.032)
     back = chest + [0, 0.0, -0.25]
     turned(h, back, UP, [(0.09, -0.2), (0.13, -0.19), (0.15, -0.05), (0.165, 0.13), (0.178, 0.14), (0.178, 0.17), (0.15, 0.17), (0.14, 0.1)], "wood", "spine_03", 18)
@@ -1168,7 +1168,7 @@ def ravager(h):
 
 
 def hurler(h):
-    """A quarryman with a net of boulders on his back."""
+    """A quarryman with a load of boulders strapped to his back."""
     flesh = Flesh(h)
     head, chest = h.at("Head"), h.at("spine_03")
     whiskers(h, 0.2, 0.028, 9)
@@ -1179,8 +1179,6 @@ def hurler(h):
     pack = chest + [0, 0.02, -0.29]
     for at, size in (((0, -0.1, 0.02), 0.15), ((-0.12, 0.08, 0.03), 0.12), ((0.12, 0.07, 0.02), 0.125), ((0, 0.2, 0.03), 0.1)):
         rock(h, pack + at, size, "spine_03", rng)
-    for y, r in ((-0.1, 0.155), (0.07, 0.225)):
-        turned(h, pack + [0, y, 0.01], UP, [(r - 0.01, 0), (r, 0.006), (r, 0.022), (r - 0.01, 0.028)], "wrapping", "spine_03", 18, 1.0)
     for s in (-1, 1):
         strap(h, flesh, (h.at("pelvis")[1] + 0.2, chest[1] + 0.14), (s * 0.15, s * 0.14), "leather", 0.03)
     for s in "lr":
