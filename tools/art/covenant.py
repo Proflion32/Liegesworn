@@ -14,7 +14,7 @@ LENGTHS = {"hips": ("thigh",), "legs": ("calf", "foot"), "torso": ("spine_01", "
            "neck": ("Head",), "shoulders": ("upperarm",), "arms": ("lowerarm", "hand")}
 FABRICS = {"robe": 512, "under": 512, "mantle": 256, "hood": 256, "wing": 512, "veil": 256, "lining": 128, "sash": 256, "tail": 256}
 MASKS = ("moon", "void", "moth", "tear", "slit")
-SIZES = {**FABRICS, **{m: 512 for m in MASKS}, "brass": 256, "plate": 256, "glow": 64, "porcelain": 128, "shadow": 64}
+SIZES = {**FABRICS, **{m: 512 for m in MASKS}, "brass": 256, "plate": 256, "glow": 64, "porcelain": 128, "shadow": 64, "stone": 512, "wax": 64}
 BRASS = "#c9974a"
 TEAL = "#6ff2dc"
 
@@ -610,6 +610,112 @@ WEAR = {f.__name__: f for f in (mask, helm, hood, collar, mantle, skirt, wings, 
                                 pauldrons, moon_crown, halo, antennae, brim, scarf)}
 
 
+# Base dressing, built by build_props.py in real metres.
+
+def block(p, low, high, tile="stone", taper=0.0, lean=(0.0, 0.0), chip=0.012, seed=0):
+    """A weathered stone: a box with rounded, slightly uneven edges."""
+    (x0, y0, z0), (x1, y1, z1) = low, high
+    rng = np.random.default_rng(seed)
+    a = np.linspace(0, 2 * np.pi, 32, endpoint=False)
+    square = np.maximum(np.abs(np.cos(a)), np.abs(np.sin(a))) ** -0.86
+    wobble = 1 + chip * rng.normal(size=(9, 32)).cumsum(0) * 0.4
+    rings = []
+    for i, t in enumerate(np.linspace(0, 1, 9)):
+        pinch = (1 - taper * t) * (1 - 0.06 * (abs(2 * t - 1) ** 8))
+        mid = np.array([(x0 + x1) / 2 + lean[0] * t, (z0 + z1) / 2 + lean[1] * t])
+        r = square * wobble[i] * pinch
+        rings.append(np.stack([mid[0] + (x1 - x0) / 2 * r * np.cos(a), np.full(32, y0 + (y1 - y0) * t), mid[1] + (z1 - z0) / 2 * r * np.sin(a)], 1))
+    rings = [rings[0] * [0, 1, 0] + [(x0 + x1) / 2, 0, (z0 + z1) / 2]] + rings
+    rings.append(rings[-1] * [0, 1, 0] + [(x0 + x1) / 2 + lean[0], 0, (z0 + z1) / 2 + lean[1]])
+    sheet(p, rings, tile, rigid(p, "root"), True, lining=None, axis=((x0 + x1) / 2, 0, (z0 + z1) / 2))
+
+
+def candle(p, at, height, radius=0.035):
+    weigh = rigid(p, "root")
+    turned(p, np.array(at), [(radius * 1.15, 0), (radius, 0.02), (radius * 0.95, height - 0.01), (radius * 0.6, height), (0.001, height - 0.008)], "wax", weigh, seg=12)
+    turned(p, np.array(at) + [0, height, 0], [(0.004, 0), (0.017, 0.03), (0.011, 0.065), (0.001, 0.1)], "glow", weigh, seg=8)
+
+
+def pennant(p, at, width, length, tile="sash", way=(1, 0, 0), sway=0.05):
+    s, way = np.linspace(-1, 1, 11), np.asarray(way, float)
+    rows = []
+    for t in np.linspace(0, 1, 15):
+        y = -length * t - 0.12 * length * t ** 5 * (1 - np.abs(s)) - 0.05 * width * (1 - s ** 2) * (1 - t)
+        rows.append(np.array(at) + way * (s * width / 2 * (1 - 0.12 * t))[:, None] + np.stack([0 * s, y, sway * t * np.sin(s * 5 + t * 3)], 1))
+    sheet(p, rows, tile, rigid(p, "root"), lining=tile, axis=np.array(at) - np.cross(way, [0, 1, 0]))
+
+
+def lantern_post(p):
+    weigh = rigid(p, "root")
+    block(p, (-0.26, 0, -0.26), (0.26, 0.2, 0.26))
+    block(p, (-0.17, 0.18, -0.17), (0.17, 0.42, 0.17), taper=0.25, seed=2)
+    tube(p, [(0, 0.4, 0), (0, 1.3, 0), (0, 2.2, 0)], [0.05, 0.038, 0.034], "brass", weigh, 12)
+    for y in (0.46, 1.25, 2.05):
+        turned(p, np.array([0, y, 0]), [(0.04, -0.05), (0.07, -0.02), (0.07, 0.02), (0.04, 0.05)], "brass", weigh, seg=16)
+    crescent(p, (0.22, 2.48, 0), 0.32, 0.075, 0.03, weigh, gap=0.75, turn=-0.75)
+    lantern(p, "root", (0.36, 2.12, 0), 3.0, 0.12)
+    pennant(p, (0, 1.98, 0.05), 0.3, 0.75)
+
+
+def moon_gate(p):
+    """A round gate over a lane: a great brass moon standing on two carved piers."""
+    weigh = rigid(p, "root")
+    for s in (-1, 1):
+        x = s * 2.75
+        block(p, (x - 0.55, 0, -0.55), (x + 0.55, 0.35, 0.55), seed=3 + s)
+        block(p, (x - 0.38, 0.33, -0.38), (x + 0.38, 1.9, 0.38), taper=0.18, seed=6 + s)
+        block(p, (x - 0.42, 1.86, -0.42), (x + 0.42, 2.12, 0.42), seed=9 + s)
+        lantern(p, "root", (s * 2.15, 2.45, 0), 3.4, 0.16)
+        pennant(p, (x, 1.84, 0.46), 0.46, 1.15)
+        candle(p, (x - s * 0.36, 0.35, 0.44), 0.2, 0.045)
+        candle(p, (x - s * 0.22, 0.35, 0.47), 0.13, 0.045)
+    crescent(p, (0, 3.1, 0), 2.6, 0.4, 0.14, weigh, gap=0.3, turn=np.pi)
+    crescent(p, (0, 3.1, 0), 2.18, 0.07, 0.06, weigh, gap=0.5, turn=np.pi)
+    turned(p, np.array([0, 5.5, 0]), [(0.001, -0.3), (0.16, -0.1), (0.2, 0.0), (0.16, 0.1), (0.001, 0.3)], "glow", weigh, seg=16)
+
+
+def standing_stone(p):
+    block(p, (-0.42, -0.05, -0.27), (0.42, 1.9, 0.27), taper=0.34, lean=(0.1, 0.05), chip=0.02, seed=12)
+    crescent(p, (0.05, 1.2, 0.235), 0.15, 0.05, 0.04, rigid(p, "root"), gap=0.9, turn=0.4, tile="glow")
+    for i, (x, z, k) in enumerate(((-0.6, 0.25, 0.22), (0.56, 0.3, 0.17), (0.35, 0.46, 0.12))):
+        block(p, (x - k, -0.03, z - k), (x + k, k * 1.3, z + k), taper=0.3, chip=0.03, seed=20 + i)
+    candle(p, (-0.25, 0, 0.42), 0.15)
+    candle(p, (-0.13, 0, 0.47), 0.09)
+
+
+def candle_altar(p):
+    weigh = rigid(p, "root")
+    block(p, (-0.75, 0, -0.4), (0.75, 0.22, 0.4), seed=31)
+    block(p, (-0.5, 0.2, -0.26), (0.5, 0.72, 0.26), taper=0.12, seed=32)
+    block(p, (-0.66, 0.7, -0.36), (0.66, 0.84, 0.36), seed=33)
+    crescent(p, (0, 1.24, -0.08), 0.34, 0.1, 0.04, weigh, gap=0.8)
+    turned(p, np.array([0, 1.24, -0.08]), [(0.001, -0.12), (0.085, -0.08), (0.12, 0), (0.085, 0.08), (0.001, 0.12)], "glow", weigh, seg=16)
+    for x, z, k in ((-0.52, 0.1, 0.24), (-0.4, 0.2, 0.14), (0.5, 0.06, 0.28), (0.38, 0.2, 0.17), (0.26, 0.24, 0.1)):
+        candle(p, (x, 0.84, z), k, 0.04)
+    pennant(p, (0, 0.8, 0.37), 0.5, 0.42, "sash")
+
+
+def cloth_line(p):
+    """Washed moon cloths and small lights on a cord between two posts."""
+    weigh = rigid(p, "root")
+    for s in (-1, 1):
+        block(p, (s * 1.7 - 0.2, 0, -0.2), (s * 1.7 + 0.2, 0.28, 0.2), seed=41 + s)
+        tube(p, [(s * 1.7, 0.25, 0), (s * 1.72, 1.4, 0), (s * 1.7, 2.35, 0)], [0.055, 0.045, 0.04], "brass", weigh, 10)
+        crescent(p, (s * 1.7, 2.52, 0), 0.16, 0.05, 0.02, weigh, gap=0.8)
+    x = np.linspace(-1.7, 1.7, 25)
+    line = np.stack([x, 2.3 - 0.22 * (1 - (x / 1.7) ** 2), 0 * x], 1)
+    tube(p, line, 0.014, "brass", weigh, 6)
+    for i, (at, length, tile) in enumerate(((-1.2, 1.1, "tail"), (-0.42, 1.35, "robe"), (0.4, 1.2, "tail"), (1.18, 1.0, "robe"))):
+        pennant(p, (at, 2.3 - 0.22 * (1 - (at / 1.7) ** 2) - 0.01, 0), 0.62, length, tile, sway=0.07)
+    for at in (-0.81, 0.0, 0.79):
+        lantern(p, "root", (at, 1.98 - 0.22 * (1 - (at / 1.7) ** 2), 0.0), 1.5, 0.17)
+
+
+PROPS = {f"covenant/dress/{name}": build for name, build in (
+    ("lantern-post", lantern_post), ("moon-gate", moon_gate), ("standing-stone", standing_stone), ("candle-altar", candle_altar),
+    ("cloth-line", cloth_line))}
+
+
 # Painted swatches. Each returns colour, normal, surface (occlusion, roughness, metalness) and glow images.
 
 def noise(side, scale, seed, stretch=1):
@@ -770,8 +876,24 @@ def visage(style, spec, side):
 SIZES["plume"] = 128
 
 
+def stone(side):
+    """Blue-violet slate with brushed planes, light worn patches and moss in the joints, like the painted buildings."""
+    down, across = np.mgrid[0:side, 0:side] / side
+    planes = np.round((noise(side, 90, 51) + noise(side, 40, 52)) * 7) / 7
+    tone = 0.84 + 0.5 * planes + 0.3 * noise(side, 14, 53, 2) + 0.14 * noise(side, 4, 54)
+    img = rgb("#6d6790") * tone[..., None]
+    img += np.clip(tone - 0.95, 0, 1)[..., None] * rgb("#cfd2ff") * 0.35
+    moss = np.clip((noise(side, 60, 55) + 0.5 * noise(side, 12, 56) - 0.27 + 0.16 * down) * 7, 0, 0.85)[..., None]
+    img += (rgb("#5f8a5c") * (0.8 + 0.6 * noise(side, 7, 57)[..., None]) - img) * moss
+    return finish(img, 0.92)
+
+
 def swatch(name, spec, side):
     c = spec["colours"]
+    if name == "stone":
+        return stone(side)
+    if name == "wax":
+        return finish(np.ones((side, side, 1)) * rgb("#efe6d2"), 0.6)
     if name == "wing":
         return wing(spec, side)
     if name in MASKS:
