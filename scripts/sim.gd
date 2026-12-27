@@ -85,6 +85,13 @@ class Ent:
 	var camp := -1
 
 
+# What a save holds besides the units, the map and the computer commanders.
+const SAVED := ["time", "tick", "next_id", "projectiles", "_next_projectile", "next_wave", "winner", "team_kills", "gold", "upgrades",
+	"commander_peer", "gold_mined", "camp_respawn"]
+const ID_GAP := 1000
+
+static var _fields := []
+
 var map: MapData
 var time := 0.0
 var tick := 0
@@ -104,6 +111,60 @@ var gold_mined := [0.0, 0.0]
 var _builders := {}
 var _ai: Array = []
 var camp_respawn: Array = []
+
+
+func save() -> PackedByteArray:
+	var state := {"seed": map.seed_value, "rng": rng.state, "occupied": map.occupied}
+	for key in SAVED:
+		state[key] = get(key)
+	state["ents"] = ents.values().map(func(e: Ent) -> Array: return _ent_fields().map(func(key: String) -> Variant: return e.get(key)))
+	state["ai"] = _ai.map(func(ai: CommanderAI) -> int: return ai.attack_lane if ai != null else -1)
+	return var_to_bytes(state)
+
+
+static func restore(bytes: PackedByteArray) -> RefCounted:
+	var state: Dictionary = bytes_to_var(bytes)
+	var sim := new(state["seed"])
+	sim.rng.state = state["rng"]
+	sim.map.set_occupied(state["occupied"])
+	for key in SAVED:
+		sim.set(key, state[key])
+	sim.ents = {}
+	for row in state["ents"]:
+		var e := Ent.new()
+		var fields := _ent_fields()
+		for i in fields.size():
+			e.set(fields[i], row[i])
+		sim.ents[e.id] = e
+	for team in 2:
+		sim._ai[team] = CommanderAI.new(sim, team) if state["ai"][team] >= 0 else null
+		if sim._ai[team] != null:
+			sim._ai[team].attack_lane = state["ai"][team]
+	return sim
+
+
+static func _ent_fields() -> Array:
+	if _fields.is_empty():
+		for p in Ent.new().get_property_list():
+			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				_fields.append(p["name"])
+	return _fields
+
+
+# Starts numbering well past anything already handed out, so nothing made from here on is mistaken for something the
+# players saw after the save was taken.
+func skip_ids() -> void:
+	next_id += ID_GAP
+	_next_projectile += ID_GAP
+
+
+func change_peer(from: int, to: int) -> void:
+	var hero := hero_for_peer(from)
+	if hero != null:
+		hero.peer = to
+	var team := commander_peer.find(from)
+	if team >= 0:
+		commander_peer[team] = to
 
 
 func _init(map_seed: int = 1, slots: Array = []) -> void:

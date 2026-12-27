@@ -41,6 +41,8 @@ func _init() -> void:
 		sim.step()
 	check(me.pos.distance_to(goal) < start.distance_to(goal) - 3.0, "move order: hero walked toward the goal (%.1f -> %.1f)" % [start.distance_to(goal), me.pos.distance_to(goal)])
 
+	_saves()
+
 	print("== full bot match (8 simulated minutes)")
 	var t0 := Time.get_ticks_msec()
 	var max_levies := 0
@@ -219,3 +221,20 @@ func _init() -> void:
 	else:
 		print("%d TEST(S) FAILED" % failures)
 		quit(1)
+
+
+func _saves() -> void:
+	print("== saves")
+	var sim := Sim.new(77, [{"slot": 0, "team": 0, "cls": "mage", "name": "Tester", "peer": 1}])
+	for i in Cfg.TICK_RATE * 300:
+		sim.step()
+	var t := Time.get_ticks_usec()
+	var bytes := sim.save()
+	var took := (Time.get_ticks_usec() - t) / 1000.0
+	var twin: Sim = Sim.restore(bytes)
+	check(took < 25.0, "a save takes %.1f ms, %d KB, %d KB packed" % [took, bytes.size() / 1024, bytes.compress(FileAccess.COMPRESSION_ZSTD).size() / 1024])
+	sim.snapshot()
+	for i in Cfg.TICK_RATE * 60:
+		sim.step()
+		twin.step()
+	check(var_to_bytes(sim.snapshot()) == var_to_bytes(twin.snapshot()), "a match restored from its save plays out exactly the same")

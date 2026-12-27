@@ -51,7 +51,8 @@ lobbies, so there is no server to run: players join the fullest lobby near their
 rank gap widens the longer you wait. A full match starts at once, a short-handed one after 20 to 45 seconds with bots in the empty
 places. The lobby then splits teams by rank, role and class and picks a host by weighing how fast each machine runs the
 simulation (`scripts/hardware.gd`) against Steam's ping estimates to everyone else (`scripts/match_rules.gd`). If that host
-cannot be reached, the others go back to the pool. Ratings are kept on the player's own machine (`scripts/rank.gd`).
+cannot be reached, the others go back to the pool. If the host leaves mid-match, the next best
+machine takes over from a save it is sent every second, behind a waiting screen (`scripts/succession.gd`). Ratings are kept on the player's own machine (`scripts/rank.gd`).
 
 Online play goes through Steam (the Spacewar test app, 480) with the GodotSteam plug-in, which the build
 fetches into `addons/godotsteam` (`python tools/fetch_godotsteam.py` when running from source); direct IP host/join

@@ -5,6 +5,7 @@ const Sim = preload("res://scripts/sim.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const CommandCard = preload("res://scripts/command_card.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
+const WaitingScreen = preload("res://scripts/waiting_screen.gd")
 const ControlsMenu = preload("res://scripts/controls_menu.gd")
 
 signal ability_pressed
@@ -31,6 +32,7 @@ var end_panel: PanelContainer
 var pause_panel: PanelContainer
 var paused := false
 var _alert: Label
+var _waiting: WaitingScreen
 var _alert_t := 0.0
 var lbl_end: Label
 
@@ -291,7 +293,7 @@ func _build_pause() -> void:
 	title.add_theme_color_override("font_color", Ui.GOLD)
 	vb.add_child(title)
 	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())], ["Graphics", Callable()],
-			["Leave match" if Net.plan.is_empty() else "Leave (counts as a loss)", func(): leave_pressed.emit()]]:
+			[_leave_text(), func(): leave_pressed.emit()]]:
 		var b := Button.new()
 		b.text = item[0]
 		b.custom_minimum_size = Vector2(0, 46)
@@ -300,6 +302,26 @@ func _build_pause() -> void:
 		else:
 			b.pressed.connect(item[1])
 		vb.add_child(b)
+
+
+func _leave_text() -> String:
+	return "Leave match" if Net.plan.is_empty() else "Leave (counts as a loss)"
+
+
+func show_waiting(roll: Dictionary) -> void:
+	if _waiting == null:
+		UiSound.play("alert")
+		_waiting = WaitingScreen.new(_leave_text())
+		_waiting.continue_pressed.connect(Net.succession.ready_up)
+		_waiting.leave_pressed.connect(func(): leave_pressed.emit())
+		add_child(_waiting)
+	_waiting.show_roll(roll)
+
+
+func hide_waiting() -> void:
+	if _waiting != null:
+		_waiting.queue_free()
+		_waiting = null
 
 
 func toggle_pause() -> void:

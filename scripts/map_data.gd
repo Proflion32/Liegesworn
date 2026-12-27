@@ -53,6 +53,13 @@ func occupy(center: Vector2, radius: float, on: bool) -> void:
 			astar.set_point_solid(Vector2i(x, y), blocks(tiles[i]) or occupied[i] > 0)
 
 
+func set_occupied(cells: PackedByteArray) -> void:
+	for i in cells.size():
+		if cells[i] != occupied[i]:
+			astar.set_point_solid(Vector2i(i % w, i / w), blocks(tiles[i]) or cells[i] > 0)
+	occupied = cells
+
+
 func _generate() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value

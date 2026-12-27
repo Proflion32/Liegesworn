@@ -110,11 +110,10 @@ static func _unfairness(teams: Array, commanders: Array) -> float:
 	return absf(strength[0] - strength[1]) + REPEAT_CLASS * repeats + 0.5 * BOT_RANK * absi(teams[0].size() - teams[1].size())
 
 
-# The player whose machine and place in the network suit hosting best. `ping` gives the milliseconds between two
+# The players from best to worst suited to host, by machine and place in the network. `ping` gives the milliseconds between two
 # players, or less than zero when unknown.
-static func pick_host(players: Array, ping: Callable) -> Dictionary:
-	var best := {}
-	var most := -INF
+static func host_order(players: Array, ping: Callable) -> Array:
+	var scores := {}
 	for p in players:
 		var pings := pings_to(p, players, ping)
 		var score := float(p["hardware"]) - MEAN_PING_COST * _mean(pings) - WORST_PING_COST * float(pings.max() if not pings.is_empty() else 0.0)
@@ -122,10 +121,10 @@ static func pick_host(players: Array, ping: Callable) -> Dictionary:
 			score -= 1000.0
 		if players.any(func(other: Dictionary) -> bool: return p["id"] in other["avoid"]):
 			score -= 10000.0
-		if score > most:
-			most = score
-			best = p
-	return best
+		scores[p["id"]] = score
+	var order := players.duplicate()
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return scores[a["id"]] > scores[b["id"]])
+	return order
 
 
 static func pings_to(host: Dictionary, players: Array, ping: Callable) -> Array:

@@ -13,6 +13,8 @@ const INTRO_SECONDS := 45.0
 const MOVE_COLOR := Color("#4ade80")
 const ATTACK_COLOR := Color("#f87171")
 const ALERT_AREA := 16.0
+# Seconds between updates while the match is held, to show the others their host is there.
+const HELD_SNAPSHOT := 0.5
 const ALERT_COOLDOWN := 20.0
 const COMMANDED := [Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.KEEP]
 const FIGHTERS := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.SOLDIER]
@@ -31,6 +33,8 @@ var my_hero_id := -1
 var hero_info := {}
 var authority := true
 var _acc := 0.0
+# The match is standing still while players find their new host.
+var _held := false
 var _attack_mode := false
 var last_snap := {}
 # How far a finished ranked match moved the player's rating.
@@ -77,11 +81,34 @@ func setup(params: Dictionary) -> void:
 	if commander != null:
 		world.hurt.connect(_on_hurt)
 	hud.leave_pressed.connect(func(): exit_to_menu.emit())
+	Net.succession.waiting.connect(hud.show_waiting)
+	Net.succession.resumed.connect(hud.hide_waiting)
 	Net.game = self
 	if not authority:
 		Net.snapshot_received.connect(_on_snapshot)
 	if authority:
 		_publish(sim.snapshot())
+
+
+func save() -> PackedByteArray:
+	return sim.save()
+
+
+# Becomes the host, carrying on from a save made by the one who left. `was` is the peer id this player had until now.
+func take_over(saved: PackedByteArray, was: int) -> void:
+	Net.snapshot_received.disconnect(_on_snapshot)
+	sim = Sim.restore(saved)
+	sim.skip_ids()
+	authority = true
+	_held = true
+	on_peer_left(1)
+	sim.change_peer(was, 1)
+	my_peer = 1
+
+
+func resume() -> void:
+	_held = false
+	_acc = 0.0
 
 
 func apply_command(peer: int, cmd: Dictionary) -> void:
@@ -114,6 +141,11 @@ func _physics_process(delta: float) -> void:
 	if not authority or sim == null or (hud != null and hud.paused and not Net.online):
 		return
 	_acc += delta
+	if _held:
+		if _acc >= HELD_SNAPSHOT:
+			_acc = 0.0
+			_publish(sim.snapshot())
+		return
 	var steps := 0
 	while _acc >= Cfg.TICK_DT and steps < 4:
 		_acc -= Cfg.TICK_DT

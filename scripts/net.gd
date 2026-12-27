@@ -4,6 +4,7 @@ const Cfg = preload("res://scripts/config.gd")
 const SteamPeer = preload("res://scripts/steam_peer.gd")
 const Matchmaker = preload("res://scripts/matchmaker.gd")
 const Rank = preload("res://scripts/rank.gd")
+const Succession = preload("res://scripts/succession.gd")
 const Hardware = preload("res://scripts/hardware.gd")
 const SteamLobby = preload("res://scripts/steam_lobby.gd")
 
@@ -26,6 +27,7 @@ var game: Node = null
 var steam: SteamLobby
 var on_steam := false
 var matchmaker: Matchmaker
+var succession: Succession
 var rank := Rank.new()
 var hardware := Hardware.new()
 # The ranked match being gathered or played.
@@ -50,6 +52,9 @@ func _ready() -> void:
 	add_child(matchmaker)
 	matchmaker.found.connect(_on_match_found)
 	matchmaker.progress.connect(func(text: String): status.emit(text))
+	succession = Succession.new(self)
+	add_child(succession)
+	succession.failed.connect(_end_match)
 	steam.entered.connect(_on_steam_entered)
 	steam.lobbies_found.connect(func(list: Array): steam_lobbies.emit(list))
 	steam.invite_accepted.connect(func(id: int): steam_join(id, profile["name"], profile["cls"], profile["role"]))
@@ -60,7 +65,7 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Could not connect to the host."))
-	multiplayer.server_disconnected.connect(func(): _on_host_lost())
+	multiplayer.server_disconnected.connect(func(): host_lost.call_deferred())
 
 
 # Joins the pool of players looking for a ranked match.
@@ -132,18 +137,27 @@ func finish_match(won: bool) -> float:
 	return rank.finish(won)
 
 
-func _on_host_lost() -> void:
+func host_lost() -> void:
 	if _gathering > 0.0:
 		_requeue(plan["host"])
 		return
 	var in_match := game != null
 	if in_match and int(game.last_snap.get("winner", -1)) >= 0:
 		return
-	rank.cancel()
+	if in_match and succession.next_host():
+		return
 	var msg := "The host left the game." if plan.is_empty() else "The host left, so the match does not count."
-	_fail(msg)
 	if in_match:
-		match_lost.emit(msg)
+		_end_match(msg)
+	else:
+		_fail(msg)
+
+
+# Leaves a match that nobody can carry on with. It does not count.
+func _end_match(msg: String) -> void:
+	rank.cancel()
+	_fail(msg)
+	match_lost.emit(msg)
 
 
 func _begin_ranked() -> void:
@@ -245,6 +259,8 @@ func _process(delta: float) -> void:
 	if peer is SteamPeer and peer.is_connecting_timed_out():
 		if _gathering > 0.0:
 			_requeue(plan["host"])
+		elif game != null:
+			host_lost()
 		else:
 			_fail("The host did not answer through Steam.")
 
@@ -256,6 +272,7 @@ func steam_find() -> void:
 
 func leave() -> void:
 	matchmaker.stop()
+	succession.stop()
 	plan = {}
 	_queued = false
 	_gathering = 0.0
@@ -271,6 +288,8 @@ func leave() -> void:
 
 
 func _on_connected() -> void:
+	if game != null:
+		return
 	status.emit("Connected. Waiting for the host to start...")
 	if not plan.is_empty():
 		return
@@ -338,6 +357,7 @@ func host_start() -> void:
 	if on_steam:
 		steam.set_open(false)
 	multiplayer.multiplayer_peer.refuse_new_connections = true
+	succession.begin(plan.get("heirs", []).map(func(id: String) -> int: return int(id)))
 	begin_match.rpc(randi() % 1000000 + 1, players)
 
 
@@ -358,7 +378,7 @@ func send_command(cmd: Dictionary) -> void:
 	if is_host():
 		if game != null:
 			game.apply_command(my_id(), cmd)
-	else:
+	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		recv_command.rpc_id(1, cmd)
 
 

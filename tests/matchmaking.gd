@@ -2,6 +2,7 @@ extends SceneTree
 
 # Matchmaking from the start button to the first snapshot, with many players in one process over a pretend Steam.
 
+const Sim = preload("res://scripts/sim.gd")
 const Net = preload("res://scripts/net.gd")
 const Rules = preload("res://scripts/match_rules.gd")
 const Rank = preload("res://scripts/rank.gd")
@@ -24,15 +25,48 @@ class FixedHardware extends Hardware:
 		return fixed
 
 
+# Plays the match without drawing it.
 class FakeGame extends Node:
 	var last_snap := {}
 	var commands := []
+	var net: Net
+	var sim: Sim
+	var held := false
+
+	func _init(owner_net: Net, params: Dictionary) -> void:
+		net = owner_net
+		if params["host"]:
+			sim = Sim.new(params["seed"], params["slots"])
+		net.snapshot_received.connect(func(snap: Dictionary): last_snap = snap)
 
 	func apply_command(peer: int, cmd: Dictionary) -> void:
 		commands.append([peer, cmd])
+		sim.apply_command(peer, cmd)
 
-	func on_peer_left(_peer: int) -> void:
-		pass
+	func on_peer_left(peer: int) -> void:
+		var hero := sim.hero_for_peer(peer)
+		if hero != null:
+			hero.peer = 0
+		sim.commander_left(peer)
+
+	func save() -> PackedByteArray:
+		return sim.save()
+
+	func take_over(saved: PackedByteArray, was: int) -> void:
+		sim = Sim.restore(saved)
+		held = true
+		on_peer_left(1)
+		sim.change_peer(was, 1)
+
+	func resume() -> void:
+		held = false
+
+	func _process(_delta: float) -> void:
+		if sim != null and net.game == self:
+			if not held:
+				sim.step()
+			last_snap = sim.snapshot()
+			net.broadcast_snapshot(last_snap)
 
 
 class Client:
@@ -42,6 +76,8 @@ class Client:
 	var started := {}
 	var snaps := []
 	var lost := ""
+	var roll := {}
+	var presses := true
 
 
 func check(cond: bool, what: String) -> void:
@@ -60,6 +96,10 @@ func _init() -> void:
 	await _host_out_of_reach()
 	await _third_commander()
 	await _cancel()
+	await _host_quits()
+	await _host_vanishes()
+	await _two_hosts_vanish()
+	await _connection_lost()
 	print("\n%s" % ("ALL TESTS PASSED" if failures == 0 else "%d FAILED" % failures))
 	quit(0 if failures == 0 else 1)
 
@@ -75,12 +115,12 @@ func _rules() -> void:
 	var near := func(a: Dictionary, b: Dictionary) -> float: return absf(a["x"] - b["x"])
 	var players := [_player(1, {"hardware": 100.0, "x": 260.0}), _player(2, {"hardware": 70.0, "x": 20.0}),
 		_player(3, {"hardware": 60.0, "x": 0.0}), _player(4, {"hardware": 10.0, "x": 10.0})]
-	check(Rules.pick_host(players, near)["id"] == "2", "a strong machine far from everyone loses to a good one nearby")
+	check(Rules.host_order(players, near)[0]["id"] == "2", "a strong machine far from everyone loses to a good one nearby")
 	players[0]["x"] = 40.0
-	check(Rules.pick_host(players, near)["id"] == "1", "the strongest machine hosts when it is close enough")
+	check(Rules.host_order(players, near)[0]["id"] == "1", "the strongest machine hosts when it is close enough")
 	players[2]["avoid"] = ["1"]
-	check(Rules.pick_host(players, near)["id"] == "2", "a host someone could not reach is passed over")
-	check(Rules.pick_host([_player(1, {"hardware": 90.0}), _player(2)], func(_a, _b) -> float: return -1.0)["id"] == "1", "hardware decides when pings are unknown")
+	check(Rules.host_order(players, near)[0]["id"] == "2", "a host someone could not reach is passed over")
+	check(Rules.host_order([_player(1, {"hardware": 90.0}), _player(2)], func(_a, _b) -> float: return -1.0)[0]["id"] == "1", "hardware decides when pings are unknown")
 	var mixed := []
 	for i in 10:
 		mixed.append(_player(i, {"rank": 800.0 + i * 60.0, "cls": Rules.Cfg.CLASS_KEYS[i % 5]}))
@@ -132,9 +172,13 @@ func _client(hub: FakeSteam.Hub, hardware: float, place: Vector2, rating := 1000
 	c.net.steam.use(c.steam)
 	c.net.match_started.connect(func(params: Dictionary):
 		c.started = params
-		c.net.game = FakeGame.new()
+		c.net.game = FakeGame.new(c.net, params)
 		home.add_child(c.net.game))
 	c.net.snapshot_received.connect(func(snap: Dictionary): c.snaps.append(snap))
+	c.net.succession.waiting.connect(func(roll: Dictionary):
+		c.roll = roll
+		if roll["open"] and c.presses:
+			c.net.succession.ready_up())
 	c.net.match_lost.connect(func(msg: String): c.lost = msg)
 	return c
 
@@ -182,19 +226,11 @@ func _five_players() -> void:
 			teams[s["team"]] = true
 	check(teams.size() == 2, "the commanders face each other")
 	clients[0].net.send_command({"t": "stop"})
-	var sim := preload("res://scripts/sim.gd").new(7, clients[2].started["slots"])
-	var snap := sim.snapshot()
-	clients[2].net.broadcast_snapshot(snap)
 	await _wait(20.0, func() -> bool: return not clients[0].snaps.is_empty() and not clients[2].net.game.commands.is_empty())
 	check(clients[2].net.game.commands == [[clients[0].started["me"], {"t": "stop"}]], "orders reach the host")
-	check(clients[0].snaps.size() == 1 and clients[0].snaps[0]["ents"] == snap["ents"], "snapshots reach the players")
-	check(sim.hero_for_peer(clients[0].started["me"]) != null, "the player's hero is theirs to command")
-	var before := 1000.0
-	check(clients[0].net.rank.rating("hero") < before, "a loss is held against the player until the match ends")
-	clients[2].net.leave()
-	await _wait(20.0, func() -> bool: return clients[0].lost != "")
-	check(clients[0].lost != "" and is_equal_approx(clients[0].net.rank.rating("hero"), before), "when the host quits, the others lose no rank")
-	check(clients[2].net.rank.rating("hero") < before, "and the host who quit does")
+	check(not clients[0].snaps.is_empty() and clients[0].snaps[-1]["ents"].size() > 0, "snapshots reach the players")
+	check(clients[2].net.game.sim.hero_for_peer(clients[0].started["me"]) != null, "the player's hero is theirs to command")
+	check(clients[0].net.rank.rating("hero") < 1000.0, "a loss is held against the player until the match ends")
 	await _clear(clients)
 
 
@@ -278,3 +314,106 @@ func _cancel() -> void:
 	await _wait(5.0, func() -> bool: return false)
 	check(hub.lobbies.is_empty() and not c.net.searching() and not c.net.online, "leaves the pool and stays out")
 	await _clear([c])
+
+
+# Four players in a match, best host first.
+func _match_of_four(hub: FakeSteam.Hub) -> Array:
+	var clients := []
+	for i in 4:
+		clients.append(_client(hub, 100 - i * 15, Vector2.ZERO))
+		clients[i].net.find_match("P%d" % i, "melee", "commander" if i == 1 else "hero")
+	await _wait(90.0, func() -> bool: return _all_started(clients))
+	await _wait(5.0, func() -> bool: return false)
+	return clients
+
+
+func _peer(c: Client) -> int:
+	return c.net.my_id()
+
+
+func _in_step(clients: Array, host: Client) -> bool:
+	return host.net.is_host() and host.net.game.sim != null and not host.net.game.held and clients.all(func(c: Client) -> bool:
+		return c.lost == "" and (c == host or (c.net.multiplayer.get_peers().size() > 0 and host.net.multiplayer.get_peers().has(_peer(c)))))
+
+
+func _host_quits() -> void:
+	print("== the host quits mid-match")
+	Engine.time_scale = 4.0
+	var hub := FakeSteam.Hub.new()
+	var clients := await _match_of_four(hub)
+	check(clients[0].started["host"], "the best machine hosts first")
+	var before: Dictionary = clients[0].net.game.last_snap
+	var hero: int = clients[2].started["me"]
+	var hero_id: int = clients[0].net.game.sim.hero_for_peer(hero).id
+	clients[0].net.leave()
+	var rest := clients.slice(1)
+	for c: Client in rest:
+		c.presses = false
+	await _wait(3.0, func() -> bool: return false)
+	check(rest.all(func(c: Client) -> bool: return c.roll["rows"].size() == 4 and not c.roll["open"]), "everyone sees who they are waiting for, with Continue greyed out")
+	check(clients[3].roll["rows"].any(func(row: Array) -> bool: return row[0] == "P0" and row[2] == Net.Succession.Status.LEFT), "the one who left is marked")
+	var took := await _wait(10.0, func() -> bool: return rest.all(func(c: Client) -> bool: return c.roll["open"]))
+	check(rest.all(func(c: Client) -> bool: return c.roll["open"]), "Continue lights up for everyone (%.1f s)" % (took + 3.0))
+	var stood: float = clients[1].net.game.sim.time
+	clients[1].net.succession.ready_up()
+	clients[2].net.succession.ready_up()
+	await _wait(3.0, func() -> bool: return false)
+	check(clients[1].net.game.held and clients[1].net.game.sim.time == stood, "the match stands still until all have pressed it")
+	clients[3].net.succession.ready_up()
+	for c: Client in rest:
+		c.presses = true
+	await _wait(10.0, func() -> bool: return _in_step(rest, clients[1]))
+	check(_in_step(rest, clients[1]), "the next best machine carries on and everyone follows")
+	var sim: Sim = clients[1].net.game.sim
+	check(float(before["time"]) - stood < 1.6, "at most about a second is lost (%.2f s)" % (float(before["time"]) - stood))
+	check(sim.commander_peer.has(1), "the new host still commands")
+	check(sim.hero_for_peer(hero) != null and sim.hero_for_peer(hero).id == hero_id, "players keep their heroes")
+	var at := sim.time
+	clients[2].net.send_command({"t": "stop"})
+	await _wait(10.0, func() -> bool: return not clients[1].net.game.commands.is_empty())
+	check(clients[1].net.game.commands == [[hero, {"t": "stop"}]], "orders reach the new host")
+	check(sim.time > at and clients[3].snaps[-1]["time"] > at, "and the match goes on for the others")
+	clients[1].net.leave()
+	await _wait(40.0, func() -> bool: return _in_step(clients.slice(2), clients[2]))
+	check(_in_step(clients.slice(2), clients[2]), "when that host quits too, the third takes over")
+	clients[2].net.leave()
+	await _wait(20.0, func() -> bool: return _in_step([clients[3]], clients[3]))
+	check(_in_step([clients[3]], clients[3]), "the last one left plays on with bots")
+	clients[3].net.finish_match(true)
+	check(clients[3].net.rank.rating("hero") > 1000.0 and clients[0].net.rank.rating("hero") < 1000.0, "the match still counts, and quitting is a loss")
+	await _clear(clients)
+
+
+func _host_vanishes() -> void:
+	print("== the host's machine dies without a word")
+	var hub := FakeSteam.Hub.new()
+	var clients := await _match_of_four(hub)
+	clients[3].presses = false
+	hub.unreachable = [clients[0].id]
+	var rest := clients.slice(1)
+	var took := await _wait(60.0, func() -> bool: return _in_step(rest, clients[1]))
+	check(_in_step(rest, clients[1]), "the others notice and carry on, even if one never presses Continue (%.1f s)" % took)
+	await _clear(clients)
+
+
+func _two_hosts_vanish() -> void:
+	print("== the host and the next in line die together")
+	var hub := FakeSteam.Hub.new()
+	var clients := await _match_of_four(hub)
+	hub.unreachable = [clients[0].id, clients[1].id]
+	var rest := clients.slice(2)
+	var took := await _wait(90.0, func() -> bool: return _in_step(rest, clients[2]))
+	check(_in_step(rest, clients[2]), "the third takes over (%.1f s)" % took)
+	await _clear(clients)
+
+
+func _connection_lost() -> void:
+	print("== the next in line loses its own connection")
+	var hub := FakeSteam.Hub.new()
+	var clients := await _match_of_four(hub)
+	hub.unreachable = [clients[1].id]
+	await _wait(60.0, func() -> bool: return clients[1].lost != "")
+	check(clients[1].lost != "" and not clients[1].net.online, "it gives up instead of playing a match of its own")
+	check(_in_step([clients[0], clients[2], clients[3]], clients[0]), "and the real match is untouched")
+	await _clear(clients)
+	Engine.time_scale = SPEED

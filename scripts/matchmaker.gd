@@ -173,13 +173,14 @@ func _enter(id: int) -> void:
 
 func _plan(players: Array) -> void:
 	var ping := func(a: Dictionary, b: Dictionary) -> float: return steam.ping_between(a["place"], b["place"])
-	var host := Rules.pick_host(players, ping)
+	var order := Rules.host_order(players, ping)
 	var seats := []
 	for seat in Rules.assign(players):
 		var p: Dictionary = seat[0]
 		seats.append({"id": p["id"], "name": p["name"], "role": p["role"], "cls": p["cls"], "rank": p["rank"], "team": seat[1], "slot": seat[2]})
 	steam.set_open(false)
-	steam.set_data({"state": "closed", "plan": JSON.stringify({"host": host["id"], "host_name": host["name"], "seats": seats})})
+	steam.set_data({"state": "closed", "plan": JSON.stringify({"host": order[0]["id"], "host_name": order[0]["name"], "seats": seats,
+		"heirs": order.slice(1).map(func(p: Dictionary) -> String: return p["id"])})})
 
 
 func _read_plan(plan: Variant) -> void:

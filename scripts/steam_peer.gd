@@ -27,6 +27,8 @@ var _refuse := false
 var guests := []
 var _hello_at := 0.0
 var _started_at := 0.0
+# Seconds to wait for the host to answer.
+var patience := CONNECT_TIMEOUT
 
 
 func _init(api: Object) -> void:
@@ -53,7 +55,7 @@ func create_client(host_steam_id: int) -> void:
 
 
 func is_connecting_timed_out() -> bool:
-	return _status == CONNECTION_CONNECTING and _now() - _started_at > CONNECT_TIMEOUT
+	return _status == CONNECTION_CONNECTING and _now() - _started_at > patience
 
 
 func _now() -> float:
@@ -81,6 +83,10 @@ func _drop_peer(steam_id: int) -> void:
 	peer_disconnected.emit(peer_id)
 	if not _server and peer_id == 1:
 		_status = CONNECTION_DISCONNECTED
+
+
+func steam_ids() -> Array:
+	return _ids.keys()
 
 
 func session_failed(steam_id: int) -> void:

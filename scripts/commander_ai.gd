@@ -8,7 +8,7 @@ const DEFEND_RADIUS := 26.0
 
 var sim
 var team := 0
-var _attack_lane := 1
+var attack_lane := 1
 
 
 func _init(owner, t: int) -> void:
@@ -130,7 +130,7 @@ func _command_army(soldiers: Array, keep) -> void:
 			sim._order_units(team, idle, "attack", creep.pos, creep.id)
 			return
 	if idle.size() >= ATTACK_ARMY:
-		var lane: String = Cfg.LANES[_attack_lane]
-		_attack_lane = (_attack_lane + 1) % Cfg.LANES.size()
+		var lane: String = Cfg.LANES[attack_lane]
+		attack_lane = (attack_lane + 1) % Cfg.LANES.size()
 		var wps: PackedVector2Array = sim.map.lane_waypoints_for(lane, team)
 		sim._order_units(team, idle, "amove", wps[wps.size() - 1], -1)
