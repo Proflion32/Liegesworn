@@ -8,6 +8,7 @@ const CameraRig = preload("res://scripts/camera_rig.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Commander = preload("res://scripts/commander.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
+const Items = preload("res://scripts/items.gd")
 
 const INTRO_SECONDS := 45.0
 const MOVE_COLOR := Color("#4ade80")
@@ -18,6 +19,9 @@ const HELD_SNAPSHOT := 0.5
 const ALERT_COOLDOWN := 20.0
 const COMMANDED := [Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.KEEP]
 const FIGHTERS := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.SOLDIER]
+
+const ABILITY_ACTIONS := ["ability_q", "ability_w", "ability_e", "ability_r"]
+const ITEM_ACTIONS := ["item_1", "item_2", "item_3", "item_4", "item_5", "item_6"]
 
 signal exit_to_menu
 
@@ -39,6 +43,7 @@ var _attack_mode := false
 var last_snap := {}
 # How far a finished ranked match moved the player's rating.
 var rank_change := 0.0
+var factions: Array = Cfg.DEFAULT_FACTIONS
 var _fight_at := -100.0
 var _intro_over := false
 
@@ -46,6 +51,7 @@ var _intro_over := false
 func setup(params: Dictionary) -> void:
 	my_peer = int(params["me"])
 	authority = bool(params["host"])
+	factions = params["factions"]
 	var map_seed := int(params["seed"])
 	for s in params["slots"]:
 		if int(s["peer"]) == my_peer:
@@ -55,10 +61,11 @@ func setup(params: Dictionary) -> void:
 				commander.game = self
 	var map := MapData.new(map_seed)
 	if authority:
-		sim = Sim.new(map_seed, params["slots"])
+		sim = Sim.new(map_seed, params["slots"], factions)
 		map = sim.map
 	world = WorldView.new()
 	world.my_team = my_team
+	world.factions = factions
 	add_child(world)
 	world.build(map)
 	rig = CameraRig.new()
@@ -75,7 +82,7 @@ func setup(params: Dictionary) -> void:
 	hud.game = self
 	hud.commander = commander
 	add_child(hud)
-	hud.ability_pressed.connect(_cast_at_cursor)
+	hud.ability_pressed.connect(func(): cast_at_cursor(0))
 	hud.minimap_clicked.connect(_on_minimap)
 	world.shook.connect(rig.shake)
 	if commander != null:
@@ -259,7 +266,7 @@ func _update_music(snap: Dictionary) -> void:
 
 
 func _theme() -> String:
-	return Cfg.FACTIONS[Cfg.TEAM_FACTIONS[my_team]]["theme"]
+	return Cfg.FACTIONS[factions[my_team]]["theme"]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -269,8 +276,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if commander != null:
 		return
-	if event.is_action_pressed("ability_q"):
-		_cast_at_cursor()
+	for k in ABILITY_ACTIONS.size():
+		if event.is_action_pressed(ABILITY_ACTIONS[k]):
+			if event is InputEventWithModifiers and event.ctrl_pressed:
+				Net.send_command({"t": "learn", "k": k})
+			else:
+				cast_at_cursor(k)
+			return
+	for i in ITEM_ACTIONS.size():
+		if event.is_action_pressed(ITEM_ACTIONS[i]):
+			use_item_at_cursor(i)
+			return
+	if event.is_action_pressed("recall"):
+		Net.send_command({"t": "recall"})
 	elif event.is_action_pressed("order_stop"):
 		Net.send_command({"t": "stop"})
 		_attack_mode = false
@@ -305,16 +323,37 @@ func _order_at(screen: Vector2, attack_move: bool) -> void:
 	ping(g, ATTACK_COLOR if attack_move else MOVE_COLOR)
 
 
-func _cast_at_cursor() -> void:
-	var target := _enemy_under(get_viewport().get_mouse_position(), 70.0)
-	Net.send_command({"t": "cast", "target": target})
+# Casts ability 0 to 3 at whatever is under the cursor.
+func cast_at_cursor(k: int) -> void:
+	_send_aimed({"t": "cast", "k": k}, Cfg.hero(factions[my_team], hero_info[my_hero_id][Sim.Hero.CLS])["abilities"][k])
+
+
+func use_item_at_cursor(i: int) -> void:
+	var items: Array = hero_info[my_hero_id][Sim.Hero.ITEMS]
+	if i < items.size() and items[i] != "" and Items.ALL[items[i]].has("active"):
+		_send_aimed({"t": "use", "i": i}, Items.ALL[items[i]]["active"])
+
+
+func _send_aimed(cmd: Dictionary, ability: Dictionary) -> void:
+	var mouse := get_viewport().get_mouse_position()
+	var ground := rig.ground_point(mouse)
+	cmd.merge({"x": ground.x, "y": ground.z, "target": -1})
+	if ability["aim"] == "ally":
+		cmd["target"] = _unit_under(mouse, 70.0, true)
+	elif ability["aim"] == "enemy":
+		cmd["target"] = _enemy_under(mouse, 70.0)
+	Net.send_command(cmd)
 
 
 func _enemy_under(screen: Vector2, max_px := 42.0) -> int:
+	return _unit_under(screen, max_px, false)
+
+
+func _unit_under(screen: Vector2, max_px: float, friendly: bool) -> int:
 	var best := -1
 	var best_d := max_px
 	for v in world.visuals.values():
-		if not v["alive"] or v["team"] == my_team:
+		if not v["alive"] or (v["team"] == my_team) != friendly or int(v["kind"]) == Sim.Kind.MINE:
 			continue
 		var node: Node3D = v["node"]
 		var c: Vector3 = node.position + Vector3(0, float(v["height"]) * 0.5, 0)

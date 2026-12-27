@@ -347,7 +347,7 @@ func _build_match_bar() -> void:
 		side.custom_minimum_size = Vector2(110, 0)
 		side.add_theme_constant_override("separation", -4)
 		var faction := Label.new()
-		faction.text = Cfg.FACTIONS[Cfg.TEAM_FACTIONS[team]]["name"]
+		faction.text = Cfg.FACTIONS[game.factions[team]]["name"]
 		faction.add_theme_font_size_override("font_size", 13)
 		faction.add_theme_color_override("font_color", Cfg.TEAM_COLORS[team].lightened(0.3))
 		var kills := Label.new()
@@ -401,7 +401,7 @@ func refresh(snap: Dictionary) -> void:
 	var me: Array = game.hero_info.get(game.my_hero_id, [])
 	if me.size() > 14:
 		var cls: String = me[4]
-		var ab: Dictionary = Cfg.ABILITIES[Cfg.ability_for_class(cls)]
+		var ab: Dictionary = Cfg.hero(game.factions[game.my_team], cls)["abilities"][0]
 		var v: Dictionary = game.world.visuals.get(game.my_hero_id, {})
 		var hp: float = v.get("hp", 0.0)
 		var max_hp: float = v.get("max_hp", 1.0)
@@ -415,8 +415,8 @@ func refresh(snap: Dictionary) -> void:
 		xp_bar.value = me[6]
 		lbl_stats.text = "HP %d/%d   Mana %d/%d   Gold %d   K/D %d/%d" % [hp, max_hp, me[9], me[10], me[8], me[13], me[14]]
 		var cd: float = me[11]
-		var ready_now: bool = cd <= 0.0 and float(me[9]) >= float(ab["mana"])
-		btn_q.text = "[%s] %s\n%s" % [Keybinds.label("ability_q"), ab["name"], ("%.1fs" % cd) if cd > 0.0 else ("%d mana" % int(ab["mana"]))]
+		var ready_now: bool = cd <= 0.0 and float(me[9]) >= 60.0
+		btn_q.text = "[%s] %s\n%s" % [Keybinds.label("ability_q"), ab["name"], ("%.1fs" % cd) if cd > 0.0 else ("%d mana" % 60)]
 		btn_q.disabled = not ready_now
 		var respawn: float = me[12]
 		if not v.get("alive", true):

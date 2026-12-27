@@ -130,6 +130,7 @@ func _players() -> Array:
 		var p = JSON.parse_string(steam.member(id, "player"))
 		if p is Dictionary and p.get("role") in ["hero", "commander"] and Rules.Cfg.HERO_CLASSES.has(p.get("cls")):
 			out.append({"id": str(id), "name": str(p.get("name", "Player")).left(16), "role": p["role"], "cls": p["cls"],
+				"faction": p["faction"] if Rules.Cfg.FACTIONS.has(p.get("faction")) else "",
 				"rank": clampf(float(p.get("rank", 1000)), 0.0, 4000.0), "hardware": clampf(float(p.get("hardware", 0)), 0.0, 100.0),
 				"place": str(p.get("place", "")), "avoid": p.get("avoid", []) if p.get("avoid") is Array else []})
 	return out
@@ -177,9 +178,9 @@ func _plan(players: Array) -> void:
 	var seats := []
 	for seat in Rules.assign(players):
 		var p: Dictionary = seat[0]
-		seats.append({"id": p["id"], "name": p["name"], "role": p["role"], "cls": p["cls"], "rank": p["rank"], "team": seat[1], "slot": seat[2]})
+		seats.append({"id": p["id"], "name": p["name"], "role": p["role"], "cls": p["cls"], "rank": p["rank"], "team": seat[1], "slot": seat[2], "faction": p["faction"]})
 	steam.set_open(false)
-	steam.set_data({"state": "closed", "plan": JSON.stringify({"host": order[0]["id"], "seats": seats,
+	steam.set_data({"state": "closed", "plan": JSON.stringify({"host": order[0]["id"], "seats": seats, "factions": Rules.factions_for(seats),
 		"heirs": order.slice(1).map(func(p: Dictionary) -> String: return p["id"])})})
 
 
