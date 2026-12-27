@@ -17,8 +17,7 @@ enum Hero { ID, SLOT, PEER, NAME, CLS, LEVEL, XP, XP_NEXT, GOLD, MANA, MAX_MANA,
 
 const UNIT_KINDS := [Kind.WORKER, Kind.SOLDIER]
 static var SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine",
-	"thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
-	"elite", "siege", "briar-wolf", "pond-toad", "lantern-wisp"] + Cfg.summon_keys()
+	"elite", "siege"] + Cfg.CREEPS.keys() + Cfg.summon_keys()
 
 
 class Ent:

@@ -2,8 +2,7 @@
   "palettes": {
     "bastion": {"main": "#3f6fae", "second": "#34435e", "leather": "#7d5233", "trim": "#d2a94e", "cape": "#e4dcc8"},
     "horde": {"main": "#b0402c", "second": "#5a3527", "leather": "#7a4a2a", "trim": "#c8842f", "cape": "#7d2a20"},
-    "covenant": {"main": "#6a4a96", "second": "#3b3557", "leather": "#544450", "trim": "#7fc6a4", "cape": "#433063"},
-    "monsters": {"main": "#6b5a44", "second": "#3f372e", "leather": "#5e4630", "trim": "#a08a5a", "cape": "#4a4436"}
+    "covenant": {"main": "#6a4a96", "second": "#3b3557", "leather": "#544450", "trim": "#7fc6a4", "cape": "#433063"}
   },
   "units": {
     "bastion/warden": {"robe": 0.5, "parts": ["vest", "belts", "sleeves", "bracers", "trousers", "boots", "pauldron"], "hair": ["Hair_Beard"], "plate": true, "helmet": "great", "cape": 0.9, "colours": {"skin": "#c98f66", "hair": "#2c2523", "main": "#aeb6c2", "cape": "#2f5796", "cloth": "#2f5796"}},
@@ -44,15 +43,6 @@
     "covenant/catknight": {"parts": ["vest", "belts", "sleeves", "bracers", "trousers", "boots", "pauldron"], "plate": true, "helmet": "nasal", "cape": 0.8, "colours": {"skin": "#9a6240", "hair": "#2c2523", "main": "#7d7a94", "second": "#4f3680", "metal": "#8e8aa6"}},
     "covenant/mothmage": {"sex": "Female", "parts": ["shirt", "shirtsleeves", "breeches", "shoes"], "robe": 0.88, "helmet": "wizard", "colours": {"skin": "#6b4229", "hair": "#dcd8d0", "main": "#b9a6dc", "second": "#4f3f78", "cloth": "#6a4a96", "cape": "#4f3680"}},
     "covenant/shadowblade": {"parts": ["vest", "belts", "sleeves", "bracers", "trousers", "boots", "hood"], "cape": 0.85, "colours": {"skin": "#c98f66", "hair": "#2c2523", "main": "#4f3680", "second": "#1f1d2c", "cape": "#2c2840", "leather": "#3f3640"}},
-    "covenant/hexcaster": {"parts": ["shirt", "shirtsleeves", "breeches", "shoes"], "hair": ["Hair_Beard"], "robe": 0.9, "helmet": "wizard", "colours": {"skin": "#e2b08c", "hair": "#dcd8d0", "main": "#4a7a72", "second": "#2c3f44", "cloth": "#2f5450", "cape": "#2c3a48"}},
-    "monsters/thornling": {"parts": ["vest", "belts", "sleeves", "bracers", "trousers", "boots"], "hair": ["Hair_Buzzed"], "colours": {"skin": "#c98f66", "hair": "#2c2523", "main": "#6b5a44", "second": "#3f372e"}},
-    "monsters/toadstool-sprout": {"sex": "Female", "parts": ["shirt", "sleeves", "bracers", "trousers", "boots", "hood"], "colours": {"skin": "#e2b08c", "hair": "#6b4428", "main": "#8a7a4a", "second": "#4e4a34"}},
-    "monsters/puffcap-caller": {"sex": "Female", "parts": ["shirt", "shirtsleeves", "breeches", "shoes"], "robe": 0.85, "helmet": "wizard", "colours": {"skin": "#e2b08c", "hair": "#9a9894", "main": "#8a8468", "second": "#4a4436", "cloth": "#5e6a44", "cape": "#4a4436"}},
-    "monsters/shellback-crab": {"parts": ["vest", "belts", "sleeves", "bracers", "trousers", "boots", "pauldron"], "hair": ["Hair_Beard"], "helmet": "kettle", "colours": {"skin": "#9a6240", "hair": "#2c2523", "main": "#7a6a50", "second": "#4a4034", "metal": "#8a7a66"}},
-    "monsters/stag-beetle-brute": {"robe": 0.42, "parts": ["belts", "trousers", "boots", "bracers", "pauldron"], "hair": ["Hair_Beard"], "bare": true, "helmet": "horned", "colours": {"skin": "#6b4229", "hair": "#2c2523", "second": "#38332c", "metal": "#6a6460", "cloth": "#4a4034"}},
-    "monsters/mossback": {"robe": 0.42, "parts": ["belts", "trousers", "boots", "bracers", "pauldron"], "hair": ["Hair_Long", "Hair_Beard"], "bare": true, "cape": 0.95, "colours": {"skin": "#e2b08c", "hair": "#9a9894", "second": "#3f3a2c", "cape": "#56603c", "metal": "#9a8a5a", "cloth": "#56603c"}},
-    "monsters/briar-wolf": {"parts": ["trousers", "boots"], "hair": ["Hair_Long", "Hair_Beard"], "bare": true, "colours": {"skin": "#c98f66", "hair": "#6b4428", "second": "#5a4632"}},
-    "monsters/pond-toad": {"parts": ["trousers", "belts", "shoes"], "hair": ["Hair_Buzzed", "Hair_Beard"], "bare": true, "colours": {"skin": "#e2b08c", "hair": "#2c2523", "second": "#4f5a4a"}},
-    "monsters/lantern-wisp": {"sex": "Female", "parts": ["vest", "belts", "sleeves", "bracers", "trousers", "boots", "hood"], "robe": 0.8, "colours": {"skin": "#9a6240", "hair": "#2c2523", "main": "#8a8a5a", "second": "#4a4a34", "cloth": "#6a6a40"}}
+    "covenant/hexcaster": {"parts": ["shirt", "shirtsleeves", "breeches", "shoes"], "hair": ["Hair_Beard"], "robe": 0.9, "helmet": "wizard", "colours": {"skin": "#e2b08c", "hair": "#dcd8d0", "main": "#4a7a72", "second": "#2c3f44", "cloth": "#2f5450", "cape": "#2c3a48"}}
   }
 }

@@ -4,6 +4,7 @@ The skeletons and clips stay as their artist made them. CREATURES says which ani
 which of the functions here dress it."""
 import argparse
 import base64
+import copy
 import io
 import os
 
@@ -689,7 +690,7 @@ CREATURES = {
     "moonhind": dict(animal="Deer", eye=0.085, eye_kinds=["Eye_Lighter"], belly=0.7, socks=0.2, dress=dress_hind,
         shape=[bulk(0.04, "Neck"), grow("Head", 1.16)],
         coat=dict(deep="#8691b8", mid="#c9d2e8", high="#f6f9ff", belly="#fffdf8", back="#a5b1d4"),
-        marks=[dapples("#8fe4ff", FLANK, 2.6, 0.8, 0.5)],
+        marks=[dapples("#7fdcff", FLANK, 2.9, 0.8, 0.85)],
         swatches=dict(lock=("lock", "#8f9bc2", "#ccd6ec", "#fbfdff"), pale=("lock", "#9fabcf", "#dfe6f6", "#ffffff"),
                       crystal=("glow", "#7fb0e8", "#c4ecff", "#ffffff"), eye=("glow", "#7fd8ff", "#d8f8ff", "#ffffff")), eye_glow="#c0f0ff"),
     "stonehide": dict(animal="Bull", eye=0.1, belly=0.3, socks=0.5, dress=dress_stonehide,
@@ -700,9 +701,9 @@ CREATURES = {
                       moss=("leaf", "#3a4a22", "#667a35", "#a3b35c"), eye=("glow", "#e8811a", "#ffc24a", "#fff3c0")), eye_glow="#ffb03a"),
     "thunderhorn": dict(animal="Bull", eye=0.11, belly=0.2, socks=0.8, dress=dress_thunderhorn,
         shape=[bulk(0.22, "Neck", "Torso3", "Torso2", "FrontShoulder"), bulk(0.07, "Front", "Back"), grow("Head", 1.15)],
-        coat=dict(deep="#2b1612", mid="#6a3521", high="#b56f3c", belly="#7d4a30", back="#3b1d18", horn="#3b2a20"),
+        coat=dict(deep="#3d211a", mid="#7f4429", high="#cd8a4e", belly="#94603e", back="#54291f", horn="#3b2a20"),
         marks=[veins("#ffb23a", SHOULDERS + ("Torso", "Back", "FrontUpper", "BackLeg"), 0.026, 2.0, 0.9)],
-        swatches=dict(lock=("lock", "#25120f", "#5b2d1d", "#a9643a"), horn=("horn", "#3a2a22", "#c7a877", "#fff3d2"),
+        swatches=dict(lock=("lock", "#3b1f18", "#7a4129", "#cd8a50"), horn=("horn", "#3a2a22", "#c7a877", "#fff3d2"),
                       eye=("glow", "#ff7a1a", "#ffc44a", "#fff6cf")), eye_glow="#ff9c2e"),
     "elderwood": dict(animal="Stag", eye=0.1, eye_kinds=["Material.011"], light_kinds=["Material.003"], dark_kinds=["Material.010"], horn_kinds=["Material.001"],
         without=["Cube.001"], belly=0.6, socks=0.7, dress=dress_elderwood,
@@ -751,6 +752,39 @@ def assemble(creature):
             [Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8)) for p in pictures])
 
 
+def pace(creature, clip):
+    """How far one cycle of a running or walking clip carries the animal, in its own heights: its planted feet slide back that fast."""
+    animal, speeds = creature.animal, []
+    tracks = {}
+    for channel in clip.channels:
+        sampler = clip.samplers[channel.sampler]
+        tracks[channel.target.node, channel.target.path] = (animal.array(sampler.input), animal.array(sampler.output))
+    end = max(t[0][-1] for t in tracks.values())
+    rest = [copy.copy(n) for n in animal.g.nodes]
+    feet = [j for j in animal.joints if animal.g.nodes[j].name.startswith(("FrontLowerLeg", "BackLowerLeg"))]
+    soles = {}
+    for j in feet:
+        own = creature.points[creature.weights[:, animal.joints.index(j)] > 0.5]
+        soles[j] = np.append(own[np.argsort(own[:, 1])[:8]].mean(0), 1)
+    path = []
+    for t in np.linspace(0, end, 49):
+        for (node, what), (times, values) in tracks.items():
+            setattr(animal.g.nodes[node], what, [float(np.interp(t, times, values[:, k])) for k in range(values.shape[1])])
+        now = {}
+        animal.world, kept = now, animal.world
+        for root in animal.g.scenes[0].nodes:
+            animal._place(root, np.eye(4))
+        animal.world = kept
+        path.append([(now[j] @ np.linalg.inv(kept[j]) @ soles[j])[:3] for j in feet])
+    animal.g.nodes[:] = rest
+    path = np.array(path)
+    for foot in range(len(feet)):
+        back = -np.diff(path[:, foot, 2]) * 48
+        low = path[:-1, foot, 1] < np.percentile(path[:, foot, 1], 40)
+        speeds.append(np.median(back[low & (back > 0)]))
+    return float(np.mean(speeds) / creature.height)
+
+
 def write(path, creature, columns, faces, pictures):
     animal = creature.animal
     src = animal.g
@@ -786,6 +820,7 @@ def write(path, creature, columns, faces, pictures):
     rest = np.stack([np.linalg.inv(animal.world[j]) for j in animal.joints]).transpose(0, 2, 1)
     g.skins = [pygltflib.Skin(joints=animal.joints, skeleton=src.skins[0].skeleton, inverseBindMatrices=accessor(f32(rest.reshape(-1, 16)), "MAT4"))]
     clips = {a.name: a for a in src.animations}
+    strides = {}
     for name, options in CLIPS.items():
         found = next(clips[o] for o in options if o in clips)
         samplers = []
@@ -793,6 +828,8 @@ def write(path, creature, columns, faces, pictures):
             times, values = animal.array(s.input), animal.array(s.output)
             samplers.append(pygltflib.AnimationSampler(input=accessor(f32(times), "SCALAR", min=[float(times.min())], max=[float(times.max())]),
                                                        output=accessor(f32(values), "VEC%d" % values.shape[1]), interpolation=s.interpolation))
+        if name in ("Walk", "Run"):
+            strides[name] = pace(creature, found)
         g.animations.append(pygltflib.Animation(name=name, samplers=samplers, channels=found.channels))
     for picture in pictures:
         png = io.BytesIO()
@@ -802,6 +839,7 @@ def write(path, creature, columns, faces, pictures):
     g.materials = [pygltflib.Material(name="Coat", pbrMetallicRoughness=pygltflib.PbrMetallicRoughness(
         baseColorTexture=pygltflib.TextureInfo(index=0), metallicFactor=0.0, roughnessFactor=0.88),
         emissiveTexture=pygltflib.TextureInfo(index=1), emissiveFactor=[1.0, 1.0, 1.0], doubleSided=True)]
+    g.nodes[g.scenes[0].nodes[0]].extras = {"strides": strides}
     g.buffers = [pygltflib.Buffer(byteLength=len(blob))]
     g.set_binary_blob(bytes(blob))
     g.save_binary(path)

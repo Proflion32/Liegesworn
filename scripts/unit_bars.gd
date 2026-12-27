@@ -16,6 +16,7 @@ const LOST := Color("#f7e7c0")
 const SHIELD := Color("#e9eef5")
 const HERO_BAR := Vector2(72, 8)
 const SMALL_BAR := Vector2(30, 4)
+const BADGE := 16.0
 const STRUCTURE_BAR := Vector2(92, 7)
 const HEALTH_PER_TICK := 200.0
 # How far a bar may be pushed up to clear the ones in front of it.
@@ -124,8 +125,8 @@ func _make_room(shown: Array) -> void:
 
 func _space(s: Dictionary) -> Rect2:
 	var bar: Vector2 = s["bar"]
-	var above := 15.0 if s["hero"] else 0.0
-	return Rect2(s["at"] - Vector2(bar.x / 2.0, above), bar + Vector2(0, above)).grow(2.0)
+	var room := Vector2(BADGE, 15.0) if s["hero"] else Vector2.ZERO
+	return Rect2(s["at"] - Vector2(bar.x / 2.0, 0) - room, bar + room).grow(2.0)
 
 
 func _color(v: Dictionary) -> Color:
@@ -170,7 +171,7 @@ func _draw_name(v: Dictionary, r: Rect2, color: Color) -> void:
 	var info: Array = game.hero_info.get(v["id"], [])
 	if info.size() < 6:
 		return
-	var badge := Rect2(r.position + Vector2(-15, -4), Vector2(16, 16))
+	var badge := Rect2(r.position + Vector2(1 - BADGE, -4), Vector2.ONE * BADGE)
 	draw_rect(badge.grow(1), color.darkened(0.25))
 	draw_rect(badge, INK)
 	draw_string(Ui.BOLD, badge.position + Vector2(0, 12.5), str(info[5]), HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 13, Ui.PARCHMENT)

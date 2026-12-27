@@ -314,7 +314,7 @@ func _build_camps() -> void:
 
 func make_creep(key: String) -> Node3D:
 	var info: Dictionary = Cfg.CREEPS[key]
-	var model := _rigged("monsters/" + key, info["height"])
+	var model := _rigged(Models.CREATURES + key, info["height"])
 	if model == null:
 		model = _placeholder(Cfg.CREEP_TEAM, float(info["radius"]) * 2.0, info["height"])
 	_ring(model, float(info["radius"]) + 0.2, NEUTRAL_RING, 0.5)
@@ -717,7 +717,7 @@ func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: fl
 		rig.pose_attack()
 	elif moving:
 		v["ran"] = v.get("ran", float(v["id"])) + moved / float(v["height"])
-		rig.pose_run(v["ran"])
+		rig.pose_run(v["ran"], float(v["speed"]) / float(v["height"]))
 	elif t - v.get("fight_t", -99.0) < 2.5:
 		rig.pose_ready()
 	else:

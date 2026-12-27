@@ -3,6 +3,7 @@ extends RefCounted
 const RigAnim = preload("res://scripts/rig_anim.gd")
 
 const ROOT := "res://assets/"
+const CREATURES := "creatures/"
 const HEROES := {
 	"bastion": {"tank": "warden", "melee": "captain", "ranged": "archer", "bruiser": "knight", "mage": "lightcaller"},
 	"horde": {"tank": "grunt", "melee": "warchief", "ranged": "slinger", "bruiser": "bruiser", "mage": "bonemender"},
@@ -94,10 +95,11 @@ static func rigged_unit(key: String, height: float) -> Array:
 
 # Returns [root, skeleton, weapons, fit] for a unit with its weapons in hand; weapons are [side, model] pairs.
 static func unit_model(key: String, height: float) -> Array:
-	var inst := instance("rigged/%s.glb" % key)
+	var creature := key.begins_with(CREATURES)
+	var inst := instance(("%s.glb" if creature else "rigged/%s.glb") % key)
 	if inst == null:
 		return []
-	inst.scale = Vector3.ONE * height / BODY_HEIGHT
+	inst.scale = Vector3.ONE * height / (bounds(inst).size.y if creature else BODY_HEIGHT)
 	var fit := Node3D.new()
 	fit.name = "Fit"
 	fit.add_child(inst)

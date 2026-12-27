@@ -15,7 +15,7 @@ from scipy.spatial import ConvexHull
 
 # source, height in metres, triangles near / far / shadow, crown light kept, crease angle, greens to paint over
 MODELS = {
-    "oak": dict(src="hp-oak-tree/1205-045845-f1f2", height=4.3, tris=(7000, 1800, 550), light=0.55, calm=0.86, puff=0.6),
+    "oak": dict(src="hp-oak-tree/1205-045845-f1f2", height=4.3, tris=(7000, 3400, 550), light=0.55, calm=0.86, puff=0.6),
     "pine": dict(src="hp-pine-tree/1204-142429-18c9", height=4.6, tris=(5000, 1500, 400), light=0.85, calm=0.92, puff=0.35),
     "bush": dict(src="hp-bush/1205-044826-47a8", height=0.95, tris=(2600, 800, 90), light=0.75, puff=0.5),
     "rocks": dict(src="hp-rock-cluster/1205-044825-e450", height=1.25, tris=(4000, 1200, 110), moss=True),
@@ -70,7 +70,7 @@ def simplify(points, uvs, faces, target):
         ms.meshing_remove_duplicate_faces()
         ms.meshing_remove_null_faces()
         if ms.current_mesh().face_number() > target:
-            ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=target, qualitythr=0.4, preservenormal=True,
+            ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=target, qualitythr=0.4, preservenormal=True, preserveboundary=True,
                                                                      extratcoordw=0.6)
         m = ms.current_mesh()
         return m.vertex_matrix(), m.face_matrix(), m.wedge_tex_coord_matrix().reshape(-1, 3, 2)

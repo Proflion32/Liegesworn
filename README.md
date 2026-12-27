@@ -40,7 +40,7 @@ Models live on the `assets` branch, not here. Fetch them once (and again after n
 
 ```
 git clone --depth 1 --filter=blob:none --sparse -b assets https://github.com/Proflion32/Liegesworn ../assets-src
-git -C ../assets-src sparse-checkout set final/rigged final/bastion final/horde final/covenant final/monsters final/env final/lod final/projectiles textures/terrain anim
+git -C ../assets-src sparse-checkout set final/rigged final/bastion final/horde final/covenant final/creatures final/env final/lod final/projectiles textures/terrain anim
 python tools/sync_assets.py ../assets-src
 ```
 

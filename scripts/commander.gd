@@ -80,7 +80,7 @@ func icon_key(v: Dictionary) -> String:
 		Sim.Kind.MINE:
 			return "env/gold-mine"
 		Sim.Kind.CREEP:
-			return "monsters/" + v["sub"]
+			return "creatures/" + v["sub"]
 		Sim.Kind.HERO:
 			return Models.hero_key(fac, v["cls"])
 	return fac + "/levy"

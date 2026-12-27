@@ -16,8 +16,7 @@ UNITS = {
     "covenant": ["worker", "ravenblade", "owlarcher", "catknight", "mothmage", "shadowblade", "hexcaster"],
 }
 BUILDINGS = ["keep", "watchtower", "barracks", "shrine", "banner", "supply", "workshop", "tower"]
-CREEPS = ["thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
-          "briar-wolf", "pond-toad", "lantern-wisp"]
+CREATURES = ["bramblefox", "mosshound", "moonhind", "stonehide", "thunderhorn", "elderwood", "briar-wolf", "grimfang", "kelpie"]
 # Rigs and the animation clips are imported onto Godot's humanoid bone profile so the clips play on every rig.
 RETARGET = {"assets/rigged": "res://anim/ual_map.tres", "anim": "res://anim/ual_map.tres",
             "anim/motion": "res://anim/soma_map.tres"}
@@ -51,8 +50,7 @@ def wanted(src):
             files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/{faction}/{unit}-*.glb")]
         files += [f"final/{faction}/{b}.glb" for b in BUILDINGS]
     files += [f"final/env/{e}.glb" for e in ENV]
-    files += [f"final/rigged/monsters/{c}.glb" for c in CREEPS]
-    files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/monsters/*-*.glb")]
+    files += [f"final/creatures/{c}.glb" for c in CREATURES]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/lod/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/projectiles/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/textures/terrain/*.png")]

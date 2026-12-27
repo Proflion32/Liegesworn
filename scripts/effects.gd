@@ -16,7 +16,7 @@ const TRAIL_STEPS := 6
 # Where the ribbon starts, as a share of the way from grip to tip.
 const TRAIL_ROOT := 0.4
 const TRAILING := ["sword", "dagger", "axe", "hammer", "maul", "club", "scythe", "spear", "pike", "lance", "pickaxe"]
-const TRAIL_TINT := {"bastion": Color("#cfe3ff"), "horde": Color("#ffc48a"), "covenant": Color("#cdb0ff"), "monsters": Color("#e8dfc8")}
+const TRAIL_TINT := {"bastion": Color("#cfe3ff"), "horde": Color("#ffc48a"), "covenant": Color("#cdb0ff")}
 const FLASH_TIME := 0.09
 
 var _soft: Texture2D

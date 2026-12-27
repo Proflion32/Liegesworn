@@ -17,7 +17,6 @@ float giving_way(vec3 at, vec3 eye) {
 }
 
 bool thinned(vec2 pixel, float amount) {
-	const mat4 bayer = mat4(vec4(0.0, 8.0, 2.0, 10.0), vec4(12.0, 4.0, 14.0, 6.0), vec4(3.0, 11.0, 1.0, 9.0), vec4(15.0, 7.0, 13.0, 5.0));
-	ivec2 cell = ivec2(pixel) % 4;
-	return (bayer[cell.x][cell.y] + 0.5) / 16.0 < amount * 0.9;
+	float grain = fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
+	return grain < amount * 0.92;
 }

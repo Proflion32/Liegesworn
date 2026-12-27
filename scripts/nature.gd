@@ -34,7 +34,8 @@ var terrain_image: Image
 var _grass := []
 var _near := []
 var _far := []
-var _scenery := []
+# Every scenery material, by the model's own one. Shared, as the menu shows the map too.
+static var _painted_as := {}
 
 
 func _init(m: MapData) -> void:
@@ -59,7 +60,7 @@ func apply_graphics() -> void:
 func reveal(spots: PackedVector4Array) -> void:
 	var count := mini(spots.size(), REVEALED)
 	spots.resize(REVEALED)
-	for mat: ShaderMaterial in _scenery:
+	for mat: ShaderMaterial in _painted_as.values():
 		mat.set_shader_parameter("revealed", spots)
 		mat.set_shader_parameter("revealed_count", count)
 
@@ -82,8 +83,8 @@ func paint(model: Node3D) -> void:
 
 
 func _painted(own: BaseMaterial3D, sway := 0.0, relief := 2.0, planted := 0.0, height := 4.0) -> ShaderMaterial:
-	if own.has_meta("painted"):
-		return own.get_meta("painted")
+	if _painted_as.has(own):
+		return _painted_as[own]
 	var mat := ShaderMaterial.new()
 	mat.shader = PAINTED
 	mat.set_shader_parameter("paint", own.albedo_texture)
@@ -91,8 +92,7 @@ func _painted(own: BaseMaterial3D, sway := 0.0, relief := 2.0, planted := 0.0, h
 	mat.set_shader_parameter("sway", sway)
 	mat.set_shader_parameter("height", height)
 	mat.set_shader_parameter("planted", planted)
-	own.set_meta("painted", mat)
-	_scenery.append(mat)
+	_painted_as[own] = mat
 	return mat
 
 

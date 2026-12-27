@@ -527,13 +527,6 @@ ARMOURY = {
     "covenant/mothmage": {"staff": lambda m: staff(m, "moth")},
     "covenant/shadowblade": {"sword": lambda m: sword(m, 0.86, 0.03, "black", "violet", guard=0.05, curve=0.11)},
     "covenant/hexcaster": {"staff": lambda m: staff(m, "hex")},
-    "monsters/thornling": {"dagger": dagger},
-    "monsters/toadstool-sprout": {"spear": lambda m: polearm(m, 0.6, 0.85, "stone", "wood", "bone", "bone")},
-    "monsters/puffcap-caller": {"staff": lambda m: staff(m, "hedge")},
-    "monsters/shellback-crab": {"club": lambda m: club(m, "bronze", "wood"), "shield": lambda m: round_shield(m, 0.29, rim="iron", boss="iron", planks=True)},
-    "monsters/stag-beetle-brute": {"axe": lambda m: axe(m, 0.25, 0.62, 0.2, 0.18, True, "wood", "iron", "darkedge")},
-    "monsters/mossback": {"maul": lambda m: hammer(m, 0.42, 0.74, 0.115, "wood", "iron", "gold", True)},
-    "monsters/lantern-wisp": {"lantern": lambda m: lantern(m, "warm", "bronze", "darkwood", "green")},
 }
 
 
