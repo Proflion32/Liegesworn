@@ -18,6 +18,9 @@ func _ready() -> void:
 	add_child(menu_layer)
 	_show_menu()
 	Net.match_started.connect(_start_match)
+	Net.match_lost.connect(func(msg: String):
+		_back_to_menu()
+		menu.status_lbl.text = msg)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot-dir="):
 			_screenshot_tour(arg.get_slice("=", 1))

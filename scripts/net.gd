@@ -2,6 +2,9 @@ extends Node
 
 const Cfg = preload("res://scripts/config.gd")
 const SteamPeer = preload("res://scripts/steam_peer.gd")
+const Matchmaker = preload("res://scripts/matchmaker.gd")
+const Rank = preload("res://scripts/rank.gd")
+const Hardware = preload("res://scripts/hardware.gd")
 const SteamLobby = preload("res://scripts/steam_lobby.gd")
 
 signal lobby_changed
@@ -9,15 +12,26 @@ signal match_started(params: Dictionary)
 signal snapshot_received(snap: Dictionary)
 signal status(msg: String)
 signal steam_lobbies(list: Array)
+signal match_lost(msg: String)
 
 const PORT := 7777
+const MAX_SNAPSHOT := 1 << 20
 const MAX_PLAYERS := 12
+# How long a matched host waits for everyone before starting with whoever came.
+const GATHER_TIME := 12.0
 
 var online := false
 var players := {}
 var game: Node = null
 var steam: SteamLobby
 var on_steam := false
+var matchmaker: Matchmaker
+var rank := Rank.new()
+var hardware := Hardware.new()
+# The ranked match being gathered or played.
+var plan := {}
+var _gathering := 0.0
+var _queued := false
 var profile := {"name": "Player", "cls": "melee", "role": "hero"}
 
 
@@ -32,6 +46,10 @@ func is_host() -> bool:
 func _ready() -> void:
 	steam = SteamLobby.new()
 	add_child(steam)
+	matchmaker = Matchmaker.new(steam)
+	add_child(matchmaker)
+	matchmaker.found.connect(_on_match_found)
+	matchmaker.progress.connect(func(text: String): status.emit(text))
 	steam.entered.connect(_on_steam_entered)
 	steam.lobbies_found.connect(func(list: Array): steam_lobbies.emit(list))
 	steam.invite_accepted.connect(func(id: int): steam_join(id, profile["name"], profile["cls"], profile["role"]))
@@ -42,7 +60,103 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Could not connect to the host."))
-	multiplayer.server_disconnected.connect(func(): _fail("The host left the game."))
+	multiplayer.server_disconnected.connect(func(): _on_host_lost())
+
+
+# Joins the pool of players looking for a ranked match.
+func find_match(pname: String, cls: String, role := "hero") -> void:
+	leave()
+	_queued = true
+	_pending_join = {"name": pname, "cls": cls, "role": role}
+	hardware.measure()
+	status.emit("Checking your connection...")
+
+
+func cancel_search() -> void:
+	leave()
+	status.emit("")
+
+
+func searching() -> bool:
+	return _queued or matchmaker.searching() or _gathering > 0.0
+
+
+# Enters the pool once this machine has been measured.
+func _join_pool() -> void:
+	_queued = false
+	matchmaker.start({"name": _pending_join["name"], "cls": _pending_join["cls"], "role": _pending_join["role"],
+		"rank": rank.rating(_pending_join["role"]), "hardware": hardware.score(), "place": steam.place(), "avoid": []})
+
+
+func _on_match_found(new_plan: Dictionary) -> void:
+	plan = new_plan
+	_gathering = GATHER_TIME
+	on_steam = true
+	online = true
+	var peer := SteamPeer.new(steam.api)
+	if plan["host"] == str(steam.my_id()):
+		peer.guests = plan["seats"].map(func(s: Dictionary) -> int: return int(s["id"]))
+		peer.create_host()
+	else:
+		peer.create_client(int(plan["host"]))
+	multiplayer.multiplayer_peer = peer
+	status.emit("Match found. %s is hosting." % plan["host_name"])
+
+
+# Starts the match once everyone is here, or with bots for those who never came.
+func _gather(delta: float) -> void:
+	_gathering -= delta
+	var seats: Array = plan["seats"]
+	if multiplayer.get_peers().size() + 1 < seats.size() and _gathering > 0.0:
+		return
+	_gathering = 0.0
+	if multiplayer.get_peers().is_empty():
+		_requeue("")
+		return
+	players = {}
+	for s in seats:
+		var id := 1 if s["id"] == plan["host"] else SteamPeer.peer_id_for(int(s["id"]))
+		if id == 1 or id in multiplayer.get_peers():
+			players[id] = {"name": s["name"], "cls": s["cls"], "role": s["role"], "team": int(s["team"]), "slot": int(s["slot"])}
+	host_start()
+
+
+func _requeue(host: String) -> void:
+	leave()
+	status.emit("That match fell through. Looking again...")
+	matchmaker.retry(host)
+
+
+# Records the end of a ranked match and returns how far the rating moved.
+func finish_match(won: bool) -> float:
+	return rank.finish(won)
+
+
+func _on_host_lost() -> void:
+	if _gathering > 0.0:
+		_requeue(plan["host"])
+		return
+	var in_match := game != null
+	if in_match and int(game.last_snap.get("winner", -1)) >= 0:
+		return
+	rank.cancel()
+	var msg := "The host left the game." if plan.is_empty() else "The host left, so the match does not count."
+	_fail(msg)
+	if in_match:
+		match_lost.emit(msg)
+
+
+func _begin_ranked() -> void:
+	var sums := [0.0, 0.0]
+	var counts := [0, 0]
+	var mine := {}
+	for s in plan["seats"]:
+		sums[int(s["team"])] += float(s["rank"])
+		counts[int(s["team"])] += 1
+		if s["id"] == str(steam.my_id()):
+			mine = s
+	var means := range(2).map(func(t: int) -> float: return sums[t] / counts[t] if counts[t] > 0 else Matchmaker.Rules.BOT_RANK)
+	rank.begin(mine["role"], means[int(mine["team"])], means[1 - int(mine["team"])])
 
 
 func start_solo(pname: String, cls: String, role := "hero") -> void:
@@ -98,7 +212,10 @@ func steam_join(lobby_id: int, pname: String, cls: String, role := "hero") -> vo
 	steam.join(lobby_id)
 
 
-func _on_steam_entered(lobby_id: int, ok: bool) -> void:
+func _on_steam_entered(_lobby_id: int, ok: bool) -> void:
+	if matchmaker.state != Matchmaker.State.IDLE:
+		matchmaker.entered(ok)
+		return
 	if not ok:
 		_fail("Could not enter the Steam lobby.")
 		return
@@ -119,10 +236,17 @@ func _on_steam_entered(lobby_id: int, ok: bool) -> void:
 		status.emit("Connecting to the host through Steam...")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _queued and hardware.score() >= 0.0:
+		_join_pool()
+	if _gathering > 0.0 and is_host():
+		_gather(delta)
 	var peer := multiplayer.multiplayer_peer
 	if peer is SteamPeer and peer.is_connecting_timed_out():
-		_fail("The host did not answer through Steam.")
+		if _gathering > 0.0:
+			_requeue(plan["host"])
+		else:
+			_fail("The host did not answer through Steam.")
 
 
 func steam_find() -> void:
@@ -131,6 +255,10 @@ func steam_find() -> void:
 
 
 func leave() -> void:
+	matchmaker.stop()
+	plan = {}
+	_queued = false
+	_gathering = 0.0
 	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
 		multiplayer.multiplayer_peer.close()
 	if on_steam:
@@ -144,6 +272,8 @@ func leave() -> void:
 
 func _on_connected() -> void:
 	status.emit("Connected. Waiting for the host to start...")
+	if not plan.is_empty():
+		return
 	register_player.rpc_id(1, _pending_join.get("name", "Player"), _pending_join.get("cls", "melee"), _pending_join.get("role", "hero"))
 
 
@@ -207,12 +337,16 @@ func host_start() -> void:
 		return
 	if on_steam:
 		steam.set_open(false)
+	multiplayer.multiplayer_peer.refuse_new_connections = true
 	begin_match.rpc(randi() % 1000000 + 1, players)
 
 
 @rpc("authority", "call_local", "reliable")
 func begin_match(map_seed: int, p: Dictionary) -> void:
 	players = p
+	_gathering = 0.0
+	if not plan.is_empty():
+		_begin_ranked()
 	var slots := []
 	for id in players:
 		var info: Dictionary = players[id]
@@ -236,9 +370,15 @@ func recv_command(cmd: Dictionary) -> void:
 
 func broadcast_snapshot(snap: Dictionary) -> void:
 	if online and multiplayer.is_server():
-		recv_snapshot.rpc(snap)
+		var raw := var_to_bytes(snap)
+		recv_snapshot.rpc(raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD))
 
 
 @rpc("authority", "unreliable_ordered")
-func recv_snapshot(snap: Dictionary) -> void:
-	snapshot_received.emit(snap)
+func recv_snapshot(size: int, packed: PackedByteArray) -> void:
+	if size <= MAX_SNAPSHOT:
+		snapshot_received.emit(bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD)))
+
+
+func _exit_tree() -> void:
+	hardware.stop()

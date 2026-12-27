@@ -64,6 +64,7 @@ jobs:
         run: |
           set -o pipefail
           timeout 480 godot --headless --script res://tests/run_tests.gd 2>&1 | tee test-log.txt
+          timeout 480 godot --headless --script res://tests/matchmaking.gd 2>&1 | tee -a test-log.txt
 
       - name: Export Windows build
         run: |

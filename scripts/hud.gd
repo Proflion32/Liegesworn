@@ -291,7 +291,7 @@ func _build_pause() -> void:
 	title.add_theme_color_override("font_color", Ui.GOLD)
 	vb.add_child(title)
 	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())],
-			["Leave match", func(): leave_pressed.emit()]]:
+			["Leave match" if Net.plan.is_empty() else "Leave (counts as a loss)", func(): leave_pressed.emit()]]:
 		var b := Button.new()
 		b.text = item[0]
 		b.custom_minimum_size = Vector2(0, 46)
@@ -402,6 +402,8 @@ func refresh(snap: Dictionary) -> void:
 	if winner >= 0 and not end_panel.visible:
 		end_panel.visible = true
 		lbl_end.text = "VICTORY" if winner == game.my_team else "DEFEAT"
+		if not Net.plan.is_empty():
+			lbl_end.text += "\nRank %+d" % roundi(game.rank_change)
 		lbl_end.add_theme_color_override("font_color", Color("#facc15") if winner == game.my_team else Color("#f87171"))
 	if card != null:
 		card.refresh()

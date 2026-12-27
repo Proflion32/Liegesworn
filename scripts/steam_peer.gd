@@ -23,6 +23,8 @@ var _target := 0
 var _channel := 0
 var _mode := TRANSFER_MODE_RELIABLE
 var _refuse := false
+# Steam ids allowed to join, or empty to let anyone in.
+var guests := []
 var _hello_at := 0.0
 var _started_at := 0.0
 
@@ -98,7 +100,7 @@ func _poll() -> void:
 			continue
 		match int(data[0]):
 			Msg.HELLO:
-				if _server and not _ids.has(from) and not _refuse:
+				if _server and not _ids.has(from) and not _refuse and (guests.is_empty() or from in guests):
 					_add_peer(from, peer_id_for(from))
 					_send(from, Msg.HELLO)
 				elif not _server and from == _host_steam and _status == CONNECTION_CONNECTING:

@@ -33,6 +33,8 @@ var authority := true
 var _acc := 0.0
 var _attack_mode := false
 var last_snap := {}
+# How far a finished ranked match moved the player's rating.
+var rank_change := 0.0
 var _fight_at := -100.0
 var _intro_over := false
 
@@ -137,6 +139,8 @@ func _publish(snap: Dictionary) -> void:
 
 
 func _on_snapshot(snap: Dictionary) -> void:
+	if int(snap["winner"]) >= 0 and int(last_snap.get("winner", -1)) < 0:
+		rank_change = Net.finish_match(int(snap["winner"]) == my_team)
 	last_snap = snap
 	for row in snap["heroes"]:
 		hero_info[int(row[0])] = row

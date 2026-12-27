@@ -28,6 +28,10 @@ var _class_box: Control
 var _class_desc: Label
 var _cam: Camera3D
 var _orbit := 0.6
+var _start_btn: Button
+var _rank_lbl: Label
+var _custom_box: Control
+var _misc_row: Control
 
 
 func _ready() -> void:
@@ -84,6 +88,11 @@ func _build_backdrop() -> void:
 
 
 func _process(delta: float) -> void:
+	if Net.searching():
+		var waited := int(Net.matchmaker.waited)
+		_start_btn.text = "SEARCHING  %d:%02d   (cancel)" % [waited / 60, waited % 60]
+	else:
+		_start_btn.text = "START GAME"
 	if _cam == null:
 		return
 	_orbit += delta * ORBIT_SPEED
@@ -120,7 +129,7 @@ func _build_left() -> void:
 		margin.add_theme_constant_override("margin_" + side, 56 if side == "left" else 36)
 	add_child(margin)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 10)
 	margin.add_child(vb)
 
 	var title := Label.new()
@@ -169,26 +178,61 @@ func _build_left() -> void:
 	_class_box.add_child(_class_desc)
 
 	vb.add_child(_spacer(6))
-	var play := Button.new()
-	play.text = "PLAY VS BOTS"
-	play.custom_minimum_size = Vector2(0, 58)
-	play.add_theme_font_override("font", Ui.title_font(700))
-	play.add_theme_font_size_override("font_size", 24)
+	_start_btn = Button.new()
+	_start_btn.custom_minimum_size = Vector2(0, 58)
+	_start_btn.add_theme_font_override("font", Ui.title_font(700))
+	_start_btn.add_theme_font_size_override("font_size", 24)
 	var gold := Ui.panel(Color("#f5d27a"), Color("#a8741f"), 4, 8)
 	gold.shadow_size = 6
-	play.add_theme_stylebox_override("normal", gold)
+	_start_btn.add_theme_stylebox_override("normal", gold)
 	var gold_hover := gold.duplicate()
 	gold_hover.bg_color = Color("#c48a2a")
-	play.add_theme_stylebox_override("hover", gold_hover)
-	play.add_theme_stylebox_override("pressed", gold)
-	play.add_theme_color_override("font_color", Color("#1c1206"))
-	play.add_theme_color_override("font_hover_color", Color("#1c1206"))
-	play.pressed.connect(func(): Net.start_solo(_name(), _cls, _role))
-	vb.add_child(play)
+	_start_btn.add_theme_stylebox_override("hover", gold_hover)
+	_start_btn.add_theme_stylebox_override("pressed", gold)
+	_start_btn.add_theme_color_override("font_color", Color("#1c1206"))
+	_start_btn.add_theme_color_override("font_hover_color", Color("#1c1206"))
+	_start_btn.disabled = not Net.steam.ok
+	_start_btn.tooltip_text = "Matches you with players of your rank and hosts on the best machine among you."
+	_start_btn.pressed.connect(_toggle_search)
+	vb.add_child(_start_btn)
+	status_lbl = Label.new()
+	status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	status_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
+	vb.add_child(status_lbl)
+	_rank_lbl = Label.new()
+	_rank_lbl.add_theme_font_size_override("font_size", 14)
+	_rank_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
+	vb.add_child(_rank_lbl)
 
+	var other := HBoxContainer.new()
+	other.add_theme_constant_override("separation", 8)
+	vb.add_child(other)
+	var practice := _btn(other, "Practice vs bots")
+	practice.pressed.connect(func(): Net.start_solo(_name(), _cls, _role))
+	var custom := _btn(other, "Custom game")
+	custom.toggle_mode = true
+	custom.toggled.connect(func(open: bool):
+		_custom_box.visible = open
+		_misc_row.visible = not open)
+	_build_custom(vb)
+
+	_misc_row = HBoxContainer.new()
+	_misc_row.add_theme_constant_override("separation", 8)
+	vb.add_child(_misc_row)
+	var controls := _btn(_misc_row, "Controls")
+	controls.pressed.connect(func(): add_child(ControlsMenu.new()))
+	var quit := _btn(_misc_row, "Quit")
+	quit.pressed.connect(func(): get_tree().quit())
+
+
+func _build_custom(parent: Control) -> void:
+	_custom_box = VBoxContainer.new()
+	_custom_box.add_theme_constant_override("separation", 8)
+	_custom_box.visible = false
+	parent.add_child(_custom_box)
 	var steam_row := HBoxContainer.new()
 	steam_row.add_theme_constant_override("separation", 8)
-	vb.add_child(steam_row)
+	_custom_box.add_child(steam_row)
 	var steam_host := _btn(steam_row, "Host on Steam")
 	steam_host.pressed.connect(func(): Net.steam_host(_name(), _cls, _role))
 	var steam_find := _btn(steam_row, "Find Steam games")
@@ -197,19 +241,11 @@ func _build_left() -> void:
 		Net.steam_find())
 	for b in [steam_host, steam_find]:
 		b.disabled = not Net.steam.ok
-		b.tooltip_text = Net.steam.reason if not Net.steam.ok else "Plays through Steam (Spacewar test app), no port forwarding needed."
-	var steam_lbl := Label.new()
-	steam_lbl.text = ("Steam: signed in as %s" % Net.steam.persona) if Net.steam.ok else Net.steam.reason
-	steam_lbl.add_theme_font_size_override("font_size", 14)
-	steam_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.6))
-	vb.add_child(steam_lbl)
-
 	var net_row := HBoxContainer.new()
 	net_row.add_theme_constant_override("separation", 8)
-	vb.add_child(net_row)
-	var host := _btn(net_row, "Host game")
+	_custom_box.add_child(net_row)
+	var host := _btn(net_row, "Host (IP)")
 	host.pressed.connect(func(): Net.host(_name(), _cls, _role))
-	host.text = "Host (IP)"
 	ip_edit = LineEdit.new()
 	ip_edit.text = "127.0.0.1"
 	ip_edit.placeholder_text = "Host IP"
@@ -219,18 +255,18 @@ func _build_left() -> void:
 	var join := _btn(net_row, "Join")
 	join.pressed.connect(func(): Net.join(ip_edit.text.strip_edges(), _name(), _cls, _role))
 
-	var misc := HBoxContainer.new()
-	misc.add_theme_constant_override("separation", 8)
-	vb.add_child(misc)
-	var controls := _btn(misc, "Controls")
-	controls.pressed.connect(func(): add_child(ControlsMenu.new()))
-	var quit := _btn(misc, "Quit")
-	quit.pressed.connect(func(): get_tree().quit())
 
-	status_lbl = Label.new()
-	status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	status_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
-	vb.add_child(status_lbl)
+# A new pick means a different place in the pool.
+func _stop_search() -> void:
+	if Net.searching():
+		Net.cancel_search()
+
+
+func _toggle_search() -> void:
+	if Net.searching():
+		Net.cancel_search()
+	else:
+		Net.find_match(_name(), _cls, _role)
 
 
 func _build_lobby() -> void:
@@ -397,16 +433,19 @@ func _join_steam(index: int) -> void:
 
 
 func _select_role(role: String) -> void:
+	_stop_search()
 	_role = role
 	Net.profile["role"] = role
 	for k in _role_cards:
 		_role_cards[k].button_pressed = k == role
+	_rank_lbl.text = ("Rank as %s: %s" % [role, Net.rank.title(role)]) if Net.steam.ok else Net.steam.reason
 	_class_box.modulate.a = 1.0 if role == "hero" else 0.35
 	for k in _class_cards:
 		_class_cards[k].disabled = role != "hero"
 
 
 func _select_class(cls: String) -> void:
+	_stop_search()
 	_cls = cls
 	Net.profile["cls"] = cls
 	for k in _class_cards:
@@ -426,6 +465,6 @@ func _refresh() -> void:
 		var p: Dictionary = Net.players[id]
 		var what: String = "Commander" if p.get("role", "hero") == "commander" else Cfg.HERO_CLASSES[p["cls"]]["name"]
 		lobby_list.add_item("%s team - %s - %s%s" % [Cfg.TEAM_NAMES[p["team"]], p["name"], what, "  [host]" if int(id) == 1 else ""])
-	lobby_panel.visible = Net.online
+	lobby_panel.visible = Net.online and Net.plan.is_empty()
 	start_btn.visible = Net.online and multiplayer.is_server()
 	invite_btn.visible = Net.on_steam

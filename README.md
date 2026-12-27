@@ -32,8 +32,8 @@ Q W E R / A S D F / Z X C V. Ctrl+1..0 assigns a control group, 1..0 selects it 
 F2 army, F3 keep, Space centres on the selection, arrows/screen edge pan.
 
 ## Development
-Every push runs `.github/workflows/ci.yml`: simulation tests (headless), screenshots under software
-rendering, and a Windows build (`Liegesworn-windows` artifact).
+`.github/workflows/ci.yml`, started by hand, runs the tests, takes screenshots under software rendering and publishes a
+Windows build.
 
 Models live on the `assets` branch, not here. Fetch them once (and again after new models land):
 
@@ -45,11 +45,18 @@ python tools/sync_assets.py ../assets-src
 
 Without them the game falls back to simple placeholder shapes.
 
+**Start game** puts you in a pool of players looking for a ranked match (`scripts/matchmaker.gd`). The pool is a set of Steam
+lobbies, so there is no server to run: players join the fullest lobby near their rank, small lobbies merge, and the accepted
+rank gap widens the longer you wait. A full match starts at once, a short-handed one after 20 to 45 seconds with bots in the empty
+places. The lobby then splits teams by rank, role and class and picks a host by weighing how fast each machine runs the
+simulation (`scripts/hardware.gd`) against Steam's ping estimates to everyone else (`scripts/match_rules.gd`). If that host
+cannot be reached, the others go back to the pool. Ratings are kept on the player's own machine (`scripts/rank.gd`).
+
 Online play goes through Steam (the Spacewar test app, 480) with the GodotSteam plug-in, which the build
 fetches into `addons/godotsteam` (`python tools/fetch_godotsteam.py` when running from source); direct IP host/join
-stays as a fallback. Ready-to-play Windows builds: every push to `main` publishes one on the repo's Releases page (unzip, run
+stays as a fallback. Ready-to-play Windows builds: they are on the repo's Releases page (unzip, run
 `Liegesworn.exe`). Run locally with Godot 4.5: open the folder in the editor and press Play, or
-`godot --headless --script res://tests/run_tests.gd` for the tests.
+`godot --headless --script res://tests/run_tests.gd` and `res://tests/matchmaking.gd` for the tests.
 
 Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scripts/net.gd` (lobby/network),
 `scripts/game.gd` (match controller), `scripts/world_view.gd` (3D), `scripts/models.gd` (model loading and fitting),
