@@ -556,6 +556,7 @@ func _spawn_waves() -> void:
 				e.max_hp = u["hp"]; e.hp = e.max_hp; e.dmg = u["dmg"]; e.atk_range = u["range"]
 				e.atk_cd = u["atk_cd"]; e.speed = u["speed"]; e.armor = u["armor"]; e.sight = u["sight"]
 				e.bounty = u["bounty"]; e.xp_reward = u["xp"]; e.radius = u["radius"]
+				e.vs_struct = 1.0 + time / Cfg.LEVY_SIEGE_TIME
 				e.lane = lane
 				e.wp = wps
 				e.wp_i = 1

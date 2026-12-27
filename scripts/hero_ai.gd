@@ -13,7 +13,7 @@ const FIGHT_RANGE := 9.0
 const FIGHTERS := [Sim.Kind.LEVY, Sim.Kind.SOLDIER, Sim.Kind.SUMMON]
 const SHOP_TRIP_GOLD := 1500.0
 # From this time on a team gathers in one lane instead of holding all three.
-const GROUP_AT := 720.0
+const GROUP_AT := 600.0
 const GROUP_LANE_TIME := 180.0
 const DEFEND_RANGE := 30.0
 
@@ -295,11 +295,13 @@ static func _threat(sim: Sim, e: Sim.Ent) -> Vector2:
 	return at
 
 
+static func group_lane(sim: Sim) -> String:
+	return Cfg.LANES[int(sim.time / GROUP_LANE_TIME) % Cfg.LANES.size()]
+
+
 # Just behind the leading troops of the hero's lane.
 static func _front(sim: Sim, e: Sim.Ent) -> Vector2:
-	var lane := e.lane
-	if sim.time > GROUP_AT:
-		lane = Cfg.LANES[int(sim.time / GROUP_LANE_TIME) % Cfg.LANES.size()]
+	var lane := e.lane if sim.time < GROUP_AT else group_lane(sim)
 	var wps := sim.map.lane_waypoints_for(lane, e.team)
 	var best := 0
 	for o: Sim.Ent in sim.ents.values():
