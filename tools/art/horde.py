@@ -699,6 +699,16 @@ def chest_spiral(h, rel, rag, at=(0.1, 0.02), size=0.085, turns=2.3, both=True, 
     return soft(0.27 - lines + rag * 0.12, 0.1) * (r < size) * ((p[..., 2] < -0.05) if back else (p[..., 2] > 0.02))
 
 
+def under_fur(h, rel, rag, low=0.07, arm=0.25, parted=0.0):
+    """Darkens the skin a mantle lies on, so that no bright gaps show between its locks."""
+    p = rel("spine_03")
+    x = np.abs(p[..., 0])
+    shoulder, elbow = h.at("upperarm_l")[0], h.at("lowerarm_l")[0]
+    ahead = p[..., 2] > 0.02
+    bare = ahead & ((x < parted) if parted else (p[..., 1] < low + 0.05))
+    return soft(low - p[..., 1] + rag * 0.03, 0.03) * soft(x - shoulder - arm * (elbow - shoulder) + rag * 0.05, 0.03) * ~bare * (rel("neck_01")[..., 1] < 0.03)
+
+
 def belly_ribs(h, rel, rag, count=5, top=0.02, gap=0.052):
     p = rel("spine_03")
     bow = p[..., 1] - top + np.abs(p[..., 0]) * 0.55
@@ -728,7 +738,7 @@ def teeth(h, rel, rag):
     return bars * soft(np.abs(p[..., 1] - 0.012) - 0.017 - rag * 0.01, 0.004) * (np.abs(p[..., 0]) < 0.055) * (p[..., 2] > 0.02)
 
 
-MARKS = {f.__name__: f for f in (mask, sockets, teeth, eye_band, cheek_bars, chin, half_face, dipped, arm_rings, chest_claws, chest_spiral, belly_ribs)}
+MARKS = {f.__name__: f for f in (under_fur, mask, sockets, teeth, eye_band, cheek_bars, chin, half_face, dipped, arm_rings, chest_claws, chest_spiral, belly_ribs)}
 
 
 # Heroes -------------------------------------------------------------------------------------------------------------
@@ -857,7 +867,7 @@ def slinger(h):
     crest(h, 14, (0.95, 3.7), 0.2, 0.025, 3, side=0.014, droop=0.02, lean=0.15)
     braid(h, [head + [0, 0.05, -0.12], head + [0, -0.03, -0.2], head + [0, -0.22, -0.23], head + [0, -0.5, -0.2]], 0.03, "plait", "Hair6", tie="ember")
     trunk = ("spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r")
-    band(h, flesh, chest + [0, -0.075, -0.02], chest + [0, 0.085, -0.02], cuff(0, 1, 0.022, 0.1), "wrapping", trunk, 36)
+    band(h, flesh, chest + [0, -0.075, -0.02], chest + [0, 0.085, -0.02], cuff(0, 1, 0.026, 0.1), "wrapping", trunk, 36)
     p = flesh.pos
     lone = (flesh.of("upperarm_l") & (p[:, 0] < h.at("upperarm_l")[0] + 0.1)) | (flesh.of("clavicle_l", "spine_03") & (p[:, 0] > 0.075) & (p[:, 1] > chest[1] + 0.09))
     pelt(h, flesh, lone, 0.13, 0.022, 0.022, "fur", lift=0.45)
@@ -1169,7 +1179,7 @@ def hurler(h):
     pack = chest + [0, 0.02, -0.29]
     for at, size in (((0, -0.1, 0.02), 0.15), ((-0.12, 0.08, 0.03), 0.12), ((0.12, 0.07, 0.02), 0.125), ((0, 0.2, 0.03), 0.1)):
         rock(h, pack + at, size, "spine_03", rng)
-    for y, r in ((-0.12, 0.19), (0.03, 0.26), (0.16, 0.2)):
+    for y, r in ((-0.1, 0.155), (0.07, 0.225)):
         turned(h, pack + [0, y, 0.01], UP, [(r - 0.01, 0), (r, 0.006), (r, 0.022), (r - 0.01, 0.028)], "wrapping", "spine_03", 18, 1.0)
     for s in (-1, 1):
         strap(h, flesh, (h.at("pelvis")[1] + 0.2, chest[1] + 0.14), (s * 0.15, s * 0.14), "leather", 0.03)
@@ -1190,7 +1200,7 @@ UNITS = {
                   "thigh": (1.25, 0.86, 1.25), "calf": (1.3, 0.88, 1.3), "foot": (1.45, 1.2, 1.2)},
         "shift": {"neck": (0, -0.01, 0.03), "thigh": (0.03, 0, 0)},
         "face": [((0.05, 0.0, 0.03), 0.045, (0.014, 0, 0)), ((0, 0.125, 0.09), 0.035, (0, -0.006, 0.012)), ((0, 0.07, 0.11), 0.022, (0, -0.002, 0.01)), ((0, -0.02, 0.08), 0.035, (0, -0.01, 0.012))],
-        "paint": [("#e8dcc2", "belly_ribs"), ("#a5301f", "eye_band"), ("#e8dcc2", "arm_rings", 1, 2)]},
+        "paint": [("#3d2c23", "under_fur", 0.07, 0.3), ("#e8dcc2", "belly_ribs"), ("#a5301f", "eye_band"), ("#e8dcc2", "arm_rings", 1, 2)]},
     "horde/warchief": {
         "dress": warchief,
         "build": {"hips": (1.08, 1, 1.1), "belly": (1.12, 1.02, 1.14), "chest": (1.28, 1.05, 1.24), "shoulder": (1.28, 1.1, 1.15), "upperarm": (1.02, 1.34, 1.34),
@@ -1198,7 +1208,7 @@ UNITS = {
                   "thigh": (1.15, 0.97, 1.15), "calf": (1.15, 0.97, 1.15), "foot": (1.3, 1.1, 1.12)},
         "shift": {"neck": (0, 0, 0.015), "thigh": (0.015, 0, 0)},
         "face": [((0.045, -0.01, 0.04), 0.04, (0.01, -0.003, 0)), ((0, 0.125, 0.09), 0.04, (0, -0.004, 0.011)), ((0, 0.075, 0.115), 0.02, (0, -0.006, 0.013)), ((0.05, 0.065, 0.06), 0.022, (0.006, 0, 0.006))],
-        "paint": [("#2a1713", "half_face", -1), ("ember", "chest_claws", 1), ("#2a1713", "arm_rings", -1, 3), ("ember", "cheek_bars", 0.03, 0.004, 0.0, 0.07)]},
+        "paint": [("#2f2524", "under_fur", 0.08, 0.27, 0.12), ("#2a1713", "half_face", -1), ("ember", "chest_claws", 1), ("#2a1713", "arm_rings", -1, 3), ("ember", "cheek_bars", 0.03, 0.004, 0.0, 0.07)]},
     "horde/slinger": {
         "dress": slinger,
         "build": {"hips": (1.04, 1, 1.02), "belly": (0.98, 1.02, 0.98), "chest": (1.06, 1.0, 1.02), "shoulder": (1.14, 1, 1), "upperarm": (1.02, 1.12, 1.12),

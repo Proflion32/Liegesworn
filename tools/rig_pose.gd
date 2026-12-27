@@ -78,6 +78,8 @@ var two_handed := false
 var cover := ""
 # Extra room kept around the thighs for a skirt.
 var padding := 0.0
+# Extra room kept round the chest and head for furs, helmets and horns.
+var bulk := 0.0
 
 var _root: String
 var _grips := {}
@@ -445,10 +447,10 @@ func _turn_arm(side: String, fix: PackedFloat32Array) -> void:
 func _capsules(side: String) -> Array:
 	var out := []
 	for limb in BODY:
-		out.append([_at(limb[0]), _at(limb[1]), limb[2] + (padding if "UpperLeg" in limb[0] or limb[0] == "Hips" else 0.0)])
+		out.append([_at(limb[0]), _at(limb[1]), limb[2] + (padding if "UpperLeg" in limb[0] or limb[0] == "Hips" else bulk if limb[0] in ["Chest", "Neck"] else 0.0)])
 	var head := _global("Head")
 	var crown := head.origin + head.basis.y * HEAD_RISE
-	out.append([crown, crown, HEAD_RADIUS])
+	out.append([crown, crown, HEAD_RADIUS + bulk])
 	var other := "Left" if side == "Right" else "Right"
 	if not two_handed:
 		out.append([_at(other + "UpperArm"), _at(other + "LowerArm"), ARM_RADIUS])
