@@ -79,7 +79,7 @@ var padding := 0.0
 var _root: String
 var _grips := {}
 var _bones := []
-# The bones a robe hangs from, each with the way it faces out from the hips.
+# The bones a robe or skirt hangs from, each with the way it faces out from the hips.
 var _pleats := {}
 # Strapped plates that make part of a limb's turn: each bone with the limb it follows and its share.
 var _follows := {}
@@ -97,7 +97,7 @@ func _init(skel: Skeleton3D, weapons: Array) -> void:
 			_bones.append(bone)
 	for b in skeleton.get_bone_count():
 		var bone := skeleton.get_bone_name(b)
-		if bone.begins_with("Robe") and bone.ends_with("_0"):
+		if (bone.begins_with("Robe") or bone.begins_with("Skirt")) and bone.ends_with("_0"):
 			var out := skeleton.get_bone_rest(b).origin
 			_pleats[bone] = Vector3(out.x, 0, out.z).normalized()
 		elif bone.begins_with("Follow"):

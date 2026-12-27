@@ -266,7 +266,7 @@ class Suit(Shapes):
             grid = shell @ back.T + joint
             if s > 0:
                 grid = grid[:, ::-1]
-            self.panel(grid, art, thick, twin=twin, bone=bone)
+            self.panel(grid, art, thick, "iron", twin=twin, bone=bone)
 
         base = np.array([0.0, -0.005, 0.0]) + at
         for i in range(lames, 0, -1):
@@ -280,11 +280,14 @@ class Suit(Shapes):
             grid = (rise * (s, 1, 1)) @ back.T + joint
             self.panel(grid if s < 0 else grid[:, ::-1], lame or paint, 0.014, twin=f"wing{size[0]}", bone=bone)
 
-    def on_arm(self, side, paint, bone="lowerarm", top=0.1, hem=0.97, lift=0.012, flare=0.0, rows=8, thick=0.012, twin=None, swell=0.0):
+    def on_arm(self, side, paint, bone="lowerarm", top=0.1, hem=0.97, lift=0.012, flare=0.0, rows=8, thick=0.012, twin=None, swell=0.0, lining=None):
         end = {"lowerarm": "hand_", "upperarm": "lowerarm_"}[bone] + side
         field = self.limb(f"{bone}_{side}", end, (0, 1, 0))
         turns = np.linspace(-np.pi, np.pi, 18, endpoint=False) * SIDES[side]
         self.shell(field, top, hem, turns, paint, lambda s, a: lift + flare * s ** 2.5 + swell * np.sin(np.pi * s), rows, thick, True, twin=twin or bone, bone=f"{bone}_{side}")
+        if lining:
+            wall = self.sheets[-1]
+            self.lay(Sheet(wall.grid[:-2, ::-1][:, 1:], cloth(lining), True, scale=0.5, twin="sleeve"), bone=f"{bone}_{side}")
 
     def elbow(self, side, paint, size=0.06, fan=0.0):
         at = self.h.at("lowerarm_" + side)
@@ -348,8 +351,9 @@ class Suit(Shapes):
             self.sheets.append(own)
             self.skins.append((piece.joints, piece.weights))
 
-    def skirt(self, paint, length=0.42, top=1.04, wide=(0.17, 0.14), flare=(0.08, 0.08), folds=9, links=3, columns=12, lining="navy", span=None, depth=0.05, back=0.0):
-        """Cloth from the waist: a whole skirt, or a panel if `span` gives the turns it covers."""
+    def skirt(self, paint, length=0.42, top=1.04, wide=(0.17, 0.14), flare=(0.08, 0.08), folds=9, links=3, columns=12, lining="navy", span=None, depth=0.05, back=0.0, kind="Robe"):
+        """Cloth from the waist: a whole skirt, or a panel if `span` gives the turns it covers. "Skirt" is the kind worn over
+        plated legs, which stands further off them."""
         k = self.ceiling / 1.52
         closed = span is None
         turns = -np.linspace(0, 2 * np.pi, 48, endpoint=False) if closed else np.linspace(span[1], span[0], 13)
@@ -359,7 +363,7 @@ class Suit(Shapes):
             fold = 1 + depth * t * np.cos(turns * folds)
             rows.append(np.stack([(wide[0] + flare[0] * t ** 0.7) * fold * np.sin(turns), np.full_like(turns, top * k - length * t),
                                   (wide[1] + flare[1] * t ** 0.7) * fold * np.cos(turns) + z - back * t * (np.cos(turns) < 0)], 1))
-        self.drape("Robe", "pelvis", rows, paint, columns, links, closed, cloth(lining))
+        self.drape(kind, "pelvis", rows, paint, columns, links, closed, cloth(lining))
 
     def cape(self, paint, length=0.95, span=(-0.19, 0.19), flare=0.12, lining="navy", columns=4, links=4, folds=5.0, sweep=0.08, points=0.0, gap=0.03):
         """A cape that lies over the shoulders from its clasps and falls clear of the back plate."""
@@ -465,6 +469,13 @@ class Suit(Shapes):
         self.lay(Sheet(grid[5:, ::-1], plain("black", 0.1), True, scale=0.3), bone="Head")
         ring = [np.stack([r * x, y + 0 * a, r * 1.12 * z], 1) for r, y in ((crown * 1.03, 0.088), (crown * 1.05, 0.08), (crown * 1.06, 0.055), (crown * 1.05, 0.048))]
         self.lay(Sheet(np.array(ring) * self.scale @ turn.T + self.head, band, True), bone="Head")
+
+    def kettle(self, paint, brim=0.22, rise=0.0):
+        """A plain iron hat with a sloping brim."""
+        k = self.scale
+        rows = [(0.001, 0.165), (0.055, 0.155), (0.1, 0.122), (0.122, 0.078), (0.128, 0.06), (0.15, 0.047), (brim, 0.015), (brim + 0.006, 0.008), (brim, 0.0)]
+        self.lathe([(r * k, (y + rise) * k) for r, y in rows], paint, self.head, 26, 1.12, open=(False, True), bone="Head")
+        self.lathe([(brim * k, rise * k), (0.12 * k, (0.04 + rise) * k)], plain("black", 0.1), self.head, 26, 1.12, bone="Head")
 
     def feather(self, paint, path, width=0.05, bone="Head", quill="cream"):
         path = np.asarray(path, float)
@@ -574,7 +585,7 @@ def captain(m):
 def warden(m):
     gilt = lambda band=0.022, **k: metal("steel", "gold", band, **k)
     limbs(m, trim=None, heavy=1.25)
-    m.skirt(cloth("blue", "cream", 0.03, quilt=0.07), 0.44, 1.0, (0.21, 0.18), (0.08, 0.09), depth=0.03)
+    m.skirt(cloth("blue", "cream", 0.03, quilt=0.07), 0.44, 1.0, (0.21, 0.18), (0.08, 0.09), depth=0.03, kind="Skirt")
     m.cuirass(metal("steel", "gold", 0.026, rivets=0.08), metal("steel", lames=3), bulge=0.05, width=0.03)
     m.fauld(metal("steel", lames=3), drop=0.2, flare=0.075, thick=0.018)
     m.belt(leather("leather", buckle=True), 1.08, 0.075, 0.036)
@@ -599,7 +610,7 @@ def knight(m):
     m.cuirass(metal("dark"), metal("dark", lames=3), bulge=0.05, width=0.02)
     m.tunic(cloth("cream"), 1.45, 0.96, 0.012, 0.09, 0.03)
     for middle, wide in ((0.0, 0.66), (np.pi, 0.8)):
-        m.skirt(surcoat, 0.68, 1.03, (0.235, 0.215), (0.05, 0.12), 6, 4, 4, span=(middle - wide, middle + wide), lining="linen")
+        m.skirt(surcoat, 0.68, 1.03, (0.235, 0.215), (0.05, 0.12), 6, 4, 4, span=(middle - wide, middle + wide), lining="linen", kind="Skirt")
     m.belt(leather("leather", buckle=True), 1.085, 0.075, 0.02)
     m.mantle(gilt(0.018), 0.09, 0.2, 0.03, 0.09, thick=0.018)
     for s in "lr":
@@ -627,7 +638,6 @@ def archer(m):
     m.pauldron("l", leather("tan", stitch=0.02, trim="gold", band=0.012), (0.115, 0.105, 0.115), 2, leather("leather", stitch=0.02))
     for s in "lr":
         m.on_arm(s, leather("tan", stitch=0.02, straps=3), top=0.3, hem=0.98, lift=0.008, flare=0.012)
-        m.on_leg(s, leather("tan", stitch=0.02), top=-0.02, hem=0.22, lift=0.02, flare=0.015)
     m.quiver(leather("leather", trim="gold", stitch=0.02), plain("cream"))
     m.hat(leather("tan", trim="leather", band=0.014), cloth("blue"), 0.29)
     m.feather(strands("cream", 0.006), m.head + np.array([(0.13, 0.08, 0.05), (0.17, 0.19, -0.05), (0.15, 0.25, -0.2), (0.09, 0.22, -0.36), (0.04, 0.12, -0.47)]) * m.scale, 0.05)
@@ -641,13 +651,150 @@ def lightcaller(m):
     m.skirt(cloth("blue", "gold", 0.024, hem_only=False), 0.84, 1.07, (0.16, 0.15), (0.14, 0.16), 0, 5, 2, span=(-0.36, 0.36))
     m.belt(metal("gold"), 1.09, 0.045, 0.02, "spine_01")
     for s in "lr":
-        m.on_arm(s, cloth("cream", "gold", 0.03), top=0.0, hem=1.06, lift=0.008, flare=0.085, rows=10, thick=0.008)
+        m.on_arm(s, cloth("cream", "gold", 0.03), top=0.0, hem=1.06, lift=0.008, flare=0.085, rows=10, thick=0.008, lining="linen")
     m.cape(cloth("blue", "gold", 0.045, folds=5), 1.12, (-0.15, 0.15), 0.2, lining="navy", columns=4, links=5, sweep=0.27, gap=0.02)
     m.mantle(cloth("cream", "gold", 0.026), 0.066, 0.255, 0.028, 0.02, 1.0, droop=0.075, thick=0.014, rows=11)
     m.mantle(cloth("blue", "gold", 0.018), 0.064, 0.165, 0.046, 0.045, 1.0, droop=0.02)
     m.halo(metal("gold"), 0.2, (0, 0.06, -0.15), 10)
     m.lathe([(0.112, 0.085), (0.118, 0.083), (0.12, 0.052), (0.114, 0.05)], metal("gold"), m.head, 24, 1.16, bone="Head")
     m.ball(0.02, plain("glow", 0.2), m.head + np.array([0, 0.072, 0.135]) * m.scale, bone="Head")
+
+
+def levy(m):
+    m.tunic(cloth("linen", quilt=0.075), 1.45, 0.88, 0.02, 0.06, 0.04, 0.014)
+    m.belt(leather("leather"), 1.05, 0.05, 0.03)
+    m.mantle(cloth("blue"), 0.075, 0.18, 0.04, 0.03, 1.1, droop=0.01)
+    for s in "lr":
+        m.on_arm(s, leather("leather", straps=2), top=0.35, hem=0.98, lift=0.008)
+    m.kettle(metal("iron"), 0.215)
+
+
+def worker(m):
+    m.shrink(("peasant",), 0.0)
+    m.belt(leather("leather"), 1.04, 0.05, 0.016)
+    m.skirt(leather("tan", stitch=0.02), 0.5, 1.04, (0.15, 0.15), (0.04, 0.07), 3, 3, 3, lining="tan", span=(-0.95, 0.95))
+    m.shell(m.torso(), m.height(1.38), m.height(1.02), np.linspace(-0.62, 0.62, 11), leather("tan", stitch=0.02), 0.014, 8, 0.01, weigh=m.between("spine_01", "spine_03", 1.08, 1.3))
+    m.mantle(cloth("blue"), 0.066, 0.125, 0.034, 0.03, 1.25)
+    m.pouch(leather("leather"), -1.3, 1.0)
+    m.hat(strands("straw", 0.01), cloth("blue"), 0.27, 0.125, 0.09, 4, 0.0)
+
+
+def pikeman(m):
+    m.tunic(cloth("blue"), 1.45, 0.84, 0.012, 0.05, 0.05, 0.012)
+    m.cuirass(metal("steel"), None, bulge=0.03)
+    m.belt(leather("leather"), 1.05, 0.05, 0.03)
+    for s in "lr":
+        m.tasset(s, metal("steel", lames=3), drop=0.2, wide=0.8, lift=0.035)
+        m.on_arm(s, metal("steel"), top=0.3, hem=0.98, lift=0.01, flare=0.012)
+        m.pauldron(s, metal("steel"), (0.115, 0.1, 0.115), 1, metal("steel"))
+    m.mantle(cloth("cream"), 0.074, 0.13, 0.03, 0.03, 1.1)
+    a = np.linspace(0, 2 * np.pi, 30, endpoint=False)
+    curl = lambda r, y, k: np.stack([r * np.sin(a) * (1 - 0.2 * k), y + k * 0.075 * np.abs(np.cos(a)) ** 2.5, r * 1.18 * np.cos(a) * (1 + 0.12 * k)], 1)
+    grid = np.array([curl(r, y, k) for r, y, k in ((0.004, 0.19, 0), (0.05, 0.18, 0), (0.095, 0.145, 0), (0.118, 0.09, 0), (0.124, 0.045, 0), (0.15, 0.035, 0.25), (0.195, 0.03, 1))]) * m.scale + m.head
+    m.lay(Sheet(rounded(grid, 0.01, True, (False, True)), metal("steel"), True, open=(False, True), roll=0.01), bone="Head")
+    m.lay(Sheet(grid[4:, ::-1], plain("iron", -0.1), True, scale=0.4), bone="Head")
+    t = np.radians(np.linspace(20, 160, 13))
+    m.crest(metal("steel"), np.stack([0 * t, 0.045 + 0.13 * np.sin(t), 0.135 * np.cos(t)], 1), 0.012 + 0.05 * np.sin(t), 0.012)
+
+
+def crossbowman(m):
+    m.tunic(leather("green", stitch=0.02), 1.45, 0.86, 0.016, 0.06, 0.05, 0.012)
+    m.belt(leather("leather", buckle=True), 1.05, 0.055, 0.026)
+    m.pouch(leather("leather"), 1.2, 1.0)
+    m.mantle(cloth("green"), 0.075, 0.21, 0.024, 0.03, 1.1, droop=0.03)
+    for s in "lr":
+        m.on_arm(s, leather("leather", straps=3), top=0.3, hem=0.98, lift=0.009)
+    m.dome([(0.004, 0.17), (0.06, 0.158), (0.1, 0.125), (0.124, 0.07), (0.13, 0.02), (0.13, -0.05), (0.125, -0.12), (0.13, -0.17)], cloth("green"), lambda y: 0.0 if y > 0.075 else 0.72)
+    x, y = np.linspace(-1, 1, 15), np.linspace(0.36, -0.42, 13)[:, None]
+    back = np.stack([np.broadcast_to(-x * 0.23, (13, 15)), y - 0.05 * x ** 2 * (y > 0.35) + 0 * x, np.broadcast_to(-0.055 * (1 - x ** 2), (13, 15))], -1)
+    m.panel(back + [0, 1.2, -0.215], halves("blue", "cream", "iron", 0.022), 0.022, wood("oak", 4), bone="spine_03")
+
+
+def halves(left, right, rim, band):
+    """A shield's painted face: two colours over planks in a metal rim."""
+    def paint(c):
+        c.value = c.value + 0.07 * c.noise(0.004, 0.07) + 0.05 * c.noise(0.03, 0.03) + 0.1 * (0.5 - c.t)
+        joint = np.abs((c.u / 0.09) - np.round(c.u / 0.09)) * 0.09
+        c.value = c.value - 0.14 * np.exp(-(joint / 0.003) ** 2)
+        c.fill(left)
+        c.fill(right, c.u > 0)
+        c.value = c.value + 0.22 * np.exp(-(c.rim / 0.006) ** 2) - 0.2 * np.exp(-((c.rim - band) / 0.004) ** 2)
+        c.fill(rim, c.rim < band)
+        forge.dots(c, 0.1, band * 0.5, rim, 0.007)
+    return paint
+
+
+def shieldbearer(m):
+    m.shrink(("peasant",), 0.004)
+    m.tunic(rings(), 1.46, 0.96, 0.018, 0.05, 0.02, 0.014)
+    m.skirt(cloth("blue", quilt=0.08), 0.4, 1.0, (0.2, 0.17), (0.06, 0.07), depth=0.03, kind="Skirt")
+    m.cuirass(metal("steel"), None, bulge=0.04, width=0.015)
+    m.belt(leather("leather", buckle=True), 1.06, 0.065, 0.034)
+    m.mantle(rings(), 0.08, 0.2, 0.042, 0.04, 1.05, droop=0.0)
+    for s in "lr":
+        m.pauldron(s, metal("steel"), (0.165, 0.14, 0.16), 2, metal("steel"), drop=0.055)
+        m.on_arm(s, metal("steel"), top=0.25, hem=0.98, flare=0.015)
+        m.on_leg(s, metal("steel"), top=0.12, hem=1.0)
+    m.dome([(0.004, 0.15), (0.08, 0.12), (0.118, 0.06), (0.126, 0.0), (0.127, -0.07), (0.128, -0.14), (0.135, -0.18)], rings(), lambda y: 0.0 if y > 0.04 else 0.62)
+    m.kettle(metal("steel"), 0.235, 0.012)
+
+
+def cleric(m):
+    m.bare_legs_hidden(0.2)
+    m.tunic(cloth("cream"), hem=0.95, flare=0.0, lift=0.008)
+    m.skirt(cloth("cream", "blue", 0.03, folds=9), 0.95, 1.05, (0.145, 0.13), (0.12, 0.13), 9, 5, 12, lining="linen")
+    for middle in (0.0, np.pi):
+        m.skirt(cloth("blue", "cream", 0.02), 0.72, 1.08, (0.16, 0.148), (0.1, 0.115), 0, 4, 3, span=(middle - 0.5, middle + 0.5))
+    m.tunic(cloth("blue"), 1.45, 1.04, 0.018, 0.1, 0.0)
+    m.belt(leather("leather"), 1.08, 0.04, 0.022, "spine_01")
+    m.pouch(leather("tan", trim="bronze"), 1.25, 0.99, (0.13, 0.16, 0.05))
+    for s in "lr":
+        m.on_arm(s, cloth("cream", "blue", 0.02), top=0.05, hem=1.04, lift=0.008, flare=0.05, thick=0.008, lining="linen")
+    m.mantle(cloth("cream"), 0.066, 0.2, 0.045, 0.02, 1.05, droop=0.02)
+    m.dome([(0.004, 0.168), (0.06, 0.157), (0.1, 0.125), (0.12, 0.07), (0.127, 0.0), (0.127, -0.08), (0.13, -0.15), (0.15, -0.2)], cloth("cream"), lambda y: 0.0 if y > 0.07 else 0.66, back=0.004)
+
+
+def lancer(m):
+    edged = lambda band=0.012, **k: metal("steel", "bronze", band, **k)
+    limbs(m, trim="bronze", band=0.01)
+    m.cuirass(edged(0.016, ridge=True), metal("steel", lames=3), bulge=0.03)
+    m.skirt(cloth("blue", "cream", 0.03), 0.34, 1.03, (0.165, 0.15), (0.06, 0.07), depth=0.05, kind="Skirt")
+    m.belt(leather("leather"), 1.075, 0.045, 0.026)
+    m.mantle(edged(0.01), 0.074, 0.165, 0.024, 0.045)
+    m.cape(cloth("cream", "blue", 0.03, folds=4), 0.62, (-0.15, 0.15), 0.07, lining="linen", columns=3, links=3)
+    for s in "lr":
+        m.pauldron(s, edged(low=True), (0.125, 0.115, 0.125), 2, metal("steel"))
+    m.dome([(0.004, 0.18), (0.05, 0.168), (0.092, 0.135), (0.116, 0.085), (0.124, 0.03), (0.124, -0.04), (0.118, -0.1), (0.116, -0.14)], edged(0.01))
+    m.panel([[m.head + np.array([r * np.sin(a), y, r * 1.2 * np.cos(a) + n * np.cos(a) ** 6]) * m.scale for a in np.linspace(-1.35, 1.35, 15)]
+             for r, y, n in ((0.126, 0.06, 0.0), (0.13, 0.03, 0.02), (0.128, -0.03, 0.05), (0.122, -0.1, 0.02))], edged(0.01, ridge=True), 0.012, bone="Head")
+    m.panel([[m.head + np.array([0.134 * np.sin(a), y, 0.134 * 1.2 * np.cos(a) + 0.024 * np.cos(a) ** 6]) * m.scale for a in np.linspace(-0.85, 0.85, 13)]
+             for y in (0.034, 0.025, 0.016)], plain("black", -0.3), 0.004, bone="Head")
+    m.tail(m.head + np.array([(0, 0.17, -0.02), (0, 0.23, -0.1), (0, 0.2, -0.22), (0, 0.06, -0.3), (0, -0.12, -0.31), (0, -0.28, -0.27)]) * m.scale, [0.012, 0.03, 0.04, 0.042, 0.034, 0.005], strands("blue"), 4)
+    m.lathe([(0.012, 0.05), (0.024, 0.02), (0.026, 0.0)], metal("bronze"), m.head + np.array([0, 0.165, -0.01]) * m.scale, 10, bone="Head")
+
+
+def sapper(m):
+    m.tunic(cloth("rust"), 1.45, 0.9, 0.012, 0.05, 0.03, 0.012)
+    m.skirt(leather("leather", stitch=0.02), 0.52, 1.05, (0.165, 0.165), (0.04, 0.07), 0, 3, 3, lining="leather", span=(-0.9, 0.9))
+    m.shell(m.torso(), m.height(1.36), m.height(1.02), np.linspace(-0.62, 0.62, 11), leather("leather", stitch=0.02), 0.026, 8, 0.012, weigh=m.between("spine_01", "spine_03", 1.08, 1.3))
+    m.belt(leather("tan", buckle=True), 1.05, 0.055, 0.036)
+    m.mantle(cloth("blue"), 0.075, 0.14, 0.022, 0.04, 1.15)
+    for turn in (1.1, -1.1, 1.7):
+        m.pouch(leather("tan", stitch=0.016), turn, 0.98, (0.075, 0.085, 0.055))
+    for s in "lr":
+        m.on_arm(s, leather("tan", stitch=0.02), top=0.25, hem=1.0, lift=0.012, flare=0.02)
+    m.box((0.36, 0.4, 0.17), leather("tan", stitch=0.03), (0, 1.24, -0.27), 0.04, bone="spine_03")
+    for x, y, z, tall in ((-0.1, 1.53, -0.27, 0.22), (0.09, 1.51, -0.29, 0.18)):
+        m.lathe([(0.001, tall / 2), (0.062, tall / 2), (0.082, tall * 0.2), (0.082, -tall * 0.2), (0.062, -tall / 2), (0.001, -tall / 2)], wood("oak", 8, band=None), (x, y, z), 14, bone="spine_03")
+        for h in (0.3, -0.3):
+            m.lathe([(0.079, tall * h + 0.012), (0.086, tall * h + 0.01), (0.086, tall * h - 0.01), (0.079, tall * h - 0.012)], metal("iron"), (x, y, z), 14, bone="spine_03", twin="hoop")
+    m.tube([(-0.26, 1.02, -0.26), (0.0, 1.03, -0.27), (0.26, 1.02, -0.26)], 0.055, cloth("blue"), 10, bone="spine_03")
+    m.tube([(0.2, 1.05, -0.3), (0.22, 1.6, -0.34)], 0.015, wood("oak"), 7, bone="spine_03")
+    m.box((0.2, 0.05, 0.05), metal("iron"), (0.22, 1.6, -0.34), 0.01, bone="spine_03")
+    m.dome([(0.004, 0.165), (0.06, 0.153), (0.1, 0.12), (0.122, 0.07), (0.128, 0.03), (0.129, -0.03), (0.126, -0.09)], leather("leather", stitch=0.02), lambda y: 0.0 if y > 0.06 else 0.95)
+    for s in (-1, 1):
+        m.lathe([(0.001, 0.02), (0.026, 0.018), (0.036, 0.01), (0.036, -0.012)], metal("bronze"), m.head + np.array([s * 0.045, 0.095, 0.142]) * m.scale, 12, tilt=[[1, 0, 0], [0, 0.35, -0.94], [0, 0.94, 0.35]], bone="Head", twin="lens")
+    m.beard(strands(forge.hue("grey", m.h.spec["colours"]["hair"])), 0.13, 0.08)
 
 
 class Prop(Shapes, build_weapons.Model):
@@ -762,21 +909,67 @@ def crossbow(m, stock="oak", limb="steel", trim="gold", span=0.4, wrap="blue"):
         m.panel([[root + [0, 0.19, 0], root + d * 0.35 + [0, 0.19, 0]], [root + [0, 0.07, 0], root + d + [0, 0.07, 0]]], plain("red"), 0.004, "red", twin="vane")
 
 
-def sunstaff(m, ring=0.17, below=0.78, above=0.72, shaft="cream"):
+def kite_shield(m, half=0.31, top=0.4, bottom=0.62):
+    x = np.linspace(-1, 1, 17)
+    s = np.linspace(0, 1, 18)[:, None]
+    width = half * np.minimum(1, (1.02 - s ** 3.2) ** 0.75)
+    y = (top - 0.07 * x ** 2 * (1 - s)) * (1 - s) - bottom * s
+    m.panel(np.stack([x * width, y, 0.11 * (1 - (x * width / half) ** 2)], -1), halves("blue", "cream", "steel", 0.035), 0.028, wood("oak", 6))
+    m.lathe([(0.001, 0.07), (0.04, 0.062), (0.07, 0.03), (0.08, 0.0), (0.095, -0.01)], metal("steel"), (0, 0.02, 0.11), 18, tilt=[[1, 0, 0], [0, 0, -1], [0, 1, 0]])
+
+
+def lance(m):
+    m.grip(-0.13, 0.13, 0.024)
+    m.lathe([(0.026, -0.13), (0.04, -0.24), (0.042, -0.45), (0.028, -0.55), (0.001, -0.56)], plain("cream"), seg=12)
+    m.lathe([(0.04, 0.27), (0.075, 0.23), (0.115, 0.15), (0.12, 0.13), (0.03, 0.12)], metal("steel", "bronze", 0.012), seg=16)
+
+    def spiral(c):
+        c.value = c.value + 0.05 * c.noise(0.01, 0.05)
+        c.fill("cream")
+        c.fill("blue", (c.s + c.t * 5) % 1 < 0.5)
+    m.lathe([(0.02, 1.45), (0.026, 1.2), (0.034, 0.7), (0.04, 0.26)], spiral, seg=12)
+    m.lathe([(0.016, 1.53), (0.034, 1.49), (0.036, 1.45), (0.022, 1.42)], metal("bronze"), seg=12)
+    m.blade([(1.5, 0.018, 0.016), (1.56, 0.046, 0.018), (1.64, 0.036, 0.015), (1.8, 0.001, 0.001)], metal("steel"))
+
+
+def bomb(m, r=0.115):
+    m.ball(r, metal("iron"), seg=18)
+    a = np.linspace(0, 2 * np.pi, 25)
+    m.tube(np.stack([r * 1.02 * np.cos(a), r * 1.02 * np.sin(a), 0 * a], 1), 0.013, metal("bronze"), 6, caps=False)
+    m.lathe([(0.03, 0.045), (0.042, 0.04), (0.042, 0.0), (0.046, -0.01)], metal("bronze"), (0, r, 0), 12)
+    m.tube([(0, r + 0.03, 0), (0.015, r + 0.09, 0), (0.06, r + 0.12, 0)], 0.009, "cream", 6)
+    m.ball(0.022, plain("ember", 0.2), (0.066, r + 0.124, 0))
+
+
+def pickaxe(m):
+    m.tube([(0, -0.26, 0), (0, 0.1, 0), (0, 0.56, 0)], [0.024, 0.02, 0.022], wood("oak"), 9)
+    m.box((0.08, 0.09, 0.075), metal("iron"), (0, 0.51, 0), 0.014)
+    m.tube([(0.03, 0.515, 0), (0.17, 0.51, 0), (0.29, 0.475, 0), (0.38, 0.41, 0)], [0.042, 0.036, 0.026, 0.003], metal("steel"), 4, facets=True)
+    m.tube([(-0.03, 0.515, 0), (-0.16, 0.51, 0), (-0.27, 0.475, 0), (-0.32, 0.44, 0)], [0.042, 0.036, 0.032, 0.012], metal("steel"), 4, facets=True)
+
+
+def mallet(m):
+    m.tube([(0, -0.15, 0), (0, 0.24, 0)], 0.018, wood("oak"), 8)
+    m.box((0.2, 0.12, 0.12), wood("pale"), (0, 0.22, 0), 0.02)
+    for s in (-1, 1):
+        m.box((0.03, 0.13, 0.13), metal("iron"), (s * 0.07, 0.22, 0), 0.01, twin="band")
+
+
+def sunstaff(m, ring=0.17, below=0.78, above=0.72, shaft="cream", trim="gold", rays=8):
     """A staff that carries a lit orb in a ring of gilded rays."""
     m.tube([(0, -below, 0), (0, 0, 0), (0, above, 0)], 0.019, plain(shaft), 9)
-    m.lathe([(0.001, 0.05), (0.03, 0.04), (0.026, 0.0), (0.001, -0.06)], metal("gold"), (0, -below, 0), 10)
+    m.lathe([(0.001, 0.05), (0.03, 0.04), (0.026, 0.0), (0.001, -0.06)], metal(trim), (0, -below, 0), 10)
     m.grip(-0.1, 0.1, 0.025, leather("blue"))
-    m.lathe([(0.02, 0.1), (0.03, 0.07), (0.045, 0.05), (0.03, 0.03), (0.026, -0.04), (0.02, -0.06)], metal("gold"), (0, above - 0.04, 0), 12)
+    m.lathe([(0.02, 0.1), (0.03, 0.07), (0.045, 0.05), (0.03, 0.03), (0.026, -0.04), (0.02, -0.06)], metal(trim), (0, above - 0.04, 0), 12)
     c = np.array([0, above + 0.06 + ring, 0])
     a = np.linspace(0, 2 * np.pi, 37)
-    m.tube(c + np.stack([ring * np.cos(a), ring * np.sin(a), 0 * a], 1), 0.021, metal("gold"), 8, caps=False)
+    m.tube(c + np.stack([ring * np.cos(a), ring * np.sin(a), 0 * a], 1), 0.021, metal(trim), 8, caps=False)
     m.ball(ring * 0.5, plain("glow", 0.1), c)
-    for i in range(8):
+    for i in range(rays):
         b = np.pi * (i / 4 + 0.125)
         d = np.array([np.cos(b), np.sin(b), 0])
         far = ring + (0.1 if i % 2 else 0.07)
-        m.tube([c + d * ring, c + d * (ring + 0.03), c + d * far], [0.028, 0.02, 0.001], metal("gold"), 6, 0.5, twin=f"ray{i % 2}")
+        m.tube([c + d * ring, c + d * (ring + 0.03), c + d * far], [0.028, 0.02, 0.001], metal(trim), 6, 0.5, twin=f"ray{i % 2}")
 
 
 ARMOURY = {
@@ -786,6 +979,16 @@ ARMOURY = {
     "knight-hammer": warhammer,
     "archer-crossbow": crossbow,
     "lightcaller-staff": sunstaff,
+    "levy-spear": lambda m: polearm(m, 0.65, 0.75, ((0, 0.018), (0.05, 0.05), (0.12, 0.04), (0.26, 0.001)), "pale", None, socket="iron"),
+    "worker-pickaxe": pickaxe,
+    "worker-mallet": mallet,
+    "pikeman-pike": lambda m: polearm(m, 0.6, 1.6, ((0, 0.018), (0.06, 0.04), (0.2, 0.026), (0.42, 0.001)), "pale", "blue", 0.07, "steel"),
+    "crossbow-crossbow": lambda m: crossbow(m, "oak", "iron", "iron", 0.35, "green"),
+    "shieldbearer-sword": lambda m: longsword(m, 0.66, 0.056, "steel", "leather", 0.11),
+    "shieldbearer-shield": kite_shield,
+    "cleric-staff": lambda m: sunstaff(m, 0.095, 0.72, 0.72, "pale", "bronze", 0),
+    "lancer-lance": lance,
+    "sapper-bomb": bomb,
 }
 
 
@@ -797,7 +1000,7 @@ def main():
         prop.save(f"{out}/bastion/{name}.glb")
 
 
-LOOKS = {f.__name__: f for f in (captain, warden, knight, archer, lightcaller)}
+LOOKS = {f.__name__: f for f in (captain, warden, knight, archer, lightcaller, levy, worker, pikeman, crossbowman, shieldbearer, cleric, lancer, sapper)}
 
 
 if __name__ == "__main__":
