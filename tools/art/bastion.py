@@ -218,7 +218,7 @@ class Suit(Shapes):
 
     def mantle(self, paint, inner=0.075, outer=0.2, lift=0.02, collar=0.0, deep=1.1, thick=0.012, droop=0.0, turns=None, weigh=None, rows=9, front=0.0):
         """A collar lying on the shoulders round the neck; `collar` lifts its inner edge into a gorget."""
-        cloud = self.cloud(TORSO)
+        cloud = self.cloud(TORSO + ("Cape",))
         neck = self.h.at("neck_01")
         centre = np.array([0, 0, neck[2] + 0.012])
         cells = 90
@@ -270,7 +270,7 @@ class Suit(Shapes):
 
         base = np.array([0.0, -0.005, 0.0]) + at
         for i in range(lames, 0, -1):
-            cap(base + down * drop * i, 0.93 - 0.05 * i, 40, -32, fan - 8, lame or paint, f"lame{i}{size[0]}", 6, 0.012)
+            cap(base + down * drop * i, 0.94 - 0.05 * i, 48, -30, 76, lame or paint, f"lame{i}{size[0]}", 6, 0.012)
         cap(base, 1.0, inner, -14, fan, paint, f"cap{size[0]}", 12, 0.018)
         if wing:
             b = np.radians(np.linspace(-58, 58, 13))
@@ -309,18 +309,11 @@ class Suit(Shapes):
         self.shell(field, top, hem, turns, paint, lambda s, a: lift + flare * s ** 3 + shin * np.clip(np.cos(a), 0, 1) ** 4 * (1 - 0.5 * s),
                    rows, thick, True, twin=twin or bone, bone=f"{bone}_{side}")
 
-    def knee(self, side, paint, size=0.075, fan=True):
-        s = SIDES[side]
+    def knee(self, side, paint, size=0.075):
         at = self.h.at("calf_" + side)
-        bone = self.half("calf_" + side, 50, at, "thigh_" + side)
         a, b = np.meshgrid(np.radians(np.linspace(78, -78, 9)), np.radians(np.linspace(-88, 88, 13)), indexing="ij")
         grid = np.stack([np.sin(b) * np.cos(a), np.sin(a) * 1.08, np.cos(b) * np.cos(a) * 1.05], -1) * size + at + [0, 0.004, 0.012]
-        self.panel(grid, paint, 0.012, twin="knee", bone=bone)
-        if fan:
-            t, c = np.meshgrid(np.linspace(0, 1, 5), np.radians(np.linspace(-70, 70, 9)), indexing="ij")
-            r = size * (0.25 + 0.95 * t)
-            disc = np.stack([(size + 0.012 * np.sin(np.pi * t)) * s, r * np.sin(c), -r * np.cos(c) * 0.8 + 0.03], -1) + at
-            self.panel(disc if s < 0 else disc[:, ::-1], paint, 0.01, twin="fan", bone=bone)
+        self.panel(grid, paint, 0.012, twin="knee", bone=self.half("calf_" + side, 50, at, "thigh_" + side))
 
     def tasset(self, side, paint, top=0.99, drop=0.24, wide=0.72, turn=0.55, lift=0.05):
         """A plate hanging over the front of the thigh, lifted by it."""
@@ -547,7 +540,7 @@ def limbs(m, steel="steel", trim="gold", band=0.013, feet=True, heavy=1.0, cuiss
     edged = lambda **k: metal(steel, trim, band, **k)
     m.shrink(("peasant", "ranger"), 0.006)
     for s in "lr":
-        m.on_arm(s, metal(steel), "upperarm", 0.42, 0.9, 0.008 * heavy)
+        m.on_arm(s, metal(steel), "upperarm", 0.55, 0.92, 0.006 * heavy)
         m.on_arm(s, edged(), top=0.12, hem=0.98, lift=0.012 * heavy, flare=0.022 * heavy, swell=0.006)
         m.elbow(s, metal(steel), 0.06 * heavy)
         m.hand_plate(s, metal(steel, lames=3))
@@ -560,14 +553,14 @@ def limbs(m, steel="steel", trim="gold", band=0.013, feet=True, heavy=1.0, cuiss
 def captain(m):
     gilt = lambda band=0.018, **k: metal("steel", "gold", band, **k)
     limbs(m)
-    m.cuirass(gilt(0.022, ridge=True), metal("steel", lames=3), width=0.012)
+    m.cuirass(metal("blue", "gold", 0.024, ridge=True), metal("steel", lames=3), width=0.012)
     m.fauld(gilt(0.016, lames=2))
     m.belt(leather("leather", buckle=True), 1.075, 0.05, 0.03)
     m.mantle(gilt(0.014), 0.078, 0.18, 0.024, 0.05)
     for s in "lr":
         m.tasset(s, gilt(0.014, lames=2))
-    m.pauldron("r", gilt(), (0.16, 0.145, 0.155), 3, metal("steel"), wing=0.06)
-    m.pauldron("l", gilt(), (0.128, 0.118, 0.13), 2, metal("steel"))
+    m.pauldron("r", gilt(low=True), (0.16, 0.145, 0.155), 3, metal("steel"), wing=0.06)
+    m.pauldron("l", gilt(low=True), (0.128, 0.118, 0.13), 2, metal("steel"))
     m.cape(cloth("blue", "gold", 0.034, folds=5), 0.98, (-0.05, 0.27), 0.12)
     face = lambda v: 0.0 if v > 0.035 else 0.62 if v > -0.03 else 0.7
     m.dome([(0.004, 0.172), (0.05, 0.163), (0.09, 0.135), (0.116, 0.09), (0.126, 0.045), (0.127, 0.0), (0.125, -0.05), (0.12, -0.09), (0.116, -0.125)],
@@ -587,7 +580,7 @@ def warden(m):
     m.belt(leather("leather", buckle=True), 1.08, 0.075, 0.036)
     m.mantle(gilt(0.02), 0.085, 0.215, 0.03, 0.075, thick=0.018)
     for s in "lr":
-        m.pauldron(s, metal("steel", "gold", 0.024, rivets=0.075), (0.2, 0.17, 0.19), 3, metal("steel"), drop=0.062)
+        m.pauldron(s, metal("steel", "gold", 0.024, rivets=0.075, low=True), (0.2, 0.17, 0.19), 3, metal("steel"), drop=0.062)
         m.tasset(s, metal("steel", "gold", 0.016, lames=3), drop=0.27, wide=0.85, lift=0.075)
     face = lambda v: 0.0 if v > 0.03 else 0.66
     m.dome([(0.004, 0.165), (0.06, 0.155), (0.1, 0.125), (0.122, 0.08), (0.13, 0.035), (0.132, 0.0), (0.132, -0.05), (0.136, -0.09), (0.146, -0.13)], metal("steel", "gold", 0.012), face)
@@ -610,14 +603,15 @@ def knight(m):
     m.belt(leather("leather", buckle=True), 1.085, 0.075, 0.02)
     m.mantle(gilt(0.018), 0.09, 0.2, 0.03, 0.09, thick=0.018)
     for s in "lr":
-        m.pauldron(s, gilt(0.024), (0.205, 0.18, 0.2), 3, metal("dark"), wing=0.12, drop=0.066)
+        m.pauldron(s, gilt(0.024, low=True), (0.205, 0.18, 0.2), 3, metal("dark"), wing=0.12, drop=0.066)
         m.tasset(s, gilt(0.016, lames=3), drop=0.29, wide=0.62, turn=1.05, lift=0.06)
     m.dome([(0.001, 0.152), (0.07, 0.15), (0.118, 0.142), (0.13, 0.128), (0.137, 0.06), (0.139, 0.0), (0.136, -0.07), (0.13, -0.13), (0.126, -0.16)], gilt(0.014), squash=1.2)
     strip = lambda wide, heights, reach, paint, thick: m.panel(
-        [[m.head + np.array([reach * np.sin(a), y, reach * 1.2 * np.cos(a)]) * m.scale for a in np.linspace(-wide, wide, 13)] for y in heights], paint, thick, bone="Head")
-    strip(0.085, np.linspace(0.125, -0.15, 7), 0.143, metal("gold"), 0.012)
-    strip(0.95, (0.05, 0.035, 0.022), 0.142, metal("gold"), 0.012)
-    strip(0.62, (0.012, 0.0, -0.012), 0.145, plain("black", -0.3), 0.004)
+        [[m.head + np.array([reach * np.sin(a), y, reach * 1.2 * np.cos(a)]) * m.scale for a in np.linspace(-wide, wide, 17)] for y in heights], paint, thick, bone="Head")
+    strip(1.25, (0.052, 0.036, 0.0, -0.016), 0.143, metal("gold"), 0.012)
+    strip(1.0, (0.03, 0.018, 0.006), 0.149, plain("black", -0.35), 0.004)
+    strip(0.07, (-0.012, -0.08, -0.15), 0.145, metal("dark"), 0.014)
+    m.lathe([(0.12, 0.158), (0.136, 0.156), (0.142, 0.14), (0.142, 0.118), (0.138, 0.112)], metal("gold"), m.head, 28, 1.2, open=(True, True), bone="Head")
 
 
 def archer(m):
@@ -644,7 +638,7 @@ def lightcaller(m):
     m.bare_legs_hidden(0.2)
     m.tunic(cloth("cream"), hem=0.95, flare=0.0, lift=0.008)
     m.skirt(cloth("cream", "gold", 0.045, folds=9), 0.98, 1.05, (0.145, 0.13), (0.17, 0.18), 9, 5, 12, lining="linen", back=0.05)
-    m.skirt(cloth("blue", "gold", 0.04, hem_only=False), 0.84, 1.07, (0.16, 0.15), (0.14, 0.16), 0, 5, 2, span=(-0.36, 0.36))
+    m.skirt(cloth("blue", "gold", 0.024, hem_only=False), 0.84, 1.07, (0.16, 0.15), (0.14, 0.16), 0, 5, 2, span=(-0.36, 0.36))
     m.belt(metal("gold"), 1.09, 0.045, 0.02, "spine_01")
     for s in "lr":
         m.on_arm(s, cloth("cream", "gold", 0.03), top=0.0, hem=1.06, lift=0.008, flare=0.085, rows=10, thick=0.008)
@@ -691,7 +685,7 @@ class Prop(Shapes, build_weapons.Model):
         self.lathe([(r * (1.0 if i % 2 else 0.84), h) for i, h in enumerate(y)], paint, seg=10)
 
 
-def longsword(m, length=0.98, width=0.05, hilt="gold", wrap="blue", guard=0.15):
+def longsword(m, length=1.0, width=0.062, hilt="gold", wrap="blue", guard=0.18):
     m.grip(-0.13, 0.07, 0.019, leather(wrap))
     m.ball(0.036, metal(hilt), (0, -0.16, 0), (1, 1, 0.7))
     for s in (-1, 1):
@@ -702,7 +696,7 @@ def longsword(m, length=0.98, width=0.05, hilt="gold", wrap="blue", guard=0.15):
 
 
 def polearm(m, below=0.75, above=0.95, head=((0, 0.02), (0.05, 0.07), (0.13, 0.074), (0.26, 0.045), (0.4, 0.001)), shaft="oak", tassel="blue", wings=0.0, socket="gold"):
-    m.tube([(0, -below, 0), (0, 0, 0), (0, above, 0)], 0.021, wood(shaft), 9)
+    m.tube([(0, -below, 0), (0, 0, 0), (0, above, 0)], 0.024, wood(shaft), 9)
     m.lathe([(0.001, 0.07), (0.026, 0.06), (0.028, 0.0), (0.012, -0.05), (0.001, -0.06)], metal("iron"), (0, -below, 0), 10)
     m.grip(-0.1, 0.1, 0.026)
     m.lathe([(0.014, 0.14), (0.026, 0.1), (0.032, 0.03), (0.036, 0.0), (0.03, -0.03)], metal(socket), (0, above - 0.02, 0), 12)
@@ -726,10 +720,10 @@ def gate_shield(m, half=0.36, top=0.5, bottom=0.6):
     for h, tall in ((0.27, 0.07), (-0.27, 0.07)):
         band = np.stack([np.stack([x * half * 0.97, np.full(21, h + tall / 2 * k), 0.13 * (1 - x ** 2) + 0.012], 1) for k in np.linspace(1, -1, 4)])
         m.panel(band, metal("steel", "gold", 0.01, rivets=0.1), 0.014, twin="strap")
-    m.lathe([(0.001, 0.09), (0.05, 0.08), (0.085, 0.045), (0.1, 0.0), (0.125, -0.012), (0.13, -0.03)], metal("gold"), (0, 0.0, 0.13), 20, tilt=[[1, 0, 0], [0, 0, 1], [0, 1, 0]])
+    m.lathe([(0.001, 0.09), (0.05, 0.08), (0.085, 0.045), (0.1, 0.0), (0.125, -0.012), (0.13, -0.03)], metal("gold"), (0, 0.0, 0.13), 20, tilt=[[1, 0, 0], [0, 0, -1], [0, 1, 0]])
 
 
-def warhammer(m, below=0.42, above=0.72, size=0.115):
+def warhammer(m, below=0.42, above=0.72, size=0.135):
     m.tube([(0, -below, 0), (0, 0.1, 0), (0, above, 0)], 0.025, wood("oak"), 9)
     m.lathe([(0.001, 0.06), (0.04, 0.045), (0.045, 0.0), (0.028, -0.05), (0.001, -0.07)], metal("gold"), (0, -below, 0), 12)
     m.grip(-0.12, 0.14, 0.031, leather("blue"))

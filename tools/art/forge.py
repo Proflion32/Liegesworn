@@ -24,7 +24,7 @@ RAMPS = {
     "glow": ("#ffb03a", "#ffd970", "#fff0b0", "#ffffff"), "ember": ("#b8300c", "#ff7a1e", "#ffc04a", "#fff2b0"),
     "bone": ("#6e6250", "#c2b394", "#e8ddc0", "#ffffff"), "leaf": ("#24401c", "#4f7d2e", "#86b548", "#d6ee90"),
 }
-METAL = {"steel": (0.5, 0.25), "dark": (0.5, 0.25), "gold": (0.45, 0.35), "bronze": (0.5, 0.3), "iron": (0.55, 0.25), "mail": (0.65, 0.15)}
+METAL = {"blue": (0.55, 0.0), "steel": (0.5, 0.25), "dark": (0.5, 0.25), "gold": (0.45, 0.35), "bronze": (0.5, 0.3), "iron": (0.55, 0.25), "mail": (0.65, 0.15)}
 LIT = {"glow", "ember"}
 
 
@@ -97,9 +97,11 @@ class Canvas:
         self.height = self.height - 0.4 * width * np.exp(-(distance / width) ** 2)
 
 
-def metal(name="steel", trim=None, band=0.018, ridge=False, lames=0, rivets=0.0, wear=1.0, edge=None):
-    """Beaten plate: soft blotches, a worn bright rim, and if asked a raised border, a keel, overlapping lames, rivets."""
+def metal(name="steel", trim=None, band=0.018, ridge=False, lames=0, rivets=0.0, wear=1.0, low=False):
+    """Beaten plate: soft blotches, a worn bright rim, and if asked a raised border, a keel, overlapping lames, rivets.
+    `low` leaves the top edge without them."""
     def paint(c):
+        border = np.minimum(c.hem, c.side) if low else c.rim
         c.value = c.value + 0.07 * c.noise(0.03, 0.05) + 0.03 * c.noise(0.004, 0.03) + 0.1 * (0.5 - c.t)
         if ridge:
             c.value = c.value + 0.2 * np.exp(-(c.u / 0.006) ** 2) - 0.1 * np.exp(-((c.u - 0.02) / 0.014) ** 2)
@@ -117,26 +119,24 @@ def metal(name="steel", trim=None, band=0.018, ridge=False, lames=0, rivets=0.0,
             dx, dy = (c.u - x) * np.cos(a) + (c.v - y) * np.sin(a), -(c.u - x) * np.sin(a) + (c.v - y) * np.cos(a)
             c.value = c.value + 0.16 * np.exp(-(dy / 0.0016) ** 2 - (dx / long) ** 2)
         if trim:
-            c.line(c.rim - band - 0.002, 0.004, 0.36, 0.1)
-            c.height = c.height + 0.006 * (1 - step(band - 0.004, band, c.rim))
+            c.line(border - band - 0.002, 0.004, 0.36, 0.1)
+            c.height = c.height + 0.006 * (1 - step(band - 0.004, band, border))
         c.value = c.value + 0.34 * worn * np.exp(-(c.rim / (0.005 * c.fine)) ** 2)
         if c.facet.min() < 1:
             c.value = c.value + 0.26 * worn * np.exp(-(c.facet / (0.004 * c.fine)) ** 2)
         c.fill(name)
         if trim:
-            c.value = c.value + 0.14 * np.exp(-((c.rim - band * 0.45) / (band * 0.25)) ** 2)
-            c.fill(trim, c.rim < band)
+            c.value = c.value + 0.14 * np.exp(-((border - band * 0.45) / (band * 0.25)) ** 2)
+            c.fill(trim, border < band)
         if rivets:
-            dots(c, rivets, (band if trim else 0) + 0.016, "gold" if trim == "gold" else name)
-        if edge:
-            c.fill(edge, c.rim < 0.006)
+            dots(c, rivets, (band if trim else 0) + 0.016, "gold" if trim == "gold" else name, border=border)
     return paint
 
 
-def dots(c, gap, inset, name, size=0.007):
+def dots(c, gap, inset, name, size=0.007, border=None):
     """Round-headed rivets along the open edges."""
     along = np.where(np.minimum(c.top, c.hem) < c.side, c.u, c.v)
-    d = np.hypot((along + gap / 2) % gap - gap / 2, c.rim - inset)
+    d = np.hypot((along + gap / 2) % gap - gap / 2, (c.rim if border is None else border) - inset)
     c.value = c.value - 0.25 * np.exp(-((d - size * 1.3) / (size * 0.4)) ** 2)
     keep = c.value
     c.value = 0.86 - 0.5 * (d / size) ** 2 + 0.1 * c.nrm[..., 1]
