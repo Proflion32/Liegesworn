@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Plays a stretch of a real match in real time and reports what was heard:
-#   godot --headless --audio-driver Dummy -s tests/sound.gd -- [--secs=90] [--from=150] [--role=commander] [--watch=me] [--faction=horde] [--wav=mix.wav]
+#   godot --headless --audio-driver Dummy -s tests/sound.gd -- [--secs=90] [--from=150] [--role=commander] [--watch=me] [--faction=horde] [--wav=/tmp/mix]
 
 const Bank = preload("res://scripts/sound_bank.gd")
 const Settings = preload("res://scripts/sound_settings.gd")
@@ -40,9 +40,11 @@ func _init() -> void:
 	game.fast_forward(float(opts["from"]))
 	game.world.sfx.decided.connect(_count)
 	root.get_node("UiSound").played.connect(func(sound: String) -> void: _count(sound, "played"))
-	var recorder := AudioEffectRecord.new()
-	AudioServer.add_bus_effect(0, recorder)
-	recorder.set_recording_active(true)
+	var recorders := {}
+	for bus: String in PRESSURE:
+		recorders[bus] = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), recorders[bus])
+		recorders[bus].set_recording_active(true)
 	var began := Time.get_ticks_msec()
 	var next_look := 0.0
 	while Time.get_ticks_msec() - began < float(opts["secs"]) * 1000.0:
@@ -52,9 +54,10 @@ func _init() -> void:
 			next_look = at + LOOK_EVERY
 			_watch_the_fight(game)
 		_measure(game, at)
-	recorder.set_recording_active(false)
-	if opts["wav"] != "":
-		recorder.get_recording().save_to_wav(opts["wav"])
+	for bus: String in recorders:
+		recorders[bus].set_recording_active(false)
+		if opts["wav"] != "":
+			recorders[bus].get_recording().save_to_wav("%s_%s.wav" % [opts["wav"], bus.to_lower()])
 	_report()
 	quit(1 if _failures > 0 else 0)
 

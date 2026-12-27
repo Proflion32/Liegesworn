@@ -10,6 +10,8 @@ const Sfx = preload("res://scripts/sfx.gd")
 const DIR := "res://audio/ambience/%s.ogg"
 const BEDS := ["day", "wind", "forest", "river"]
 const SILENT := -70.0
+# How loud a bed is at its fullest, from 0 to 1.
+const FULL := 0.5
 const DRIFT := 0.6
 const LOOK_EVERY := 0.4
 const LOOK_AROUND := 9
@@ -61,7 +63,7 @@ func _process(delta: float) -> void:
 	for bed: String in BEDS:
 		var player: AudioStreamPlayer = _beds[bed]
 		var now := db_to_linear(player.volume_db)
-		player.volume_db = maxf(linear_to_db(lerpf(now, _share[bed], 1.0 - exp(-delta * DRIFT)) + 0.0001), SILENT)
+		player.volume_db = maxf(linear_to_db(lerpf(now, _share[bed] * FULL, 1.0 - exp(-delta * DRIFT)) + 0.0001), SILENT)
 	_bird_in -= delta
 	if _bird_in <= 0.0:
 		_bird_in = randf_range(BIRD_EVERY[0], BIRD_EVERY[1])

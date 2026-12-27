@@ -8,7 +8,7 @@ const Bank = preload("res://scripts/sound_bank.gd")
 
 const VOICES := 40
 # Lifts the battle over the music.
-const LIFT_DB := 7.0
+const LIFT_DB := 12.0
 # Half the width of the view, for each metre of camera distance.
 const VIEW := 0.72
 const EDGE_DB := 5.0
