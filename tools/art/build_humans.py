@@ -510,14 +510,15 @@ def baked_light(h, rays=48, cells=192):
         seen += facing * lit
         total += facing
     sky = np.where(total > 0.5, seen / np.maximum(total, 1e-6), 0.4)
-    light = (0.42 + 0.58 * sky ** 0.8) * (0.86 + 0.2 * nrm[:, 1])
+    light = (0.55 + 0.45 * sky ** 0.8) * (0.86 + 0.2 * nrm[:, 1])
     height = (pos[:, 1] - low[1]) / np.ptp(pos[:, 1])
     light *= 0.84 + 0.2 * np.clip(height * 1.3, 0, 1)
     warm = np.stack([light ** 0.94, light, light ** 1.08], 1)
     return np.split(np.clip(warm, 0, 1), np.cumsum([len(p.pos) for p in h.pieces])[:-1])
 
 
-def write(h, path):
+def gather(h):
+    """The figure's pieces joined into one mesh on one atlas."""
     tiles = sorted({p.tile for p in h.pieces})
     sheets, boxes = pack(h, tiles)
     glowing = np.asarray(sheets[3]).any()
@@ -535,6 +536,11 @@ def write(h, path):
         cols["tris"].append(inverse.reshape(-1, 3) + count)
         count += len(used)
     data = {k: np.concatenate(v) for k, v in cols.items()}
+    return data, sheets if glowing else sheets[:3]
+
+
+def write(h, path):
+    data, sheets = gather(h)
     blob, views, accessors = bytearray(), [], []
 
     def store(raw):
@@ -584,7 +590,7 @@ def write(h, path):
         prim["attributes"]["COLOR_0"] = accessor(data["light"], np.float32, 5126, "VEC3")
     binds = accessor(np.linalg.inv(h.rest).transpose(0, 2, 1).reshape(-1, 16), np.float32, 5126, "MAT4")
     images = []
-    for sheet, side in zip(sheets if glowing else sheets[:3], (2048, 1024, 1024, 1024)):
+    for sheet, side in zip(sheets, (2048, 1024, 1024, 1024)):
         out = io.BytesIO()
         sheet.resize((side, side), Image.LANCZOS).save(out, "JPEG", quality=90, subsampling=0)
         images.append({"bufferView": store(out.getvalue()), "mimeType": "image/jpeg"})
@@ -595,7 +601,7 @@ def write(h, path):
                            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}],
             "textures": [{"source": i} for i in range(len(images))], "images": images, "accessors": accessors, "bufferViews": views,
             "buffers": [{"byteLength": len(blob) + -len(blob) % 4}]}
-    if glowing:
+    if len(sheets) > 3:
         gltf["materials"][0].update(emissiveTexture={"index": 3}, emissiveFactor=[1, 1, 1])
     text = json.dumps(gltf, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
@@ -621,7 +627,7 @@ def main():
         faction = key.split("/")[0]
         spec["colours"] = {**recipes["palettes"][faction], **spec.get("colours", {})}
         if os.path.exists(os.path.join(HERE, faction + ".py")):
-            spec["kit"] = importlib.import_module(faction)
+            spec.update(kit=importlib.import_module(faction), unit=key)
         print(key, write(assemble(lib, spec), os.path.join(a.out, key + ".glb")), "triangles")
 
 
