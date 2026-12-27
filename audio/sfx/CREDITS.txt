@@ -516,6 +516,10 @@ cast_leap_1.ogg	kim: footstep_grass_000.ogg; krp: cloth_1.ogg; tex: Spear Swing.
 cast_leap_2.ogg	kim: footstep_grass_003.ogg; krp: cloth_3.ogg; tex: Spear Swing.wav
 cast_leap_3.ogg	kim: footstep_grass_001.ogg; krp: cloth_1.ogg; tex: Spear Swing.wav
 cast_leap_4.ogg	kim: footstep_grass_004.ogg; krp: cloth_3.ogg; tex: Spear Swing.wav
+cast_drink_1.ogg	acc: bottle-clay-uncork-01.wav; acc: bottle-coffee-shake-01.wav; acc: vials-glass-rattle-01.wav
+cast_drink_2.ogg	acc: bottle-clay-uncork-02.wav; acc: bottle-coffee-shake-04.wav; acc: vials-glass-rattle-03.wav
+cast_drink_3.ogg	acc: bottle-clay-uncork-03.wav; acc: bottle-coffee-shake-01.wav; acc: vials-glass-rattle-05.wav
+cast_drink_4.ogg	acc: bottle-clay-uncork-01.wav; acc: bottle-coffee-shake-04.wav; acc: vials-glass-rattle-01.wav
 spell_dash_1.ogg	krp: cloth_1.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav
 spell_dash_2.ogg	krp: cloth_4.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav
 spell_dash_3.ogg	krp: cloth_3.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav

@@ -7,6 +7,8 @@ extends Node3D
 const Bank = preload("res://scripts/sound_bank.gd")
 
 const VOICES := 40
+# Lifts the battle over the music.
+const LIFT_DB := 7.0
 # Half the width of the view, for each metre of camera distance.
 const VIEW := 0.72
 const EDGE_DB := 5.0
@@ -92,7 +94,7 @@ func play(sound: String, at: Vector3, gain_db := 0.0, own := false) -> void:
 	voice.worth = mix.worth + db + (OWN_WORTH if own else 0)
 	voice.player.stream = stream
 	voice.player.position = at + Vector3(0, 1.0, 0)
-	voice.player.volume_db = mix.db + db
+	voice.player.volume_db = mix.db + db + LIFT_DB
 	voice.player.bus = &"Distant" if off > 1.0 else mix.bus
 	voice.player.play()
 	decided.emit(sound, "played")

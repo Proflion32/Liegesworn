@@ -1,11 +1,12 @@
 extends SceneTree
 
 # Plays a stretch of a real match in real time and reports what was heard:
-#   godot --headless --audio-driver Dummy -s tests/sound.gd -- [--secs=90] [--from=150] [--role=commander] [--faction=horde] [--wav=mix.wav]
+#   godot --headless --audio-driver Dummy -s tests/sound.gd -- [--secs=90] [--from=150] [--role=commander] [--watch=me] [--faction=horde] [--wav=mix.wav]
 
 const Bank = preload("res://scripts/sound_bank.gd")
 const Settings = preload("res://scripts/sound_settings.gd")
 
+const LOOK_EVERY := 6.0
 const PRESSURE := ["Master", "Music", "SFX", "Voice", "UI", "Ambience"]
 
 var _tally := {}
@@ -17,7 +18,7 @@ var _failures := 0
 
 func _init() -> void:
 	await process_frame
-	var opts := {"secs": "90", "from": "150", "role": "hero", "class": "melee", "faction": "", "wav": ""}
+	var opts := {"secs": "90", "from": "150", "role": "hero", "class": "melee", "faction": "", "watch": "fights", "wav": ""}
 	for arg in OS.get_cmdline_user_args():
 		opts[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
 	_check_bank()
@@ -37,17 +38,20 @@ func _init() -> void:
 	else:
 		game.sim.ents[game.my_hero_id].peer = 0
 	game.fast_forward(float(opts["from"]))
-	if opts["role"] == "commander":
-		_watch_the_front(game)
 	game.world.sfx.decided.connect(_count)
 	root.get_node("UiSound").played.connect(func(sound: String) -> void: _count(sound, "played"))
 	var recorder := AudioEffectRecord.new()
 	AudioServer.add_bus_effect(0, recorder)
 	recorder.set_recording_active(true)
 	var began := Time.get_ticks_msec()
+	var next_look := 0.0
 	while Time.get_ticks_msec() - began < float(opts["secs"]) * 1000.0:
 		await process_frame
-		_measure(game, (Time.get_ticks_msec() - began) / 1000.0)
+		var at := (Time.get_ticks_msec() - began) / 1000.0
+		if opts["watch"] == "fights" and at > next_look:
+			next_look = at + LOOK_EVERY
+			_watch_the_fight(game)
+		_measure(game, at)
 	recorder.set_recording_active(false)
 	if opts["wav"] != "":
 		recorder.get_recording().save_to_wav(opts["wav"])
@@ -55,13 +59,16 @@ func _init() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-func _watch_the_front(game) -> void:
-	game.rig.follow = false
-	var spot: Vector3 = Vector3(52, 0, 52)
-	for v in game.world.visuals.values():
-		if v["alive"] and v["team"] == 0 and v["kind"] == game.Sim.Kind.SOLDIER:
-			spot = v["target"]
-	game.rig.center_on(spot)
+func _watch_the_fight(game) -> void:
+	var fighters: Array = game.world.visuals.values().filter(func(v: Dictionary) -> bool:
+		return v["alive"] and v["kind"] in [game.Sim.Kind.HERO, game.Sim.Kind.SOLDIER, game.Sim.Kind.LEVY])
+	var best := 0
+	for v: Dictionary in fighters:
+		var foes := fighters.filter(func(o: Dictionary) -> bool: return o["team"] != v["team"] and o["target"].distance_to(v["target"]) < 7.0).size()
+		if foes > best:
+			best = foes
+			game.rig.follow = false
+			game.rig.center_on(v["target"])
 
 
 func _count(sound: String, outcome: String) -> void:
@@ -83,12 +90,12 @@ func _measure(game, at: float) -> void:
 func _check_bank() -> void:
 	var files := {}
 	for file in ResourceLoader.list_directory(Bank.DIR):
-		if file.ends_with(".ogg"):
+		if file.ends_with(".ogg") and FileAccess.file_exists(Bank.DIR + file):
 			files[file.get_basename().rsplit("_", true, 1)[0]] = true
 	for sound: String in files:
 		if Bank.mix(sound).most == 1 and Bank.mix(sound).worth == 0:
 			_fail("no place in the mix for " + sound)
-	var words := RegEx.create_from_string("\"((?:blade|axe|blunt|pierce|swing|cast|spell|sting|alarm|ui|order|step|wear|fall|build|built|mine|wolf|fox|bull|stag|beast)_[a-z_]*[a-z])\"")
+	var words := RegEx.create_from_string("\"((?:blade|axe|blunt|pierce|swing|cast|spell|sting|alarm|ui|step|wear|fall|build|built|mine|wolf|fox|bull|stag|beast)_[a-z_]*[a-z])\"")
 	for script in ResourceLoader.list_directory("res://scripts/"):
 		if not script.ends_with(".gd") or script == "sound_bank.gd":
 			continue

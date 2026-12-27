@@ -16,6 +16,8 @@ import numpy as np
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
 RATE = 44100
+# Beds stay flat enough to sit under everything else.
+BED_CEILING = 10 ** (-15 / 20)
 CEILING = 10 ** (-1.5 / 20)
 STEP = 0.005
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -73,9 +75,9 @@ def weigh(sound):
     return 10 * np.log10(np.convolve(env, np.ones(width) / width, "valid").max() + 1e-14)
 
 
-def limit(sound):
+def limit(sound, ceiling=CEILING):
     """Holds peaks under the ceiling by turning down the few milliseconds around them."""
-    over = np.maximum(np.abs(sound) / CEILING, 1.0)
+    over = np.maximum(np.abs(sound) / ceiling, 1.0)
     if over.max() == 1.0:
         return sound
     n = int(RATE * 0.002)
@@ -168,7 +170,7 @@ def loop(name, entry, shelf, out):
     sound[:lap] = sound[:lap] * np.sin(ramp) + sound[length:length + lap] * np.cos(ramp)
     sound = sound[:length]
     sound *= 10 ** (entry["loud"] / 20) / np.sqrt((sound ** 2).mean())
-    sound = np.stack([limit(c) for c in sound.T], 1)
+    sound = np.stack([limit(c, BED_CEILING) for c in sound.T], 1)
     encode(sound if channels > 1 else sound[:, 0], "%s/%s.ogg" % (out, name), 3)
     return [["%s.ogg" % name, file]]
 

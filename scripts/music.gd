@@ -5,9 +5,9 @@ extends Node
 
 const TRACK := "res://audio/music/%s.ogg"
 const ONCE := ["victory", "defeat"]
-# Brings each track to its place in the mix: -20 LUFS for the calm ones, -18 for fights, -17 for the endings.
-const GAIN := {"menu": -4.6, "theme_oakhollow": -6.5, "theme_emberhoof": -6.5, "theme_lanternwake": -5.3, "jungle": -4.5, "commander": -7.3,
-	"battle": -4.7, "commander_war": -5.4, "battle_intense": -3.7, "victory": -2.1, "defeat": -1.9}
+# Brings each track to its place in the mix: -23 LUFS for the calm ones, -21 for fights, -17 for the endings.
+const GAIN := {"menu": -7.6, "theme_oakhollow": -9.5, "theme_emberhoof": -9.5, "theme_lanternwake": -8.3, "jungle": -7.5, "commander": -10.3,
+	"battle": -7.7, "commander_war": -8.4, "battle_intense": -6.7, "victory": -2.1, "defeat": -1.9}
 # Tracks that end rather than loop: where they begin, and how long before their end they start over.
 const TURN := {"commander": [0.0, 7.5], "commander_war": [0.0, 7.5], "theme_oakhollow": [0.0, 2.5], "theme_emberhoof": [0.0, 2.5],
 	"theme_lanternwake": [2.0, 2.5]}
