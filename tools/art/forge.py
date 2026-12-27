@@ -68,6 +68,10 @@ class Canvas:
         self.facet = far
         if sheet.facets is not None:
             self.facet = np.abs(self.s[..., None] - np.append(sheet.facets, 1.0)).min(-1) * self.width
+            for end, row in ((0, 1), (-1, -2)):
+                if np.ptp(sheet.grid[end], axis=0).max() < 1e-6:
+                    cap = self.t < sheet.down[row] if end == 0 else self.t > sheet.down[row]
+                    self.facet = np.where(cap, far, self.facet)
         if len(sheet.creases):
             self.facet = np.minimum(self.facet, np.abs(self.t[..., None] - sheet.creases).min(-1) * self.length)
         # How wide a painted edge may be on a part of this size.

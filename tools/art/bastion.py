@@ -607,8 +607,7 @@ def knight(m):
     gilt = lambda band=0.02, **k: metal("dark", "gold", band, **k)
     surcoat = cloth("cream", "blue", 0.05, folds=2)
     limbs(m, "dark", heavy=1.3)
-    m.cuirass(metal("dark"), metal("dark", lames=3), bulge=0.05, width=0.02)
-    m.tunic(cloth("cream"), 1.45, 0.96, 0.012, 0.09, 0.03)
+    m.tunic(cloth("cream"), 1.45, 0.96, 0.034, 0.07, 0.02)
     for middle, wide in ((0.0, 0.66), (np.pi, 0.8)):
         m.skirt(surcoat, 0.68, 1.03, (0.235, 0.215), (0.05, 0.12), 6, 4, 4, span=(middle - wide, middle + wide), lining="linen", kind="Skirt")
     m.belt(leather("leather", buckle=True), 1.085, 0.075, 0.02)
@@ -672,7 +671,7 @@ def levy(m):
 def worker(m):
     m.shrink(("peasant",), 0.0)
     m.belt(leather("leather"), 1.04, 0.05, 0.016)
-    m.skirt(leather("tan", stitch=0.02), 0.5, 1.04, (0.15, 0.15), (0.04, 0.07), 3, 3, 3, lining="tan", span=(-0.95, 0.95))
+    m.skirt(leather("tan", stitch=0.02), 0.5, 1.04, (0.15, 0.15), (0.04, 0.07), 3, 3, 3, lining="tan", span=(-0.95, 0.95), kind="Skirt")
     m.shell(m.torso(), m.height(1.38), m.height(1.02), np.linspace(-0.62, 0.62, 11), leather("tan", stitch=0.02), 0.014, 8, 0.01, weigh=m.between("spine_01", "spine_03", 1.08, 1.3))
     m.mantle(cloth("blue"), 0.066, 0.125, 0.034, 0.03, 1.25)
     m.pouch(leather("leather"), -1.3, 1.0)
@@ -775,7 +774,7 @@ def lancer(m):
 
 def sapper(m):
     m.tunic(cloth("rust"), 1.45, 0.9, 0.012, 0.05, 0.03, 0.012)
-    m.skirt(leather("leather", stitch=0.02), 0.52, 1.05, (0.165, 0.165), (0.04, 0.07), 0, 3, 3, lining="leather", span=(-0.9, 0.9))
+    m.skirt(leather("leather", stitch=0.02), 0.52, 1.05, (0.165, 0.165), (0.04, 0.07), 0, 3, 3, lining="leather", span=(-0.9, 0.9), kind="Skirt")
     m.shell(m.torso(), m.height(1.36), m.height(1.02), np.linspace(-0.62, 0.62, 11), leather("leather", stitch=0.02), 0.026, 8, 0.012, weigh=m.between("spine_01", "spine_03", 1.08, 1.3))
     m.belt(leather("tan", buckle=True), 1.05, 0.055, 0.036)
     m.mantle(cloth("blue"), 0.075, 0.14, 0.022, 0.04, 1.15)

@@ -39,8 +39,8 @@
 "units": {
  "bastion/captain": {
   "idle": {"clip": "Idle_FoldArms"},
-  "ready": {"clip": "Sword_Idle"},
-  "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.35},
+  "ready": {"clip": "Sword_Idle", "lean": -18, "turn": {"Head": [-14, 0, 0]}},
+  "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.35, "lean": -8, "turn": {"Head": [-10, 0, 0]}},
   "attacks": ["rise", "return", "chop"]
  },
  "bastion/warden": {
@@ -60,7 +60,7 @@
  },
  "bastion/knight": {
   "idle": {"clip": "Idle", "hold": "shoulder"},
-  "ready": {"clip": "Sword_Idle", "hold": "ready"},
+  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": -12, "turn": {"Head": [-14, 0, 0]}},
   "run": {"clip": "Jog_Fwd", "hold": "shoulder", "speed": 0.85, "lean": 6},
   "attacks": ["chop", "spin"],
   "two_handed": true
