@@ -64,7 +64,7 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
-	multiplayer.connection_failed.connect(func(): _fail("Could not connect to the host."))
+	multiplayer.connection_failed.connect(func(): _fail("Could not connect to the game."))
 	multiplayer.server_disconnected.connect(func(): host_lost.call_deferred())
 
 
@@ -105,7 +105,7 @@ func _on_match_found(new_plan: Dictionary) -> void:
 	else:
 		peer.create_client(int(plan["host"]))
 	multiplayer.multiplayer_peer = peer
-	status.emit("Match found. %s is hosting." % plan["host_name"])
+	status.emit("Match found. Connecting...")
 
 
 # Starts the match once everyone is here, or with bots for those who never came.
@@ -146,7 +146,7 @@ func host_lost() -> void:
 		return
 	if in_match and succession.next_host():
 		return
-	var msg := "The host left the game." if plan.is_empty() else "The host left, so the match does not count."
+	var msg := "The match could not go on." if plan.is_empty() else "The match could not go on, so it does not count."
 	if in_match:
 		_end_match(msg)
 	else:
@@ -190,7 +190,7 @@ func host(pname: String, cls: String, role := "hero") -> Error:
 	multiplayer.multiplayer_peer = peer
 	online = true
 	players = {1: {"name": pname, "cls": cls, "slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0, "team": 0, "role": role}}
-	status.emit("Hosting on port %d. Friends join with your IP address." % PORT)
+	status.emit("Game open on port %d. Friends join with your IP address." % PORT)
 	lobby_changed.emit()
 	return OK
 
@@ -242,12 +242,12 @@ func _on_steam_entered(_lobby_id: int, ok: bool) -> void:
 		var role: String = _pending_join["role"]
 		players = {1: {"name": _pending_join["name"], "cls": _pending_join["cls"], "team": 0, "role": role,
 			"slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0}}
-		status.emit("Hosting on Steam. Friends can find the game in Steam games or join from your invite.")
+		status.emit("Game open on Steam. Friends can find the game in Steam games or join from your invite.")
 		lobby_changed.emit()
 	else:
 		peer.create_client(steam.owner())
 		multiplayer.multiplayer_peer = peer
-		status.emit("Connecting to the host through Steam...")
+		status.emit("Connecting through Steam...")
 
 
 func _process(delta: float) -> void:
@@ -262,7 +262,7 @@ func _process(delta: float) -> void:
 		elif game != null:
 			host_lost()
 		else:
-			_fail("The host did not answer through Steam.")
+			_fail("The game did not answer through Steam.")
 
 
 func steam_find() -> void:
@@ -290,7 +290,7 @@ func leave() -> void:
 func _on_connected() -> void:
 	if game != null:
 		return
-	status.emit("Connected. Waiting for the host to start...")
+	status.emit("Connected. Waiting for the match to start...")
 	if not plan.is_empty():
 		return
 	register_player.rpc_id(1, _pending_join.get("name", "Player"), _pending_join.get("cls", "melee"), _pending_join.get("role", "hero"))
@@ -302,6 +302,8 @@ func _on_peer_connected(_id: int) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
 	if multiplayer.is_server() and players.has(id):
+		if succession.is_holding():
+			succession.note_left(id)
 		players.erase(id)
 		sync_lobby.rpc(players)
 		lobby_changed.emit()

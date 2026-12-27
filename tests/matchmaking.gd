@@ -98,6 +98,7 @@ func _init() -> void:
 	await _cancel()
 	await _host_quits()
 	await _host_vanishes()
+	await _straggler()
 	await _two_hosts_vanish()
 	await _connection_lost()
 	print("\n%s" % ("ALL TESTS PASSED" if failures == 0 else "%d FAILED" % failures))
@@ -350,8 +351,8 @@ func _host_quits() -> void:
 	for c: Client in rest:
 		c.presses = false
 	await _wait(3.0, func() -> bool: return false)
-	check(rest.all(func(c: Client) -> bool: return c.roll["rows"].size() == 4 and not c.roll["open"]), "everyone sees who they are waiting for, with Continue greyed out")
-	check(clients[3].roll["rows"].any(func(row: Array) -> bool: return row[0] == "P0" and row[2] == Net.Succession.Status.LEFT), "the one who left is marked")
+	check(rest.all(func(c: Client) -> bool: return c.roll["missing"].size() == 1 and c.roll["missing"][0][0] == "P0" and c.roll["missing"][0][2] == Net.Succession.Status.LEFT and not c.roll["open"]),
+		"everyone sees only the name of the one who left, with Continue greyed out")
 	var took := await _wait(10.0, func() -> bool: return rest.all(func(c: Client) -> bool: return c.roll["open"]))
 	check(rest.all(func(c: Client) -> bool: return c.roll["open"]), "Continue lights up for everyone (%.1f s)" % (took + 3.0))
 	var stood: float = clients[1].net.game.sim.time
@@ -393,6 +394,20 @@ func _host_vanishes() -> void:
 	var rest := clients.slice(1)
 	var took := await _wait(60.0, func() -> bool: return _in_step(rest, clients[1]))
 	check(_in_step(rest, clients[1]), "the others notice and carry on, even if one never presses Continue (%.1f s)" % took)
+	await _clear(clients)
+
+
+func _straggler() -> void:
+	print("== one player cannot reach the new host")
+	var hub := FakeSteam.Hub.new()
+	var clients := await _match_of_four(hub)
+	hub.unreachable = [clients[3].id]
+	clients[0].net.leave()
+	await _wait(12.0, func() -> bool: return false)
+	check(not clients[1].roll["open"] and not clients[2].roll["open"], "Continue stays grey for everyone")
+	check(clients[2].roll["missing"].map(func(row: Array) -> String: return row[0]) == ["P0", "P3"], "and both missing names are shown")
+	await _wait(20.0, func() -> bool: return _in_step([clients[1], clients[2]], clients[1]))
+	check(_in_step([clients[1], clients[2]], clients[1]), "the rest continue once that player counts as disconnected")
 	await _clear(clients)
 
 

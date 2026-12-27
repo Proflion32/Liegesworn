@@ -2,12 +2,12 @@ extends Node
 
 # Keeps a match going when its host drops out. The host shares the order in which players would take over and sends
 # the next two a full save every second. When the host goes, the first in line rebuilds the match from its save and the
-# others connect to it, while a waiting screen shows who is back and lets them continue once the match is ready. Steam games only: players joined by IP address have no way to reach each other.
+# others connect to it, while a waiting screen names who disconnected and lets the rest continue once the match is ready. Steam games only: players joined by IP address have no way to reach each other.
 
 const SteamPeer = preload("res://scripts/steam_peer.gd")
 
-# What the waiting screen shows: "title", "rows" of [name, team, Status], whether Continue is "open", and the seconds
-# "left" until the match continues by itself.
+# What the waiting screen shows: "missing" players as [name, team, Status], whether Continue is "open", how many are
+# "ready" "of" those here, and the seconds "left" until the match continues by itself.
 signal waiting(roll: Dictionary)
 signal resumed
 signal failed(msg: String)
@@ -19,14 +19,15 @@ const MAX_SAVE := 1 << 22
 const SILENCE := 6.0
 # How long to try the next host before moving on to the one after.
 const ANSWER_TIME := 8.0
-# Continue lights up once everyone is back, but no sooner than the first of these and no later than the second.
+# Continue stays grey for at least this long, and until it works for everyone still in the match.
 const LIGHT_AFTER := 5.0
-const LIGHT_ANYWAY := 20.0
+# A player who has not reached the new host by now has disconnected too, and stops holding up the rest.
+const GIVE_UP_AFTER := 20.0
 # How long Continue stays lit before the match goes on by itself.
 const CONTINUE_AFTER := 20.0
 const ROLL_EVERY := 0.5
 
-enum Status { CONNECTING, CONNECTED, READY, LEFT }
+enum Status { CONNECTING, LEFT }
 
 var net: Node
 # Steam ids of everyone but the host, next to take over first.
@@ -79,7 +80,7 @@ func next_host() -> bool:
 	if line.is_empty():
 		return false
 	if net.players.has(1):
-		_left.append([net.players[1]["name"], net.players[1]["team"], Status.LEFT])
+		note_left(1)
 		net.players.erase(1)
 	var heir: int = line.pop_front()
 	if heir != net.steam.my_id():
@@ -88,8 +89,7 @@ func next_host() -> bool:
 		peer.create_client(heir)
 		net.multiplayer.multiplayer_peer = peer
 		var id := SteamPeer.peer_id_for(heir)
-		var title := "%s is taking over the game" % net.players[id]["name"] if net.players.has(id) else "Finding a new host"
-		waiting.emit({"title": title, "rows": _rows({}), "open": false, "left": 0.0})
+		waiting.emit({"missing": _left, "open": false, "ready": 0, "of": 0, "left": 0.0})
 		# Should this one be gone as well, it joins the others who left.
 		if net.players.has(id):
 			net.players[1] = net.players[id]
@@ -147,11 +147,11 @@ func _gather(delta: float) -> void:
 	_held_for += delta
 	_since_roll += delta
 	var here := multiplayer.get_peers()
-	var everyone := here.size() >= line.size()
+	var absent := _absent()
 	if _lit_for >= 0.0:
 		_lit_for += delta
-	elif _held_for >= LIGHT_ANYWAY or (everyone and _held_for >= LIGHT_AFTER):
-		if here.is_empty() and not line.is_empty() and _cut_off:
+	elif _held_for >= GIVE_UP_AFTER or (absent.is_empty() and _held_for >= LIGHT_AFTER):
+		if here.is_empty() and not absent.is_empty() and _cut_off:
 			failed.emit("You lost your connection to the match.")
 			return
 		_lit_for = 0.0
@@ -166,10 +166,9 @@ func _resume() -> void:
 	_cut_off = false
 	_left = []
 	multiplayer.multiplayer_peer.refuse_new_connections = true
-	for id in net.players.keys():
-		if id != 1 and not id in multiplayer.get_peers():
-			net.players.erase(id)
-			net.game.on_peer_left(id)
+	for id in _absent():
+		net.players.erase(id)
+		net.game.on_peer_left(id)
 	net.sync_lobby.rpc(net.players)
 	_share()
 	net.game.resume()
@@ -192,20 +191,27 @@ func _mark_ready(id: int) -> void:
 
 func _send_roll() -> void:
 	_since_roll = 0.0
-	var states := {1: Status.CONNECTED}
-	for id in multiplayer.get_peers():
-		states[id] = Status.CONNECTED
-	for id in _ready_ids:
-		if states.has(id):
-			states[id] = Status.READY
-	_recv_roll.rpc({"title": "%s is taking over the game" % net.players[1]["name"], "rows": _rows(states),
-		"open": _lit_for >= 0.0, "left": CONTINUE_AFTER - maxf(_lit_for, 0.0)})
+	var missing := _left.duplicate()
+	if _held_for >= LIGHT_AFTER:
+		for id in _absent():
+			missing.append([net.players[id]["name"], net.players[id]["team"], Status.LEFT if _lit_for >= 0.0 else Status.CONNECTING])
+	_recv_roll.rpc({"missing": missing, "open": _lit_for >= 0.0, "ready": _ready_ids.size(), "of": multiplayer.get_peers().size() + 1,
+		"left": CONTINUE_AFTER - maxf(_lit_for, 0.0)})
 
 
-func _rows(states: Dictionary) -> Array:
-	var ids: Array = net.players.keys()
-	ids.sort_custom(func(a: int, b: int) -> bool: return net.players[a]["slot"] < net.players[b]["slot"])
-	return ids.map(func(id: int) -> Array: return [net.players[id]["name"], net.players[id]["team"], states.get(id, Status.CONNECTING)]) + _left
+# Peer ids of the players who have yet to reach the new host.
+func _absent() -> Array:
+	return net.players.keys().filter(func(id: int) -> bool: return id != 1 and not id in multiplayer.get_peers())
+
+
+# Adds a player who dropped out, while the match is held, to those named on the waiting screen.
+func note_left(id: int) -> void:
+	_left.append([net.players[id]["name"], net.players[id]["team"], Status.LEFT])
+	_ready_ids.erase(id)
+
+
+func is_holding() -> bool:
+	return _holding
 
 
 func _share() -> void:

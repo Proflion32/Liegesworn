@@ -192,7 +192,7 @@ func _build_left() -> void:
 	_start_btn.add_theme_color_override("font_color", Color("#1c1206"))
 	_start_btn.add_theme_color_override("font_hover_color", Color("#1c1206"))
 	_start_btn.disabled = not Net.steam.ok
-	_start_btn.tooltip_text = "Matches you with players of your rank and hosts on the best machine among you."
+	_start_btn.tooltip_text = "Matches you with players of your rank."
 	_start_btn.pressed.connect(_toggle_search)
 	vb.add_child(_start_btn)
 	status_lbl = Label.new()
@@ -235,7 +235,7 @@ func _build_custom(parent: Control) -> void:
 	var steam_row := HBoxContainer.new()
 	steam_row.add_theme_constant_override("separation", 8)
 	_custom_box.add_child(steam_row)
-	var steam_host := _btn(steam_row, "Host on Steam")
+	var steam_host := _btn(steam_row, "Create on Steam")
 	steam_host.pressed.connect(func(): Net.steam_host(_name(), _cls, _role))
 	var steam_find := _btn(steam_row, "Find Steam games")
 	steam_find.pressed.connect(func():
@@ -246,13 +246,13 @@ func _build_custom(parent: Control) -> void:
 	var net_row := HBoxContainer.new()
 	net_row.add_theme_constant_override("separation", 8)
 	_custom_box.add_child(net_row)
-	var host := _btn(net_row, "Host (IP)")
+	var host := _btn(net_row, "Create (IP)")
 	host.pressed.connect(func(): Net.host(_name(), _cls, _role))
 	ip_edit = LineEdit.new()
 	ip_edit.text = "127.0.0.1"
-	ip_edit.placeholder_text = "Host IP"
+	ip_edit.placeholder_text = "IP address"
 	ip_edit.custom_minimum_size = Vector2(150, 42)
-	ip_edit.tooltip_text = "IP address of the host to join (port %d)." % Net.PORT
+	ip_edit.tooltip_text = "IP address of the game to join (port %d)." % Net.PORT
 	net_row.add_child(ip_edit)
 	var join := _btn(net_row, "Join")
 	join.pressed.connect(func(): Net.join(ip_edit.text.strip_edges(), _name(), _cls, _role))
@@ -463,10 +463,11 @@ func _name() -> String:
 
 func _refresh() -> void:
 	lobby_list.clear()
-	for id in Net.players:
-		var p: Dictionary = Net.players[id]
+	var players: Array = Net.players.values()
+	players.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["slot"] < b["slot"])
+	for p: Dictionary in players:
 		var what: String = "Commander" if p.get("role", "hero") == "commander" else Cfg.HERO_CLASSES[p["cls"]]["name"]
-		lobby_list.add_item("%s team - %s - %s%s" % [Cfg.TEAM_NAMES[p["team"]], p["name"], what, "  [host]" if int(id) == 1 else ""])
+		lobby_list.add_item("%s team - %s - %s" % [Cfg.TEAM_NAMES[p["team"]], p["name"], what])
 	lobby_panel.visible = Net.online and Net.plan.is_empty()
 	start_btn.visible = Net.online and multiplayer.is_server()
 	invite_btn.visible = Net.on_steam

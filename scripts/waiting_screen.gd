@@ -1,6 +1,7 @@
 extends ColorRect
 
-# Covers the match while its players connect to a new host: who is back, and a Continue button that lights up when ready.
+# Covers the match while its players connect to a new host: who disconnected, and a Continue button that lights up once it
+# works for everyone else.
 
 const Cfg = preload("res://scripts/config.gd")
 const Succession = preload("res://scripts/succession.gd")
@@ -8,15 +9,12 @@ const Ui = preload("res://scripts/ui_theme.gd")
 
 const STATUS := {
 	Succession.Status.CONNECTING: ["Connecting...", Color(1, 1, 1, 0.5)],
-	Succession.Status.CONNECTED: ["Connected", Color("#86efac")],
-	Succession.Status.READY: ["Ready", Ui.GOLD],
-	Succession.Status.LEFT: ["Left, a bot takes over", Color("#f87171")],
+	Succession.Status.LEFT: ["Disconnected", Color("#f87171")],
 }
 
 signal continue_pressed
 signal leave_pressed
 
-var _title := Label.new()
 var _players := GridContainer.new()
 var _continue := Button.new()
 var _hint := Label.new()
@@ -39,7 +37,6 @@ func _init(leave_text: String) -> void:
 	var heading := _line(rows, Label.new(), 26, Ui.GOLD)
 	heading.text = "Waiting for players to connect"
 	heading.add_theme_font_override("font", Ui.title_font(700))
-	_line(rows, _title, 18, Color(1, 1, 1, 0.7))
 	_players.columns = 2
 	_players.add_theme_constant_override("h_separation", 24)
 	_players.add_theme_constant_override("v_separation", 8)
@@ -70,22 +67,16 @@ func _line(parent: Control, label: Label, size_px: int, tint: Color) -> Label:
 
 
 func show_roll(roll: Dictionary) -> void:
-	_title.text = roll["title"]
 	for child in _players.get_children():
 		child.free()
-	for row in roll["rows"]:
+	for row in roll["missing"]:
 		var who := _cell(row[0], Cfg.TEAM_COLORS[row[1]].lightened(0.35))
 		who.add_theme_font_override("font", Ui.BOLD)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_cell(STATUS[row[2]][0], STATUS[row[2]][1]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_pressed = _pressed and roll["open"]
 	_continue.disabled = _pressed or not roll["open"]
-	if not roll["open"]:
-		_hint.text = "Moving the match to its new host..."
-	elif _pressed:
-		_hint.text = "Waiting for the others. Continues by itself in %d s" % ceili(roll["left"])
-	else:
-		_hint.text = "Continues by itself in %d s" % ceili(roll["left"])
+	_hint.text = "%d of %d ready. Continues by itself in %d s" % [roll["ready"], roll["of"], ceili(roll["left"])] if roll["open"] else ""
 
 
 func _cell(text: String, tint: Color) -> Label:

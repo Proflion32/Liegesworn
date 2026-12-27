@@ -179,7 +179,7 @@ func _plan(players: Array) -> void:
 		var p: Dictionary = seat[0]
 		seats.append({"id": p["id"], "name": p["name"], "role": p["role"], "cls": p["cls"], "rank": p["rank"], "team": seat[1], "slot": seat[2]})
 	steam.set_open(false)
-	steam.set_data({"state": "closed", "plan": JSON.stringify({"host": order[0]["id"], "host_name": order[0]["name"], "seats": seats,
+	steam.set_data({"state": "closed", "plan": JSON.stringify({"host": order[0]["id"], "seats": seats,
 		"heirs": order.slice(1).map(func(p: Dictionary) -> String: return p["id"])})})
 
 
