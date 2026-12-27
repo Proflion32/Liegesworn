@@ -142,7 +142,7 @@ class Model:
         self.loft(rings[:-1], mat)
         self.loft(rings[-2:], edge)
 
-    def save(self, path):
+    def save(self, path, sheets=None):
         views, accessors, meshes, body = [], [], [], b""
 
         def store(blob):
@@ -161,14 +161,16 @@ class Model:
             accessors[attributes["POSITION"]].update(min=pos.min(0).tolist(), max=pos.max(0).tolist())
             indices = access(np.concatenate(tris).astype("<u4").ravel(), "SCALAR", 5125)
             meshes.append({"name": name, "primitives": [{"attributes": attributes, "indices": indices, "material": 0}]})
-        images = [{"bufferView": store(sheet), "mimeType": "image/png"} for sheet in SHEETS]
+        images = [{"bufferView": store(sheet), "mimeType": "image/png"} for sheet in sheets or SHEETS]
         doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}],
                "nodes": [{"mesh": i, "name": name} for i, name in enumerate(self.layers)], "meshes": meshes,
                "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}},
                               "emissiveTexture": {"index": 2}, "emissiveFactor": [1, 1, 1]}],
-               "textures": [{"source": i} for i in range(3)],
+               "textures": [{"source": i} for i in range(len(images))],
                "images": images,
                "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(body)}]}
+        if len(images) > 3:
+            doc["materials"][0]["normalTexture"] = {"index": 3}
         head = json.dumps(doc).encode()
         head += b" " * (-len(head) % 4)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -192,12 +194,13 @@ def sheets():
         colour[box] = np.clip(rgb * (1 + grain * 0.35 + fall * (1 - lit)), 0, 1)
         orm[box] = np.concatenate([np.ones_like(grain), np.clip(rough + grain * 0.2, 0, 1), np.full_like(grain, metal)], 2)
         glow[box] = rgb * lit
-    out = []
-    for a in (colour, orm, glow):
-        buf = io.BytesIO()
-        Image.fromarray((a * 255).astype(np.uint8)).save(buf, "PNG")
-        out.append(buf.getvalue())
-    return out
+    return [png(a) for a in (colour, orm, glow)]
+
+
+def png(a):
+    buf = io.BytesIO()
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(buf, "PNG")
+    return buf.getvalue()
 
 
 SHEETS = sheets()
@@ -489,11 +492,6 @@ def boulder(m, r=0.2):
 
 
 ARMOURY = {
-    "bastion/captain": {"sword": lambda m: sword(m, 0.88, 0.038, "gold", "leather")},
-    "bastion/warden": {"spear": lambda m: polearm(m, 0.75, 0.95, "leaf", tassel="blue"), "shield": lambda m: round_shield(m, 0.33, "blue")},
-    "bastion/archer": {"crossbow": lambda m: crossbow(m, "ash", "steel", "blue", 0.36)},
-    "bastion/knight": {"hammer": lambda m: hammer(m, 0.4, 0.68, 0.095, beak=True)},
-    "bastion/lightcaller": {"staff": lambda m: lantern(m, "warm", "gold", "white", "gold")},
     "bastion/levy": {"spear": lambda m: polearm(m, 0.7, 0.9, "stone", "ash", "iron", "darkedge")},
     "bastion/worker": {"pickaxe": pick, "mallet": lambda m: hammer(m, 0.12, 0.22, 0.05, "wood", "darkwood", "iron")},
     "bastion/pikeman": {"pike": lambda m: polearm(m, 0.6, 1.5, "pike", tassel="blue")},

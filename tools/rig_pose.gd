@@ -81,6 +81,8 @@ var _grips := {}
 var _bones := []
 # The bones a robe hangs from, each with the way it faces out from the hips.
 var _pleats := {}
+# Strapped plates that make part of a limb's turn: each bone with the limb it follows and its share.
+var _follows := {}
 var _tally := []
 
 
@@ -98,6 +100,9 @@ func _init(skel: Skeleton3D, weapons: Array) -> void:
 		if bone.begins_with("Robe") and bone.ends_with("_0"):
 			var out := skeleton.get_bone_rest(b).origin
 			_pleats[bone] = Vector3(out.x, 0, out.z).normalized()
+		elif bone.begins_with("Follow"):
+			var leader := bone.trim_prefix("Follow").trim_suffix("_0")
+			_follows[bone] = [skeleton.find_bone(leader.left(-2)), float(leader.right(2)) / 100.0]
 	for w in weapons:
 		held.append([w[0], _spread_points(w[1], w[0]), _box(w[1])])
 	held.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -225,6 +230,10 @@ func solve(name: String, frames: Array, fps: float, looping: bool) -> Animation:
 			if not tracks.has(bone):
 				tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
 			anim.rotation_track_insert_key(tracks[bone], f / fps, _pleat(bone))
+		for bone in _follows:
+			if not tracks.has(bone):
+				tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
+			anim.rotation_track_insert_key(tracks[bone], f / fps, _follow(bone))
 		if not tracks.has("hips"):
 			tracks["hips"] = _track(anim, Animation.TYPE_POSITION_3D, "Hips")
 		anim.position_track_insert_key(tracks["hips"], f / fps, frames[f]["hips"] / skeleton.motion_scale)
@@ -553,6 +562,16 @@ func _pleat(bone: String) -> Quaternion:
 		lift = maxf(lift, atan2(thigh.dot(out), maxf(-thigh.y, 0.05)) * near)
 	var rest := skeleton.get_bone_rest(skeleton.find_bone(bone)).basis.get_rotation_quaternion()
 	return Quaternion(Vector3.DOWN.cross(out).normalized(), lift) * rest
+
+
+func _follow(bone: String) -> Quaternion:
+	var b := skeleton.find_bone(bone)
+	var parent := skeleton.get_bone_parent(b)
+	var limb: int = _follows[bone][0]
+	var now := skeleton.get_bone_global_pose(parent).affine_inverse() * skeleton.get_bone_global_pose(limb)
+	var at_rest := skeleton.get_bone_global_rest(parent).affine_inverse() * skeleton.get_bone_global_rest(limb)
+	var swing := now.basis.get_rotation_quaternion() * at_rest.basis.get_rotation_quaternion().inverse()
+	return Quaternion.IDENTITY.slerp(swing, _follows[bone][1]) * skeleton.get_bone_rest(b).basis.get_rotation_quaternion()
 
 
 # Shows the weapon, or just the part of it named "Loaded", until it is loosed at `gone` and again from `back`.
