@@ -34,7 +34,9 @@ var hardware := Hardware.new()
 var plan := {}
 var _gathering := 0.0
 var _queued := false
-var profile := {"name": "Player", "cls": "melee", "role": "hero"}
+var profile := {"name": "Player", "cls": "melee", "role": "hero", "faction": "bastion"}
+# The faction each team plays, in the lobby and the match.
+var factions := Cfg.DEFAULT_FACTIONS.duplicate()
 
 
 func my_id() -> int:
@@ -90,7 +92,7 @@ func searching() -> bool:
 func _join_pool() -> void:
 	_queued = false
 	matchmaker.start({"name": _pending_join["name"], "cls": _pending_join["cls"], "role": _pending_join["role"],
-		"rank": rank.rating(_pending_join["role"]), "hardware": hardware.score(), "place": steam.place(), "avoid": []})
+		"faction": profile["faction"], "rank": rank.rating(_pending_join["role"]), "hardware": hardware.score(), "place": steam.place(), "avoid": []})
 
 
 func _on_match_found(new_plan: Dictionary) -> void:
@@ -119,6 +121,7 @@ func _gather(delta: float) -> void:
 		_requeue("")
 		return
 	players = {}
+	factions = plan["factions"]
 	for s in seats:
 		var id := 1 if s["id"] == plan["host"] else SteamPeer.peer_id_for(int(s["id"]))
 		if id == 1 or id in multiplayer.get_peers():
@@ -177,7 +180,7 @@ func start_solo(pname: String, cls: String, role := "hero") -> void:
 	leave()
 	online = false
 	players = {1: {"name": pname, "cls": cls, "slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0, "team": 0, "role": role}}
-	begin_match(randi() % 1000000 + 1, players)
+	begin_match(randi() % 1000000 + 1, players, factions)
 
 
 func host(pname: String, cls: String, role := "hero") -> Error:
@@ -305,7 +308,7 @@ func _on_peer_disconnected(id: int) -> void:
 		if succession.is_holding():
 			succession.note_left(id)
 		players.erase(id)
-		sync_lobby.rpc(players)
+		sync_lobby.rpc(players, factions)
 		lobby_changed.emit()
 		if game != null and game.has_method("on_peer_left"):
 			game.on_peer_left(id)
@@ -343,13 +346,26 @@ func register_player(pname: String, cls: String, role: String) -> void:
 		while used.has(slot):
 			slot += 2
 	players[id] = {"name": pname.substr(0, 16), "cls": cls, "slot": slot, "team": team, "role": role}
-	sync_lobby.rpc(players)
+	sync_lobby.rpc(players, factions)
 	lobby_changed.emit()
 
 
 @rpc("authority", "reliable")
-func sync_lobby(p: Dictionary) -> void:
+func sync_lobby(p: Dictionary, teams: Array) -> void:
 	players = p
+	factions = teams
+	lobby_changed.emit()
+
+
+# Gives a team its faction for practice or the custom game being gathered. If the other team has it, the two swap.
+func set_faction(team: int, key: String) -> void:
+	if not is_host() or not Cfg.FACTIONS.has(key):
+		return
+	if factions[1 - team] == key:
+		factions[1 - team] = factions[team]
+	factions[team] = key
+	if online:
+		sync_lobby.rpc(players, factions)
 	lobby_changed.emit()
 
 
@@ -360,12 +376,13 @@ func host_start() -> void:
 		steam.set_open(false)
 	multiplayer.multiplayer_peer.refuse_new_connections = true
 	succession.begin(plan.get("heirs", []).map(func(id: String) -> int: return int(id)))
-	begin_match.rpc(randi() % 1000000 + 1, players)
+	begin_match.rpc(randi() % 1000000 + 1, players, factions)
 
 
 @rpc("authority", "call_local", "reliable")
-func begin_match(map_seed: int, p: Dictionary) -> void:
+func begin_match(map_seed: int, p: Dictionary, teams: Array) -> void:
 	players = p
+	factions = teams
 	_gathering = 0.0
 	if not plan.is_empty():
 		_begin_ranked()
@@ -373,7 +390,7 @@ func begin_match(map_seed: int, p: Dictionary) -> void:
 	for id in players:
 		var info: Dictionary = players[id]
 		slots.append({"slot": info["slot"], "team": info["team"], "cls": info["cls"], "name": info["name"], "peer": int(id)})
-	match_started.emit({"seed": map_seed, "slots": slots, "me": my_id(), "host": is_host()})
+	match_started.emit({"seed": map_seed, "slots": slots, "factions": factions, "me": my_id(), "host": is_host()})
 
 
 func send_command(cmd: Dictionary) -> void:

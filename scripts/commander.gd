@@ -59,7 +59,7 @@ func queue_of(id: int) -> Array:
 
 
 func faction() -> String:
-	return Cfg.TEAM_FACTIONS[team()]
+	return game.factions[team()]
 
 
 func unit_name(role: String) -> String:
@@ -67,7 +67,7 @@ func unit_name(role: String) -> String:
 
 
 func icon_key(v: Dictionary) -> String:
-	var fac: String = Cfg.TEAM_FACTIONS[v["team"]] if v["team"] in [0, 1] else ""
+	var fac: String = game.factions[v["team"]] if v["team"] in [0, 1] else ""
 	match int(v["kind"]):
 		Sim.Kind.WORKER, Sim.Kind.SOLDIER:
 			return "%s/%s" % [fac, Cfg.FACTION_UNITS[fac][v["sub"]]]
@@ -87,7 +87,7 @@ func icon_key(v: Dictionary) -> String:
 
 
 func display_name(v: Dictionary) -> String:
-	var fac: String = Cfg.TEAM_FACTIONS[v["team"]] if v["team"] in [0, 1] else ""
+	var fac: String = game.factions[v["team"]] if v["team"] in [0, 1] else ""
 	match int(v["kind"]):
 		Sim.Kind.WORKER, Sim.Kind.SOLDIER:
 			return Cfg.UNIT_NAMES[fac][v["sub"]]
@@ -207,7 +207,7 @@ func _act(title: String, icon: String, desc: String, run: Callable) -> Dictionar
 
 func _train_act(buildings: Array, role: String) -> Dictionary:
 	var info: Dictionary = Sim.unit_cost(role)
-	var desc: String = Cfg.WORKER["desc"] if role == "worker" else (Cfg.SUPPORT_ROLE[faction()]["desc"] if role == "support" else Cfg.ROLE_DESC[role])
+	var desc: String = Cfg.WORKER["desc"] if role == "worker" else Cfg.soldier_desc(faction(), role)
 	var a := _act(unit_name(role), "%s/%s" % [faction(), Cfg.FACTION_UNITS[faction()][role]], desc,
 		func(): _train(buildings, role))
 	a["cost"] = info["cost"]

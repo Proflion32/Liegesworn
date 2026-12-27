@@ -169,7 +169,7 @@ func _resume() -> void:
 	for id in _absent():
 		net.players.erase(id)
 		net.game.on_peer_left(id)
-	net.sync_lobby.rpc(net.players)
+	net.sync_lobby.rpc(net.players, net.factions)
 	_share()
 	net.game.resume()
 	_recv_resumed.rpc()

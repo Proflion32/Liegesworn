@@ -172,7 +172,7 @@ func _build_left() -> void:
 	classes.add_theme_constant_override("separation", 8)
 	_class_box.add_child(classes)
 	for k in Cfg.CLASS_KEYS:
-		_class_cards[k] = _portrait(classes, Models.hero_key(Cfg.TEAM_FACTIONS[0], k), Cfg.HERO_CLASSES[k]["name"], _select_class.bind(k))
+		_class_cards[k] = _portrait(classes, Models.hero_key(Net.factions[0], k), Cfg.HERO_CLASSES[k]["name"], _select_class.bind(k))
 	_class_desc = Label.new()
 	_class_desc.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
 	_class_box.add_child(_class_desc)
@@ -452,8 +452,8 @@ func _select_class(cls: String) -> void:
 	Net.profile["cls"] = cls
 	for k in _class_cards:
 		_class_cards[k].button_pressed = k == cls
-	var ab: Dictionary = Cfg.ABILITIES[Cfg.ability_for_class(cls)]
-	_class_desc.text = "%s  -  ability: %s" % [Cfg.HERO_CLASSES[cls]["name"], ab["name"]]
+	var kit := Cfg.hero(Net.factions[0], cls)
+	_class_desc.text = "%s  -  %s" % [Cfg.HERO_CLASSES[cls]["name"], kit["name"]]
 
 
 func _name() -> String:
