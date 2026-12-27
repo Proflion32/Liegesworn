@@ -22,6 +22,7 @@ func _init() -> void:
 	for arg in OS.get_cmdline_user_args():
 		opts[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
 	_check_bank()
+	await _check_crowding()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -106,6 +107,25 @@ func _check_bank() -> void:
 			var sound := found.get_string(1)
 			if not files.has(sound) and not ["ui_theme", "ui_sound"].has(sound):
 				_fail("%s asks for %s, which has no file" % [script, sound])
+
+
+# Fills every voice with small sounds, then asks for one of the player's own.
+func _check_crowding() -> void:
+	var sfx = load("res://scripts/sfx.gd").new()
+	root.add_child(sfx)
+	var outcomes := []
+	sfx.decided.connect(func(_sound: String, outcome: String) -> void: outcomes.append(outcome))
+	for family in ["step_grass", "step_dirt", "step_stone", "step_paw", "wear_plate", "wear_leather", "wear_cloth", "mine_pick", "build_hammer", "swing_light"]:
+		for i in 6:
+			sfx.play(family, Vector3.ZERO)
+			await create_timer(0.02).timeout
+			sfx._last.clear()
+	var before: int = sfx.busy()
+	sfx.play("blade_armour", Vector3.ZERO, 0.0, true)
+	if outcomes[-1] != "played":
+		_fail("the player's own blow was dropped in a crowd of %d" % before)
+	print("crowding: %d voices busy, own blow %s" % [before, outcomes[-1]])
+	sfx.queue_free()
 
 
 func _fail(what: String) -> void:
