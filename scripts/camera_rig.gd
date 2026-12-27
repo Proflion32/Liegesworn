@@ -2,6 +2,9 @@ extends Node3D
 
 const Cfg = preload("res://scripts/config.gd")
 
+const SHAKE := 0.012
+const SHAKE_REACH := 18.0
+
 var cam := Camera3D.new()
 var focus := Vector3(20, 0, 84)
 var zoom := 22.0
@@ -12,6 +15,7 @@ var edge_pan := true
 var _dragging := false
 var blocked_keys: Array = []
 var hero_keys := true
+var _shake := 0.0
 
 
 func _ready() -> void:
@@ -36,9 +40,18 @@ func _apply() -> void:
 	var pitch := deg_to_rad(pitch_deg)
 	cam.position = focus + Vector3(0, sin(pitch) * zoom, cos(pitch) * zoom)
 	cam.look_at(focus, Vector3.UP)
+	if _shake > 0.0:
+		var t := Time.get_ticks_msec() / 1000.0
+		cam.position += (cam.basis.x * sin(t * 61.0) + cam.basis.y * sin(t * 53.0 + 1.3)) * _shake * _shake * SHAKE * zoom
+
+
+# Jolts the camera, less the further `at` is from what it is looking at.
+func shake(at: Vector3, strength: float) -> void:
+	_shake = maxf(_shake, strength * clampf(1.0 - focus.distance_to(at) / SHAKE_REACH, 0.0, 1.0))
 
 
 func _process(delta: float) -> void:
+	_shake = maxf(0.0, _shake - delta * 2.2)
 	var pan := Vector2.ZERO
 	if _held("pan_left"):
 		pan.x -= 1

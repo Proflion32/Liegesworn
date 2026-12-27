@@ -73,6 +73,7 @@ func setup(params: Dictionary) -> void:
 	add_child(hud)
 	hud.ability_pressed.connect(_cast_at_cursor)
 	hud.minimap_clicked.connect(_on_minimap)
+	world.shook.connect(rig.shake)
 	if commander != null:
 		world.hurt.connect(_on_hurt)
 	hud.leave_pressed.connect(func(): exit_to_menu.emit())

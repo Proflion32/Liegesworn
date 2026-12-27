@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Graphics = preload("res://scripts/graphics.gd")
+
 const GOLD := Color("#e8b84a")
 const GOLD_DIM := Color("#8a6a2c")
 const PARCHMENT := Color("#f3e6c8")
@@ -120,3 +122,12 @@ static func _line(vertical: bool) -> StyleBoxLine:
 	l.thickness = 2
 	l.vertical = vertical
 	return l
+
+
+# Makes `button` show the picture quality and step through it.
+static func graphics_button(button: Button) -> void:
+	var show := func(): button.text = "Graphics: %s" % Graphics.NAMES[Graphics.level()]
+	button.pressed.connect(func():
+		Graphics.cycle(button.get_tree())
+		show.call())
+	show.call()

@@ -276,8 +276,8 @@ func _build_pause() -> void:
 	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
 	pause_panel.offset_left = -170
 	pause_panel.offset_right = 170
-	pause_panel.offset_top = -150
-	pause_panel.offset_bottom = 150
+	pause_panel.offset_top = -180
+	pause_panel.offset_bottom = 180
 	pause_panel.visible = false
 	add_child(pause_panel)
 	var vb := VBoxContainer.new()
@@ -290,12 +290,15 @@ func _build_pause() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Ui.GOLD)
 	vb.add_child(title)
-	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())],
+	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())], ["Graphics", Callable()],
 			["Leave match" if Net.plan.is_empty() else "Leave (counts as a loss)", func(): leave_pressed.emit()]]:
 		var b := Button.new()
 		b.text = item[0]
 		b.custom_minimum_size = Vector2(0, 46)
-		b.pressed.connect(item[1])
+		if item[0] == "Graphics":
+			Ui.graphics_button(b)
+		else:
+			b.pressed.connect(item[1])
 		vb.add_child(b)
 
 

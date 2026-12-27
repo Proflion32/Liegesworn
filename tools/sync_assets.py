@@ -29,6 +29,17 @@ importer="scene"
 
 _subresources={{"nodes": {{"PATH:Armature/Skeleton3D": {{"retarget/bone_map": Resource("{0}")}}}}}}
 """
+# Textures are compressed for the graphics card by default (importer_defaults in project.godot). Icons stay exact, and the
+# rigs' normal maps, the second image in each, use the format made for them.
+TEXTURE = """[remap]
+
+importer="texture"
+
+[params]
+
+{}
+"""
+ICON, NORMAL_MAP = "compress/mode=0", "compress/mode=2\ncompress/normal_map=1\nmipmaps/generate=true"
 ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack", "creep-camp"]
 
 
@@ -72,6 +83,15 @@ def retarget():
                 f.write(IMPORT.format(bone_map))
 
 
+def texture_settings():
+    settings = {png: ICON for png in glob.glob(os.path.join(ROOT, "ui", "icons", "*.png"))}
+    settings |= {glb[:-4] + "_1.jpg": NORMAL_MAP for glb in glob.glob(os.path.join(ROOT, "assets", "rigged", "*", "*.glb"))}
+    for image, params in settings.items():
+        if not os.path.exists(image + ".import"):
+            with open(image + ".import", "w") as f:
+                f.write(TEXTURE.format(params))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("src", help="path to a checkout of the assets branch")
@@ -91,6 +111,7 @@ def main():
             shutil.copy2(s, d)
         copied += 1
     retarget()
+    texture_settings()
     print(f"{copied} files in assets/, {missing} missing")
 
 

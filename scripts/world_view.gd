@@ -4,10 +4,19 @@ const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Sim = preload("res://scripts/sim.gd")
 const Models = preload("res://scripts/models.gd")
+const Effects = preload("res://scripts/effects.gd")
+const Graphics = preload("res://scripts/graphics.gd")
 const Missiles = preload("res://scripts/missiles.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
+const FOLIAGE = preload("res://shaders/foliage.gdshader")
+const GRASS = preload("res://shaders/grass.gdshader")
+# Plants are grouped in squares this many tiles wide, so the ones out of view are skipped.
+const CHUNK := 13
+const GRASS_PER_TILE := 7
+const GRASS_REACH := 48.0
+const FLOWERS := [Color("#f3e9c8"), Color("#e8c24a"), Color("#c9a0dc"), Color("#e27d6d")]
 const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
 const DEATH_FALL := 0.45
@@ -19,24 +28,25 @@ const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
 signal hurt(id: int)
+# The ground shook at a point, by up to about 1.
+signal shook(at: Vector3, strength: float)
 
 const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP]
 
 var map: MapData
 var visuals := {}
 var missiles: Missiles
+var effects: Effects
 var mats := {}
+var _env: Environment
+var _sun: DirectionalLight3D
+var _grass := []
 var terrain_image: Image
 var my_hero_id := -1
-var _fx := []
 var _markers := []
 var _marker_mat: ShaderMaterial
 var _hover: MeshInstance3D
 var _hover_id := -1
-var _sparks := []
-var _numbers := []
-var _spark_i := 0
-var _number_i := 0
 var sfx: Sfx
 var _my_gold := -1.0
 var my_team := 0
@@ -48,7 +58,9 @@ func build(m: MapData) -> void:
 	sfx = Sfx.new()
 	add_child(sfx)
 	_make_materials()
-	missiles = Missiles.new(mats)
+	effects = Effects.new()
+	add_child(effects)
+	missiles = Missiles.new(mats, effects)
 	missiles.landed.connect(_missile_landed)
 	add_child(missiles)
 	_build_environment()
@@ -56,6 +68,8 @@ func build(m: MapData) -> void:
 	_build_foliage()
 	_build_base_decor()
 	_build_camps()
+	_build_grass()
+	apply_graphics()
 
 
 func _mat(color: Color, rough := 0.8, metal := 0.0, emit := 0.0) -> StandardMaterial3D:
@@ -85,8 +99,12 @@ func _make_materials() -> void:
 	mats["stone_dark"] = _mat(Color("#5d616b"), 0.95)
 	mats["wood"] = _mat(Color("#6b4f2a"), 0.9)
 	mats["gold"] = _mat(Color("#e0b546"), 0.35, 0.9)
-	mats["proj_bolt"] = _mat(Color("#a78bfa"), 0.2, 0.0, 4.0)
-	mats["streak"] = _mat(Color(1.0, 0.95, 0.8, 0.45), 1.0, 0.0, 0.0)
+	mats["core"] = _mat(Color.WHITE)
+	mats["core"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mats["core"].albedo_color = Color(1.6, 1.6, 1.6)
+	mats["halo"] = ShaderMaterial.new()
+	mats["halo"].shader = preload("res://shaders/halo.gdshader")
+	mats["streak"] = _mat(Color(1.0, 0.95, 0.8, 0.35), 1.0, 0.0, 0.0)
 	mats["streak"].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mats["streak"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mats["ring_me"] = _mat(Color("#facc15"), 0.4, 0.0, 1.5)
@@ -108,37 +126,64 @@ func _make_materials() -> void:
 
 
 func _build_environment() -> void:
-	var env := Environment.new()
-	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#3b5d8f")
-	sky_mat.sky_horizon_color = Color("#b9c7d6")
-	sky_mat.ground_horizon_color = Color("#6a6f5a")
+	sky_mat.sky_top_color = Color("#2f5590")
+	sky_mat.sky_horizon_color = Color("#a9c1dc")
+	sky_mat.ground_horizon_color = Color("#77775f")
 	sky_mat.ground_bottom_color = Color("#2a2d22")
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color("#d9cdb4")
-	env.ambient_light_sky_contribution = 0.45
-	env.ambient_light_energy = 1.15
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.ssao_enabled = true
-	env.fog_enabled = true
-	env.fog_light_color = Color("#b9c7d6")
-	env.fog_density = 0.0008
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = Sky.new()
+	_env.sky.sky_material = sky_mat
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	_env.ambient_light_color = Color("#b9c2cc")
+	_env.ambient_light_sky_contribution = 0.25
+	_env.ambient_light_energy = 0.95
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.tonemap_exposure = 1.0
+	_env.tonemap_white = 4.0
+	_env.adjustment_enabled = true
+	_env.adjustment_contrast = 1.06
+	_env.adjustment_saturation = 1.05
+	_env.glow_enabled = true
+	_env.glow_intensity = 0.55
+	_env.glow_bloom = 0.03
+	_env.glow_hdr_threshold = 1.15
+	_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	_env.ssao_radius = 0.9
+	_env.ssao_intensity = 2.4
+	_env.ssao_power = 1.4
+	_env.fog_enabled = true
+	_env.fog_light_color = Color("#9db4cf")
+	_env.fog_density = 0.0016
+	_env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
-	we.environment = env
+	we.environment = _env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -35, 0)
-	sun.light_energy = 1.25
-	sun.light_color = Color("#fff1dc")
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
-	add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.rotation_degrees = Vector3(-46, -38, 0)
+	_sun.light_energy = 1.55
+	_sun.light_color = Color("#ffe3b5")
+	_sun.shadow_enabled = true
+	_sun.shadow_blur = 1.3
+	_sun.shadow_opacity = 0.88
+	_sun.directional_shadow_blend_splits = true
+	_sun.directional_shadow_split_1 = 0.22
+	_sun.directional_shadow_split_2 = 0.4
+	_sun.directional_shadow_split_3 = 0.65
+	add_child(_sun)
+	add_to_group("graphics")
+
+
+func apply_graphics() -> void:
+	var level := Graphics.level()
+	_env.ssao_enabled = level > Graphics.Level.LOW
+	_env.glow_enabled = level > Graphics.Level.LOW
+	_sun.directional_shadow_mode = Graphics.SPLITS[level]
+	_sun.directional_shadow_max_distance = Graphics.SHADOW_REACH[level]
+	_sun.light_angular_distance = 0.7 if level == Graphics.Level.HIGH else 0.0
+	for tufts in _grass:
+		tufts.multimesh.visible_instance_count = int(tufts.multimesh.instance_count * Graphics.GRASS[level])
 
 
 func _build_terrain() -> void:
@@ -237,31 +282,90 @@ func _build_foliage() -> void:
 		"forest": [["lod/vc-pine-tree-far.glb", 3.6, 1.0]],
 		"rock": [["lod/vc-rock-cluster.glb", 0.9, 0.6], ["lod/vc-boulder.glb", 1.2, 1.0]],
 		"bush": [["lod/bush.glb", 1.0, 1.0]]}
-	var vc := StandardMaterial3D.new()
-	vc.vertex_color_use_as_albedo = true
-	vc.roughness = 0.95
+	var leaves := ShaderMaterial.new()
+	leaves.shader = FOLIAGE
+	var stone := leaves.duplicate()
+	stone.set_shader_parameter("sway", 0.0)
+	stone.set_shader_parameter("gamma", 1.25)
 	for key in spots:
 		var variants := []
 		for m in models[key]:
 			var got := Models.mesh_of(m[0], m[1])
 			if not got.is_empty():
-				variants.append([got[0], got[1], m[2], vc if m[0].begins_with("lod/vc-") else null])
+				variants.append([got[0], got[1], m[2], (stone if key == "rock" else leaves) if m[0].begins_with("lod/vc-") else null])
 		if variants.is_empty():
-			_primitive_foliage("tree" if key == "forest" else key, spots[key], vc)
+			_primitive_foliage("tree" if key == "forest" else key, spots[key], leaves)
 			continue
 		var buckets := []
 		for v in variants:
-			buckets.append([])
+			buckets.append({})
 		for sp in spots[key]:
 			var pick := 0
 			while pick < variants.size() - 1 and sp[3] > variants[pick][2]:
 				pick += 1
 			var xf: Transform3D = Transform3D(Basis(Vector3.UP, sp[1]).scaled(Vector3.ONE * sp[2]), sp[0]) * variants[pick][1]
-			buckets[pick].append(xf)
+			var chunk := Vector2i(int(sp[0].x) / CHUNK, int(sp[0].z) / CHUNK)
+			buckets[pick].get_or_add(chunk, []).append(xf)
 		for i in variants.size():
-			var mmi := _multimesh(variants[i][0], buckets[i], [], variants[i][3])
-			if key == "forest":
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for chunk in buckets[i].values():
+				var mmi := _multimesh(variants[i][0], chunk, [], variants[i][3])
+				if key == "forest":
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_grass() -> void:
+	if not ResourceLoader.exists("res://assets/textures/terrain/grass.png"):
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = GRASS
+	mat.set_shader_parameter("grass_tex", load("res://assets/textures/terrain/grass.png"))
+	var tuft := _tuft_mesh()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.seed_value + 7
+	for cy in range(0, map.h, CHUNK):
+		for cx in range(0, map.w, CHUNK):
+			var spots := []
+			var tints := []
+			for y in range(cy, mini(cy + CHUNK, map.h)):
+				for x in range(cx, mini(cx + CHUNK, map.w)):
+					if map.tile_at(x, y) != MapData.T_GRASS:
+						continue
+					for i in GRASS_PER_TILE:
+						var at := Vector3(x + rng.randf(), 0, y + rng.randf())
+						var size := rng.randf_range(0.6, 1.25)
+						spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * rng.randf_range(0.7, 1.2), size)), at))
+						tints.append(FLOWERS[rng.randi() % FLOWERS.size()] if rng.randf() < 0.035 else Color(0, 0, 0, 0))
+			if spots.is_empty():
+				continue
+			var order := range(spots.size())
+			for i in range(order.size() - 1, 0, -1):
+				var j := rng.randi_range(0, i)
+				var kept: int = order[i]
+				order[i] = order[j]
+				order[j] = kept
+			var mmi := _multimesh(tuft, order.map(func(i: int) -> Transform3D: return spots[i]), order.map(func(i: int) -> Color: return tints[i]), mat)
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = GRASS_REACH
+			_grass.append(mmi)
+
+
+# Five curved blades. UV.y runs from root to tip.
+func _tuft_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 5:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5.0 + 0.4)
+		var side := out.cross(Vector3.UP) * 0.021
+		var tall := 0.2 + 0.05 * (i % 3)
+		var root := out * 0.035
+		var bend := out * 0.055 + Vector3(0, tall * 0.55, 0)
+		var tip := out * 0.13 + Vector3(0, tall, 0)
+		for corner in [[root - side, 0.0], [root + side, 0.0], [bend - side * 0.8, 0.55], [root + side, 0.0], [bend + side * 0.8, 0.55],
+				[bend - side * 0.8, 0.55], [bend - side * 0.8, 0.55], [bend + side * 0.8, 0.55], [tip, 1.0]]:
+			st.set_uv(Vector2(0, corner[1]))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(corner[0])
+	return st.commit()
 
 
 func _forest_edge(x: int, y: int) -> bool:
@@ -309,6 +413,7 @@ func _build_base_decor() -> void:
 				var bpos: Vector2 = b - away * 4.2 + away.orthogonal() * side * 3.6
 				brazier.position = Vector3(bpos.x, 0, bpos.y)
 				add_child(brazier)
+				effects.fire(brazier.position + Vector3(0, 1.05, 0), 1.0)
 
 
 func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
@@ -644,19 +749,18 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			visuals[ev[1]]["lunge"] = 1.0
 			visuals[ev[1]]["fight_t"] = Time.get_ticks_msec() / 1000.0
 			_attack_sound(visuals[ev[1]], visuals.get(ev[2], {}))
+			if rig != null:
+				effects.swing(rig)
 		elif ev[0] == "cast" and visuals.has(ev[1]):
-			_spawn_cast_fx(visuals[ev[1]], ev[2])
-			if ev[2] == "slam":
-				_burst(visuals[ev[1]]["target"] + Vector3(0, 0.2, 0), Color("#d6c7a1"), 40, 5.0, 0.35, 0.9)
-			else:
-				_burst(visuals[ev[1]]["target"] + Vector3(0, 1.4, 0), Color("#c4b5fd"), 16, 2.5, 0.1, 0.6)
+			_cast_fx(visuals[ev[1]], ev[2])
 			sfx.play("slam" if ev[2] == "slam" else "magic_cast", visuals[ev[1]]["target"])
 		elif ev[0] == "lvl" and visuals.has(ev[1]):
-			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#facc15"), 1.6, 0.8)
+			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), 3.4, 0.8)
+			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#ffd65a"), 26, 0.6, 1.3)
 			if ev[1] == my_hero_id:
 				sfx.play("level_up", visuals[ev[1]]["target"])
 		elif ev[0] == "built" and visuals.has(ev[1]):
-			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#facc15"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]], 0.8)
+			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]] * 2.2, 0.9)
 			if visuals[ev[1]]["team"] == my_team:
 				sfx.play("level_up", visuals[ev[1]]["target"])
 		elif ev[0] == "hit" and visuals.has(ev[1]):
@@ -665,12 +769,11 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 				hurt.emit(ev[1])
 		elif ev[0] == "splash":
 			var at := Vector3(ev[1], 0.0, ev[2])
-			var col := Color("#a78bfa") if ev[4] else Color("#f59e0b")
-			_spawn_ring_fx(at, col, float(ev[3]) * 2.0, 0.4)
-			_burst(at + Vector3(0, 0.3, 0), col if ev[4] else Color("#8a7a66"), 24, 3.5, 0.18, 0.6)
+			_blast(at, float(ev[3]), ev[4])
 			sfx.play("magic_hit" if ev[4] else "slam", at, -6.0)
 		elif ev[0] == "heal" and visuals.has(ev[1]):
-			_spawn_ring_fx(visuals[ev[1]]["target"], Color("#86efac"), 1.0, 0.4)
+			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#8df5a8"), 14, 0.45)
+			effects.shockwave(visuals[ev[1]]["target"], Color("#8df5a8"), 2.0, 0.5)
 	var me: Array = hero_info.get(my_hero_id, [])
 	if me.size() > 8:
 		if _my_gold >= 0.0 and float(me[8]) - _my_gold >= 10.0 and visuals.has(my_hero_id):
@@ -679,9 +782,24 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 	missiles.update(snap["projs"], visuals)
 
 
-func _missile_landed(at: Vector3) -> void:
+func _missile_landed(at: Vector3, magic: bool, tint: Color) -> void:
+	if magic:
+		effects.sparks(at, tint, 12, 4.0)
+		effects.light(at, tint, 3.0, 4.0, 0.25)
+		return
 	sfx.play("arrow_hit", at, -6.0)
-	_burst(at, Color("#e8dcc0"), 6, 2.0, 0.07, 0.25)
+	effects.sparks(at, Color("#ffd9a0"), 5, 3.0, 0.25)
+
+
+# A shell or spell bursting over an area.
+func _blast(at: Vector3, reach: float, magic: bool) -> void:
+	var tint := Color("#a987ff") if magic else Color("#ffa040")
+	effects.shockwave(at, tint, reach * 3.0, 0.5, 0.0 if magic else 0.8)
+	effects.sparks(at + Vector3(0, 0.3, 0), tint, 26, 7.0, 0.5)
+	effects.light(at + Vector3(0, 0.8, 0), tint, 6.0, reach * 3.5, 0.35)
+	if not magic:
+		effects.dust(at + Vector3(0, 0.3, 0), Color("#6b5a48"), 14, 3.5, 0.5, 1.1)
+	shook.emit(at, 0.35)
 
 
 func _attack_sound(v: Dictionary, target: Dictionary) -> void:
@@ -704,49 +822,23 @@ func _attack_sound(v: Dictionary, target: Dictionary) -> void:
 			else:
 				sfx.play("swing", v["target"])
 				sfx.play("hit_heavy" if cls in ["tank", "bruiser"] else "hit_melee", at)
-				_burst(at + Vector3(0, 1.0, 0), Color("#fde68a"), 8, 3.0, 0.08, 0.3)
+				effects.sparks(at + Vector3(0, 1.0, 0), Color("#ffd27a"), 9, 5.0)
 
 
 func _death_sound(v: Dictionary) -> void:
 	match v["kind"]:
 		Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP:
 			sfx.play("poof", v["target"])
-			_burst(v["target"] + Vector3(0, 0.6, 0), Color("#e5e7eb"), 14, 1.6, 0.18, 0.7)
+			effects.dust(v["target"] + Vector3(0, 0.5, 0), Color("#cfc4ae"), 7, 1.4, 0.3, 0.8)
 		Sim.Kind.HERO:
 			sfx.play("hero_death", v["target"])
-			_burst(v["target"] + Vector3(0, 0.8, 0), Color("#e5e7eb"), 22, 2.0, 0.24, 0.9)
+			effects.motes(v["target"] + Vector3(0, 0.6, 0), Color("#dfe8ff"), 30, 0.5, 1.6)
+			effects.dust(v["target"] + Vector3(0, 0.5, 0), Color("#cfc4ae"), 10, 1.8, 0.4, 1.0)
 		_:
 			sfx.play("crumble", v["target"], 3.0)
-			_burst(v["target"] + Vector3(0, 1.0, 0), Color("#a8a29e"), 60, 5.0, 0.5, 2.2)
-
-
-func _burst(at: Vector3, color: Color, amount: int, speed: float, size: float, life: float) -> void:
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.explosiveness = 0.95
-	p.amount = amount
-	p.lifetime = life
-	p.mesh = _sphere(size * 0.5)
-	p.direction = Vector3.UP
-	p.spread = 180.0
-	p.initial_velocity_min = speed * 0.4
-	p.initial_velocity_max = speed
-	p.gravity = Vector3(0, -2.5, 0)
-	p.damping_min = 2.0
-	p.damping_max = 4.0
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	var fade := Curve.new()
-	fade.add_point(Vector2(0, 1))
-	fade.add_point(Vector2(1, 0))
-	p.scale_amount_curve = fade
-	var m := _mat(color, 0.9, 0.0, 0.6)
-	p.material_override = m
-	p.position = at
-	add_child(p)
-	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
-	p.emitting = true
-	get_tree().create_timer(life + 0.2).timeout.connect(p.queue_free)
+			effects.dust(v["target"] + Vector3(0, 1.0, 0), Color("#8d857a"), 40, 4.5, 1.1, 2.6)
+			effects.sparks(v["target"] + Vector3(0, 1.5, 0), Color("#ffb060"), 30, 8.0, 0.8)
+			shook.emit(v["target"], 0.8)
 
 
 func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array, sub: String) -> Dictionary:
@@ -839,7 +931,7 @@ func _process(delta: float) -> void:
 				if dt2 < 1.6 and int(dt2 / 0.3) > dust_was:
 					v["dust"] = int(dt2 / 0.3)
 					var spread := Vector3(randf_range(-1.0, 1.0), 0.2, randf_range(-1.0, 1.0)) * float(v["radius"])
-					_burst(node.position + spread, Color("#9c8f7d"), 30, 3.0, 0.35, 1.0)
+					effects.dust(node.position + spread, Color("#8d857a"), 12, 3.0, 0.9, 1.5)
 			else:
 				var fall := clampf((dt2 - DEATH_STAGGER) / DEATH_FALL, 0.0, 1.0)
 				if v["rig"] != null:
@@ -850,10 +942,10 @@ func _process(delta: float) -> void:
 				body.position.y = -maxf(0.0, dt2 - SINK_AFTER) * 0.6
 				if fall >= 1.0 and dust_was == 0:
 					v["dust"] = 1
-					_burst(node.position + Vector3(0, 0.1, 0), Color("#a8987f"), 14, 1.6, 0.2, 0.6)
+					effects.dust(node.position + Vector3(0, 0.12, 0), Color("#b8a888"), 8, 1.7, 0.35, 0.8, true)
 				if dt2 > 3.0:
 					node.visible = false
-	_update_fx(delta)
+	_update_markers(delta)
 
 
 func _relation_color(v: Dictionary) -> Color:
@@ -925,95 +1017,33 @@ func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: fl
 		rig.pose_idle()
 
 
-func _spawn_cast_fx(v: Dictionary, ability: String) -> void:
+func _cast_fx(v: Dictionary, ability: String) -> void:
+	var at: Vector3 = v["target"]
 	if ability == "slam":
-		_spawn_ring_fx(v["target"], Color("#fbbf24"), Cfg.ABILITIES["slam"]["radius"] * 2.0, 0.45)
+		var reach: float = Cfg.ABILITIES["slam"]["radius"]
+		effects.shockwave(at, Color("#ffb14a"), reach * 2.6, 0.75, 1.0)
+		effects.dust(at + Vector3(0, 0.15, 0), Color("#b8a27c"), 26, reach * 2.2, 0.55, 1.1, true)
+		effects.sparks(at + Vector3(0, 0.3, 0), Color("#ffc066"), 30, 8.0, 0.55)
+		effects.light(at + Vector3(0, 1.0, 0), Color("#ffb14a"), 6.0, reach * 2.5, 0.4)
+		shook.emit(at, 0.7)
 	else:
-		_spawn_ring_fx(v["target"], Color("#a78bfa"), 1.4, 0.35)
-
-
-func _spawn_ring_fx(at: Vector3, color: Color, size: float, dur: float) -> void:
-	var mi := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.42
-	tm.outer_radius = 0.5
-	mi.mesh = tm
-	var m := _mat(color, 0.2, 0.0, 3.0)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mi.material_override = m
-	mi.position = at + Vector3(0, 0.1, 0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	_fx.append({"node": mi, "t": 0.0, "dur": dur, "size": size, "mat": m})
+		effects.shockwave(at, Color("#a987ff"), 2.8, 0.45)
+		effects.motes(at + Vector3(0, 1.0, 0), Color("#b79bff"), 18, 0.5, 0.7)
+		effects.light(at + Vector3(0, 1.4, 0), Color("#a987ff"), 3.5, 5.0, 0.35)
 
 
 func _hit_fx(v: Dictionary, amount: int) -> void:
 	v["hit_t"] = 1.0
-	if _sparks.is_empty():
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.7, 0.7)
-		for i in 48:
-			var mi := MeshInstance3D.new()
-			mi.mesh = quad
-			var m := StandardMaterial3D.new()
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			m.albedo_texture = _spark_texture()
-			mi.material_override = m
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visible = false
-			add_child(mi)
-			_sparks.append({"node": mi, "mat": m, "t": 1.0})
-		for i in 32:
-			var l := Label3D.new()
-			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			l.no_depth_test = true
-			l.font = preload("res://ui/fonts/AlegreyaSans-Bold.ttf")
-			l.font_size = 64
-			l.pixel_size = 0.006
-			l.outline_size = 14
-			l.visible = false
-			add_child(l)
-			_numbers.append({"node": l, "t": 1.0, "base": Vector3.ZERO})
 	var at: Vector3 = v["node"].position + Vector3(0, float(v["height"]) * 0.55, 0)
-	var sp: Dictionary = _sparks[_spark_i]
-	_spark_i = (_spark_i + 1) % _sparks.size()
-	sp["t"] = 0.0
-	sp["node"].position = at + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
-	sp["node"].rotation.z = randf() * TAU
-	sp["node"].visible = true
 	var structure: bool = int(v["kind"]) in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]
-	sp["mat"].albedo_color = Color("#d6c7a1") if structure else Color("#fff1c1")
-	if amount <= 0 or not (int(v["kind"]) == Sim.Kind.HERO or v["id"] == my_hero_id or selected.has(v["id"])):
-		return
-	var num: Dictionary = _numbers[_number_i]
-	_number_i = (_number_i + 1) % _numbers.size()
-	num["t"] = 0.0
-	num["base"] = at + Vector3(randf_range(-0.3, 0.3), 0.5, 0)
-	var l: Label3D = num["node"]
-	l.text = str(amount)
-	l.modulate = Color("#f87171") if v["team"] == my_team else Color("#fde68a")
-	l.outline_modulate = Color(0, 0, 0, 0.9)
-	l.visible = true
+	var shown: bool = int(v["kind"]) == Sim.Kind.HERO or v["id"] == my_hero_id or selected.has(v["id"])
+	effects.hit(at, Color("#d6c7a1") if structure else Color("#ffe2a6"), amount if shown else 0,
+		Color("#f87171") if v["team"] == my_team else Color("#fde68a"))
+	if v["rig"] != null:
+		effects.flash(v["rig"])
 
 
-func _spark_texture() -> Texture2D:
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(0.5, 0.0)
-	t.width = 64
-	t.height = 64
-	return t
-
-
-func _update_fx(delta: float) -> void:
+func _update_markers(delta: float) -> void:
 	var live := []
 	for mk in _markers:
 		mk["t"] += delta / MARKER_TIME
@@ -1024,36 +1054,3 @@ func _update_fx(delta: float) -> void:
 		mk["node"].set_instance_shader_parameter("age", mk["t"])
 		live.append(mk)
 	_markers = live
-	for sp in _sparks:
-		if sp["t"] < 1.0:
-			sp["t"] = minf(1.0, sp["t"] + delta / 0.18)
-			var k: float = sp["t"]
-			sp["node"].scale = Vector3.ONE * (0.4 + k * 0.9)
-			var c: Color = sp["mat"].albedo_color
-			c.a = 1.0 - k
-			sp["mat"].albedo_color = c
-			sp["node"].visible = k < 1.0
-	for num in _numbers:
-		if num["t"] < 1.0:
-			num["t"] = minf(1.0, num["t"] + delta / 0.9)
-			var k: float = num["t"]
-			var l: Label3D = num["node"]
-			l.position = num["base"] + Vector3(0, k * 0.9, 0)
-			l.modulate.a = 1.0 - k * k
-			l.outline_modulate.a = l.modulate.a * 0.9
-			l.visible = k < 1.0
-	var keep := []
-	for f in _fx:
-		f["t"] += delta
-		var p: float = f["t"] / f["dur"]
-		if p >= 1.0:
-			f["node"].queue_free()
-			continue
-		var s: float = lerpf(0.3, f["size"], p)
-		f["node"].scale = Vector3(s, 0.3, s)
-		var m: StandardMaterial3D = f["mat"]
-		var col := m.albedo_color
-		col.a = 1.0 - p
-		m.albedo_color = col
-		keep.append(f)
-	_fx = keep

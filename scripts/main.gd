@@ -4,6 +4,7 @@ const Game = preload("res://scripts/game.gd")
 const Menu = preload("res://scripts/menu.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const Cfg = preload("res://scripts/config.gd")
+const Graphics = preload("res://scripts/graphics.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
 
 var menu_layer: CanvasLayer
@@ -14,6 +15,7 @@ var game: Game
 func _ready() -> void:
 	Keybinds.load_and_apply()
 	Ui.install()
+	Graphics.apply(get_tree())
 	menu_layer = CanvasLayer.new()
 	add_child(menu_layer)
 	_show_menu()

@@ -12,6 +12,9 @@ const PALM := 0.03
 
 var skeleton: Skeleton3D
 var player: AnimationPlayer
+# The unit's one skinned mesh.
+var body: MeshInstance3D
+var faction := ""
 var combo := 0
 var attacks := 0
 var attack_time := 0.5
@@ -24,6 +27,8 @@ var _swung := -1
 
 func _init(key: String, fit: Node3D, skel: Skeleton3D) -> void:
 	skeleton = skel
+	faction = key.get_slice("/", 0)
+	body = skel.find_children("*", "MeshInstance3D", false, false)[0]
 	player = AnimationPlayer.new()
 	fit.get_child(0).add_child(player)
 	player.root_node = NodePath("..")

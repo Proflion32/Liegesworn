@@ -1,24 +1,48 @@
 shader_type spatial;
+#include "world.gdshaderinc"
 
 uniform sampler2D splat : filter_linear;
-uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D cobble_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 map_size = vec2(104.0);
 uniform float tile_metres = 6.0;
+uniform float relief = 1.6;
+
+const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+
+vec3 grass_at(vec2 uv) {
+	return mix(texture(grass_tex, uv).rgb, texture(grass_tex, uv * 0.37 + vec2(0.31, 0.17)).rgb, 0.35);
+}
+
+vec3 ground(vec2 uv, vec3 share) {
+	return grass_at(uv) * share.x + texture(sand_tex, uv).rgb * share.y + texture(cobble_tex, uv * 1.3).rgb * share.z;
+}
 
 void fragment() {
 	vec2 world = UV * map_size;
-	vec4 s = texture(splat, UV);
+	// Noise at two scales breaks the straight edges of the map's tiles.
+	vec2 wander = vec2(noise(world * 0.9), noise(world * 0.9 + 31.0)) - 0.5;
+	wander += (vec2(noise(world * 3.1 + 5.0), noise(world * 3.1 + 47.0)) - 0.5) * 0.45;
+	vec4 s = texture(splat, UV + wander * 1.5 / map_size);
 	vec2 tuv = world / tile_metres;
-	vec3 grass = texture(grass_tex, tuv).rgb;
-	vec3 grass2 = texture(grass_tex, tuv * 0.37 + vec2(0.31, 0.17)).rgb;
-	grass = mix(grass, grass2, 0.35);
-	vec3 col = mix(grass, texture(sand_tex, tuv).rgb, smoothstep(0.25, 0.75, s.r));
-	col = mix(col, texture(cobble_tex, tuv * 1.3).rgb, smoothstep(0.3, 0.7, s.g));
-	col *= mix(1.0, 0.72, s.b);
-	float luma = dot(col, vec3(0.299, 0.587, 0.114));
-	col = mix(vec3(luma), col, 1.15) * 0.85;
-	ALBEDO = col;
-	ROUGHNESS = 1.0;
+	float grit = noise(world * 7.0) * 0.16 - 0.08;
+	float path = smoothstep(0.36, 0.64, s.r + grit);
+	float plaza = smoothstep(0.4, 0.6, s.g + grit);
+	vec3 share = vec3((1.0 - path) * (1.0 - plaza), path * (1.0 - plaza), plaza);
+	vec3 col = ground(tuv, share);
+	float e = 0.004;
+	float height = dot(col, LUMA);
+	vec2 slope = vec2(dot(ground(tuv + vec2(e, 0.0), share), LUMA), dot(ground(tuv + vec2(0.0, e), share), LUMA)) - height;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-slope.x * relief * 3.0, 1.0, -slope.y * relief * 3.0)), 0.0)).xyz);
+
+	// Broad patches of drier and lusher ground, and worn earth where grass meets path.
+	float patches = noise(world * 0.12) * 0.6 + noise(world * 0.4) * 0.4;
+	col = mix(col, col * mix(vec3(0.78, 0.86, 0.66), vec3(1.16, 1.06, 0.8), patches), 0.75 * share.x + 0.25);
+	float verge = path * (1.0 - path) * 4.0 + plaza * (1.0 - plaza) * 3.0;
+	col = mix(col, col * vec3(0.68, 0.58, 0.44), clamp(verge, 0.0, 1.0) * 0.6);
+	col *= mix(1.0, 0.6, s.b);
+	ALBEDO = mix(vec3(dot(col, LUMA)), col, 1.12) * 0.82 * clouds(world, TIME);
+	ROUGHNESS = mix(1.0, 0.72, plaza);
+	SPECULAR = 0.25;
 }

@@ -7,6 +7,7 @@ Original 3D fantasy strategy game, evolved from [Commanders' Arena](https://gith
 - Procedural 104x104 map with three lanes, forests, bushes and base plazas (same generator rules as the original)
 - Keeps, 12 lane towers, auto-sent creep waves (5 levies per lane every 28 s)
 - 10 heroes (5 classes); you control one, bots fill the rest; levelling, gold, respawns, fountain healing
+- Wind in the trees and grass, drifting cloud shadows, firelight, weapon trails and ground-cracking slams, at three picture qualities
 - One ability per class: *Shockwave Slam* (melee classes) or *Arcane Bolt* (ranged classes)
 - Host-authoritative simulation at 20 Hz with 10 Hz snapshots; Solo vs bots, Host and Join (direct IP, port 7777)
 - 48 human units, each with its own outfit, weapons, moves and physics cloth; generated

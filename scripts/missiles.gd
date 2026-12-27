@@ -1,6 +1,8 @@
 extends Node3D
 
+const Effects = preload("res://scripts/effects.gd")
 const Models = preload("res://scripts/models.gd")
+const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
 
 # Everything in flight. The simulation moves missiles along the ground; here they leave the shooter's hand, arc, turn
@@ -14,22 +16,30 @@ const TUMBLING := ["boulder", "bomb", "sling"]
 const SIZE := {"crossbow": 1.25, "javelin": 0.8, "sling": 1.4}
 const TOWER_HEIGHT := 4.2
 const CHEST := 0.65
+const BOLT_TINT := Color("#a987ff")
 const CATCH_UP := 14.0
 const LANDING := 0.25
 
-signal landed(at: Vector3)
+signal landed(at: Vector3, magic: bool, tint: Color)
 
 var mats: Dictionary
 var _flying := {}
+var _effects: Effects
 var _orb: SphereMesh
+var _halo: QuadMesh
 var _streak: CylinderMesh
 
 
-func _init(materials: Dictionary) -> void:
+func _init(materials: Dictionary, effects: Effects) -> void:
 	mats = materials
+	_effects = effects
 	_orb = SphereMesh.new()
-	_orb.radius = 0.12
-	_orb.height = 0.24
+	_orb.radius = 0.11
+	_orb.height = 0.22
+	_orb.radial_segments = 12
+	_orb.rings = 6
+	_halo = QuadMesh.new()
+	_halo.size = Vector2.ONE * 1.1
 	_streak = CylinderMesh.new()
 	_streak.top_radius = 0.035
 	_streak.bottom_radius = 0.0
@@ -68,17 +78,14 @@ func _launch(ground: Vector3, kind: String, team: int, shooter: Dictionary, targ
 		node.quaternion = Quaternion(Vector3.UP, (goal - ground).normalized())
 	_stretch(node.get_node_or_null("Streak"), 0.0)
 	return {"node": node, "from": from, "start": ground, "ground": ground, "to": ground, "target": target, "goal": goal,
-		"span": maxf(ground.distance_to(goal), 0.5), "arc": ARC.get(weapon, 0.0), "tumbles": weapon in TUMBLING, "landing": -1.0}
+		"span": maxf(ground.distance_to(goal), 0.5), "arc": ARC.get(weapon, 0.0), "tumbles": weapon in TUMBLING, "landing": -1.0,
+		"magic": kind in ["tower", "bolt"], "tint": BOLT_TINT if kind == "bolt" else Cfg.TEAM_COLORS[team]}
 
 
 func _model(kind: String, team: int, weapon: String, rel: String) -> Node3D:
 	var node := Node3D.new()
 	if kind in ["tower", "bolt"]:
-		var orb := MeshInstance3D.new()
-		orb.mesh = _orb
-		orb.scale = Vector3.ONE * 2.0
-		orb.material_override = mats["proj_bolt"] if kind == "bolt" else mats["glow%d" % team]
-		node.add_child(orb)
+		_dress_orb(node, BOLT_TINT if kind == "bolt" else Cfg.TEAM_COLORS[team])
 		return node
 	var model := Models.instance(STONE if weapon == "sling" else rel if ARC.has(weapon) else QUARREL)
 	model.scale = Vector3.ONE * SIZE.get(weapon, 1.0)
@@ -89,6 +96,27 @@ func _model(kind: String, team: int, weapon: String, rel: String) -> Node3D:
 		streak.name = "Streak"
 		node.add_child(streak)
 	return node
+
+
+# A pale core inside a coloured glow, shedding sparks behind it.
+func _dress_orb(node: Node3D, tint: Color) -> void:
+	var core := MeshInstance3D.new()
+	core.mesh = _orb
+	core.material_override = mats["core"]
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(core)
+	var halo := MeshInstance3D.new()
+	halo.mesh = _halo
+	halo.material_override = mats["halo"]
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo.set_instance_shader_parameter("tint", tint)
+	node.add_child(halo)
+	var light := OmniLight3D.new()
+	light.light_color = tint
+	light.light_energy = 1.6
+	light.omni_range = 3.5
+	node.add_child(light)
+	node.add_child(_effects.wake(tint))
 
 
 # A streak grows out behind its missile, never further back than the shooter.
@@ -121,6 +149,6 @@ func _process(delta: float) -> void:
 			node.quaternion = Quaternion(Vector3.UP, way.normalized())
 			_stretch(node.get_node_or_null("Streak"), at.distance_to(from))
 		if m["landing"] > LANDING:
-			landed.emit(at)
+			landed.emit(at, m["magic"], m["tint"])
 			node.queue_free()
 			_flying.erase(id)

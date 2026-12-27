@@ -221,6 +221,8 @@ func _build_left() -> void:
 	vb.add_child(_misc_row)
 	var controls := _btn(_misc_row, "Controls")
 	controls.pressed.connect(func(): add_child(ControlsMenu.new()))
+	var graphics := _btn(_misc_row, "")
+	Ui.graphics_button(graphics)
 	var quit := _btn(_misc_row, "Quit")
 	quit.pressed.connect(func(): get_tree().quit())
 
