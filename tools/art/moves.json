@@ -13,10 +13,10 @@
  "cross": {"clip": "Punch_Cross", "hit": 0.18, "follow": 0.6},
  "jab": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.55},
  "claw": {"clip": "Zombie_Scratch", "hit": 0.58, "follow": 0.75},
- "bash": {"clip": "Shield_OneShot", "hit": 0.1, "follow": 0.6},
- "ram": {"clip": "Shield_Dash", "hit": 0.1, "follow": 0.8},
- "throw": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.85},
- "lob": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.95, "speed": 0.85, "lean": -6},
+ "bash": {"clip": "Shield_OneShot", "hit": 0.1, "follow": 0.6, "shove": 1},
+ "ram": {"clip": "Shield_Dash", "hit": 0.1, "follow": 0.8, "shove": 1},
+ "throw": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.85, "looses": 1},
+ "lob": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.95, "speed": 0.85, "lean": -6, "looses": 1},
  "cast": {"clip": "Spell_Simple_Shoot", "hit": 0.08, "follow": 0.7, "then": "Spell_Simple_Idle", "hold": "upright"},
  "conjure": {"clip": "Punch_Cross", "hit": 0.18, "follow": 0.8, "arms": "Spell_Simple_Shoot", "arms_hit": 0.08, "hold": "upright", "lean": 8},
  "thrust": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.7, "hold": "guard", "thrust": 1.0},
@@ -25,16 +25,16 @@
  "charge": {"clip": "Shield_Dash", "hit": 0.1, "follow": 0.85, "hold": "couched", "thrust": 1.0},
  "sweeplow": {"clip": "Sword_Regular_B", "hit": 0.27, "follow": 0.8, "then": "Sword_Regular_B_Rec", "lean": 14},
  "poke": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.55, "hold": "low", "thrust": 0.8},
- "shot": {"clip": "Pistol_Idle", "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1},
- "fall": {"clip": "Death01", "hit": 0, "follow": 2.4},
+ "shot": {"clip": "Pistol_Idle", "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1},
+ "fall": {"limp": 1, "clip": "Death01", "hit": 0, "follow": 2.4},
  "knocked": {"clip": "Hit_Knockback", "hit": 0, "follow": 2.6, "then": "Death01"},
- "javelin": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.85, "point": [-0.05, 0.1, 1]},
- "kneelshot": {"clip": "Crouch_Idle", "lean": -36, "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1},
- "braceshot": {"clip": "Idle_Shield", "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1, "lean": 5},
- "lungeshot": {"clip": "Sword_Idle", "hit": 0.0001, "follow": 0.75, "aim": 0, "shoot": 1, "lean": -4},
+ "javelin": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.85, "point": [-0.05, 0.1, 1], "looses": 1},
+ "kneelshot": {"clip": "Crouch_Idle", "lean": -36, "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1},
+ "braceshot": {"clip": "Idle_Shield", "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1, "lean": 5},
+ "lungeshot": {"clip": "Sword_Idle", "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1, "lean": -4},
  "raise": {"clip": "Spell_Simple_Shoot", "hit": 0.08, "follow": 0.85, "then": "Spell_Simple_Idle", "hold": "upright", "to": "aloft", "lean": -8},
  "level": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.75, "hold": "upright", "to": "level"},
- "heave": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.9, "arms": "OverhandThrow", "arms_hit": 0.33}
+ "heave": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.9, "arms": "OverhandThrow", "arms_hit": 0.33, "looses": 1}
 },
 "units": {
  "bastion/captain": {
@@ -47,6 +47,7 @@
   "idle": {"clip": "Idle_Shield", "hold": "upright"},
   "ready": {"clip": "Idle_Shield", "hold": "guard"},
   "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.75, "hold": "guard", "speed": 0.9},
+  "cover": "front",
   "attacks": ["thrust", "bash", "overthrust"],
   "padding": 0.04
  },
@@ -102,6 +103,7 @@
   "idle": {"clip": "Idle_Shield"},
   "ready": {"clip": "Idle_Shield", "lean": 12},
   "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.9, "lean": 10, "speed": 0.9},
+  "cover": "wall",
   "attacks": ["bash", "return", "overhead"],
   "padding": 0.04
  },
@@ -322,6 +324,7 @@
   "idle": {"clip": "Idle_Shield", "speed": 0.8},
   "ready": {"clip": "Idle_Shield", "lean": 20},
   "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.8, "speed": 0.75, "lean": 12},
+  "cover": "high",
   "attacks": ["ram", "overhead"]
  },
  "monsters/stag-beetle-brute": {

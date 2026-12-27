@@ -4,6 +4,7 @@ const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Sim = preload("res://scripts/sim.gd")
 const Models = preload("res://scripts/models.gd")
+const Missiles = preload("res://scripts/missiles.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
@@ -23,7 +24,7 @@ const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER
 
 var map: MapData
 var visuals := {}
-var proj_pool := []
+var missiles: Missiles
 var mats := {}
 var terrain_image: Image
 var my_hero_id := -1
@@ -36,8 +37,6 @@ var _sparks := []
 var _numbers := []
 var _spark_i := 0
 var _number_i := 0
-var _arrow := []
-var _orb: Mesh
 var sfx: Sfx
 var _my_gold := -1.0
 var my_team := 0
@@ -49,6 +48,9 @@ func build(m: MapData) -> void:
 	sfx = Sfx.new()
 	add_child(sfx)
 	_make_materials()
+	missiles = Missiles.new(mats)
+	missiles.landed.connect(_missile_landed)
+	add_child(missiles)
 	_build_environment()
 	_build_terrain()
 	_build_foliage()
@@ -83,9 +85,10 @@ func _make_materials() -> void:
 	mats["stone_dark"] = _mat(Color("#5d616b"), 0.95)
 	mats["wood"] = _mat(Color("#6b4f2a"), 0.9)
 	mats["gold"] = _mat(Color("#e0b546"), 0.35, 0.9)
-	mats["proj_arrow"] = _mat(Color("#f5e6c4"), 0.5, 0.0, 1.0)
 	mats["proj_bolt"] = _mat(Color("#a78bfa"), 0.2, 0.0, 4.0)
-	mats["proj_shell"] = _mat(Color("#3f3a36"), 0.7, 0.2, 0.0)
+	mats["streak"] = _mat(Color(1.0, 0.95, 0.8, 0.45), 1.0, 0.0, 0.0)
+	mats["streak"].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mats["streak"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mats["ring_me"] = _mat(Color("#facc15"), 0.4, 0.0, 1.5)
 	var sel := _mat(Color("#86efac"), 0.5, 0.0, 1.2)
 	sel.albedo_color.a = 0.85
@@ -673,7 +676,12 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		if _my_gold >= 0.0 and float(me[8]) - _my_gold >= 10.0 and visuals.has(my_hero_id):
 			sfx.play("gold", visuals[my_hero_id]["target"])
 		_my_gold = float(me[8])
-	_update_projectiles(snap["projs"])
+	missiles.update(snap["projs"], visuals)
+
+
+func _missile_landed(at: Vector3) -> void:
+	sfx.play("arrow_hit", at, -6.0)
+	_burst(at, Color("#e8dcc0"), 6, 2.0, 0.07, 0.25)
 
 
 func _attack_sound(v: Dictionary, target: Dictionary) -> void:
@@ -693,8 +701,6 @@ func _attack_sound(v: Dictionary, target: Dictionary) -> void:
 			var cls: String = v.get("cls", "melee")
 			if Cfg.HERO_CLASSES[cls]["ranged"]:
 				sfx.play("magic_hit" if cls == "mage" else "bow_shot", v["target"])
-				if cls != "mage":
-					sfx.play("arrow_hit", at, -4.0)
 			else:
 				sfx.play("swing", v["target"])
 				sfx.play("hit_heavy" if cls in ["tank", "bruiser"] else "hit_melee", at)
@@ -917,50 +923,6 @@ func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: fl
 		rig.pose_ready()
 	else:
 		rig.pose_idle()
-
-
-func _update_projectiles(projs: PackedFloat32Array) -> void:
-	var n := projs.size() / 4
-	if _orb == null:
-		_orb = _sphere(0.12)
-	if _arrow.is_empty():
-		_arrow = Models.mesh_of("projectiles/arrow.glb", 0.9)
-		if _arrow.is_empty():
-			_arrow = [null]
-	while proj_pool.size() < n:
-		var mi := MeshInstance3D.new()
-		add_child(mi)
-		proj_pool.append(mi)
-	for i in proj_pool.size():
-		var mi: MeshInstance3D = proj_pool[i]
-		if i >= n:
-			mi.visible = false
-			continue
-		var kind := int(projs[i * 4 + 2])
-		var pos := Vector3(projs[i * 4], [1.2, 4.2, 1.2, 2.4][kind], projs[i * 4 + 1])
-		var travel := pos - mi.position
-		mi.visible = true
-		if kind == 0 and _arrow[0] != null:
-			mi.mesh = _arrow[0]
-			mi.material_override = null
-			var basis := Basis()
-			if travel.length() > 0.01 and travel.length() < 3.0:
-				basis = Basis.looking_at(travel.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -PI / 2)
-			mi.transform = Transform3D(basis, pos) * Transform3D(Basis(), -Vector3(0, 0.45, 0)) * _arrow[1]
-			continue
-		mi.mesh = _orb
-		mi.transform = Transform3D(Basis(), pos)
-		if kind == 3:
-			mi.material_override = mats["proj_shell"]
-			mi.scale = Vector3.ONE * 2.4
-		elif kind == 2:
-			mi.material_override = mats["proj_bolt"]
-			mi.scale = Vector3.ONE * 2.2
-		elif kind == 1:
-			mi.material_override = mats["glow%d" % int(projs[i * 4 + 3])]
-			mi.scale = Vector3.ONE * 2.0
-		else:
-			mi.material_override = mats["proj_arrow"]
 
 
 func _spawn_cast_fx(v: Dictionary, ability: String) -> void:

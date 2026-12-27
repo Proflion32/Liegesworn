@@ -31,7 +31,12 @@ GRID = 5
 
 class Model:
     def __init__(self):
-        self.pos, self.nrm, self.uv, self.tris = [], [], [], []
+        self.layers = {}
+        self.layer("Weapon")
+
+    def layer(self, name):
+        """Starts a separate node, for a part the game shows and hides."""
+        self.pos, self.nrm, self.uv, self.tris = self.layers[name] = ([], [], [], [])
         self.count = 0
 
     def faces(self, points, tris, mat, smooth=False):
@@ -138,27 +143,32 @@ class Model:
         self.loft(rings[-2:], edge)
 
     def save(self, path):
-        pos, nrm, uv = (np.concatenate(a).astype("<f4") for a in (self.pos, self.nrm, self.uv))
-        idx = np.concatenate(self.tris).astype("<u4").ravel()
-        blobs = [pos.tobytes(), nrm.tobytes(), uv.tobytes(), idx.tobytes()] + SHEETS
-        views, offset, body = [], 0, b""
-        for b in blobs:
-            views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(b)})
-            b += b"\0" * (-len(b) % 4)
-            body += b
-            offset += len(b)
-        attributes = [{"bufferView": 0, "componentType": 5126, "count": len(pos), "type": "VEC3",
-                       "min": pos.min(0).tolist(), "max": pos.max(0).tolist()},
-                      {"bufferView": 1, "componentType": 5126, "count": len(pos), "type": "VEC3"},
-                      {"bufferView": 2, "componentType": 5126, "count": len(pos), "type": "VEC2"},
-                      {"bufferView": 3, "componentType": 5125, "count": len(idx), "type": "SCALAR"}]
-        doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "Weapon"}],
-               "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 0}]}],
+        views, accessors, meshes, body = [], [], [], b""
+
+        def store(blob):
+            nonlocal body
+            views.append({"buffer": 0, "byteOffset": len(body), "byteLength": len(blob)})
+            body += blob + b"\0" * (-len(blob) % 4)
+            return len(views) - 1
+
+        def access(array, kind, code):
+            accessors.append({"bufferView": store(array.tobytes()), "componentType": code, "count": len(array), "type": kind})
+            return len(accessors) - 1
+
+        for name, (pos, nrm, uv, tris) in self.layers.items():
+            pos, nrm, uv = (np.concatenate(a).astype("<f4") for a in (pos, nrm, uv))
+            attributes = {"POSITION": access(pos, "VEC3", 5126), "NORMAL": access(nrm, "VEC3", 5126), "TEXCOORD_0": access(uv, "VEC2", 5126)}
+            accessors[attributes["POSITION"]].update(min=pos.min(0).tolist(), max=pos.max(0).tolist())
+            indices = access(np.concatenate(tris).astype("<u4").ravel(), "SCALAR", 5125)
+            meshes.append({"name": name, "primitives": [{"attributes": attributes, "indices": indices, "material": 0}]})
+        images = [{"bufferView": store(sheet), "mimeType": "image/png"} for sheet in SHEETS]
+        doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}],
+               "nodes": [{"mesh": i, "name": name} for i, name in enumerate(self.layers)], "meshes": meshes,
                "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}},
                               "emissiveTexture": {"index": 2}, "emissiveFactor": [1, 1, 1]}],
                "textures": [{"source": i} for i in range(3)],
-               "images": [{"bufferView": 4 + i, "mimeType": "image/png"} for i in range(3)],
-               "accessors": attributes, "bufferViews": views, "buffers": [{"byteLength": len(body)}]}
+               "images": images,
+               "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(body)}]}
         head = json.dumps(doc).encode()
         head += b" " * (-len(head) % 4)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -381,13 +391,27 @@ def crossbow(m, mat="wood", metal="iron", trim="leather", span=0.34):
     s = np.linspace(-1, 1, 13)
     m.tube(np.stack([span * s, 0.41 - 0.16 * s ** 2, 0 * s], 1), 0.019 - 0.011 * s ** 2, metal, 8)
     for side in (-1, 1):
-        m.tube([(side * span, 0.25, 0.01), (0, 0.06, 0.034)], 0.004, "cord", 5)
         m.ball(0.013, trim, (side * span, 0.25, 0))
     m.ball(0.018, metal, (0, 0.05, 0.022))
-    m.rod(0.05, 0.47, 0.006, mat="ash", at=(0, 0.038), seg=6)
-    m.blade([(0.46, 0.006, 0.006), (0.475, 0.014, 0.007), (0.52, 0.001, 0.001)], metal, "edge")
     m.tube([(0, -0.02, -0.02), (0, -0.05, -0.06), (0, -0.12, -0.075)], 0.006, metal, 6)
     m.tube([(-0.045, 0.44, 0), (-0.04, 0.5, 0), (0.04, 0.5, 0), (0.045, 0.44, 0)], 0.007, metal, 6)
+    m.layer("Loosed")
+    m.tube([(-span, 0.25, 0.01), (0, 0.26, 0.034), (span, 0.25, 0.01)], 0.005, "cord", 5)
+    m.layer("Loaded")
+    m.tube([(-span, 0.25, 0.01), (0, 0.06, 0.034), (span, 0.25, 0.01)], 0.005, "cord", 5)
+    quarrel(m, (0, 0.06, 0.042))
+
+
+def quarrel(m, at=(0, 0, 0)):
+    x, y, z = at
+    m.rod(y, y + 0.42, 0.008, mat="ash", at=(x, z), seg=6)
+    m.blade([(y + 0.41, 0.008, 0.008), (y + 0.43, 0.02, 0.009), (y + 0.5, 0.001, 0.001)], "steel", "edge")
+    for turn in (0, 2.1, 4.2):
+        d = np.array([np.sin(turn), 0, np.cos(turn)])
+        root, tip = np.array([x, y, z]), d * 0.03
+        side = np.cross(d, [0, 1, 0]) * 0.002
+        m.loft([[root + h + side, root + h - side, root + h + tip * k - side, root + h + tip * k + side]
+                for h, k in (([0, 0.01, 0], 1), ([0, 0.08, 0], 1), ([0, 0.13, 0], 0.35))], "red")
 
 
 def round_shield(m, r=0.3, face="blue", rim="steel", boss="gold", planks=False):
@@ -444,7 +468,8 @@ def sling(m):
         t = np.linspace(0, 1, 8)
         m.tube(np.stack([0.015 * np.sin(t * 3), -0.05 - 0.42 * t, z * (1 + 2 * np.sin(t * np.pi))], 1), 0.005, "cord", 5)
     m.ball(0.05, "leather", (0, -0.49, 0), 0.7)
-    m.ball(0.04, "stone", (0, -0.465, 0))
+    m.layer("Loaded")
+    m.ball(0.045, "stone", (0, -0.465, 0))
 
 
 def bomb(m):
@@ -512,6 +537,10 @@ ARMOURY = {
 }
 
 
+# What flies from a crossbow and a sling; everything else thrown is the weapon itself.
+AMMO = {"quarrel": quarrel, "stone": lambda m: boulder(m, 0.05)}
+
+
 def main():
     out, only = sys.argv[1], sys.argv[2:]
     for unit in only or ARMOURY:
@@ -519,6 +548,10 @@ def main():
             m = Model()
             build(m)
             m.save(f"{out}/{unit}-{kind}.glb")
+    for name, build in AMMO.items():
+        m = Model()
+        build(m)
+        m.save(f"{out}/projectiles/{name}.glb")
     print(sum(len(k) for u, k in ARMOURY.items() if not only or u in only), "weapons")
 
 

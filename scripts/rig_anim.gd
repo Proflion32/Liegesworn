@@ -10,13 +10,13 @@ const ATTACK_FADE := 0.06
 # How deep into the palm a handle sits, in metres.
 const PALM := 0.03
 
-static var _strides := {}
-
 var skeleton: Skeleton3D
 var player: AnimationPlayer
 var combo := 0
 var attacks := 0
 var attack_time := 0.5
+# The file of the weapon in its right hand.
+var weapon := ""
 # Heights travelled per run cycle.
 var stride := 1.0
 var _swung := -1
@@ -71,6 +71,11 @@ func pose_dead() -> void:
 		player.play("Death", ATTACK_FADE)
 
 
+# Where the right hand is, for missiles to leave from.
+func hand() -> Vector3:
+	return (skeleton.get_node("RightHeld") as Node3D).global_position
+
+
 # Where a handle sits in a hand, in the hand bone's frame.
 static func palm(skel: Skeleton3D, side: String) -> Vector3:
 	return skel.get_bone_rest(skel.find_bone(side + "MiddleProximal")).origin + Vector3(0, 0, PALM)
@@ -80,7 +85,9 @@ static func palm(skel: Skeleton3D, side: String) -> Vector3:
 # along the right thumb or away from the left one.
 static func attach(skel: Skeleton3D, side: String, model: Node3D, held: Transform3D) -> void:
 	var att := BoneAttachment3D.new()
+	att.name = side + "Held"
 	att.bone_name = side + "Hand"
 	skel.add_child(att)
+	model.name = "Model"
 	att.add_child(model)
 	model.transform = held

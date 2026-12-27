@@ -96,7 +96,13 @@ static func hero_key(faction: String, cls: String) -> String:
 # Returns [root, RigAnim] for a rigged unit facing -Z, or [] when the model is missing.
 static func rigged_unit(key: String, height: float) -> Array:
 	var made := unit_model(key, height)
-	return [made[0], RigAnim.new(key, made[3], made[1])] if not made.is_empty() else []
+	if made.is_empty():
+		return []
+	var rig := RigAnim.new(key, made[3], made[1])
+	for rel in weapons_of(key):
+		if WEAPONS[kind_of(rel)][0] == "Right":
+			rig.weapon = rel
+	return [made[0], rig]
 
 
 # Returns [root, skeleton, weapons, fit] for a unit with its weapons in hand; weapons are [side, model] pairs.
@@ -126,27 +132,27 @@ static func weapons_of(key: String) -> Array:
 	var unit := key.get_slice("/", 1)
 	var out := []
 	for f in ResourceLoader.list_directory(ROOT + faction):
-		if f.ends_with(".glb") and f.get_basename().rsplit("-", true, 1)[0] == unit and WEAPONS.has(_kind(f)):
+		if f.ends_with(".glb") and f.get_basename().rsplit("-", true, 1)[0] == unit and WEAPONS.has(kind_of(f)):
 			out.append("%s/%s" % [faction, f])
 	return out
 
 
-static func _kind(rel: String) -> String:
+static func kind_of(rel: String) -> String:
 	return rel.get_file().get_basename().rsplit("-", true, 1)[1]
 
 
 static func _attach_weapon(skeleton: Skeleton3D, rel: String) -> Array:
-	var side: String = WEAPONS[_kind(rel)][0]
+	var side: String = WEAPONS[kind_of(rel)][0]
 	var thumb := Vector3.LEFT if side == "Left" else Vector3.RIGHT
 	var held := Transform3D(Basis(), RigAnim.palm(skeleton, side))
-	match WEAPONS[_kind(rel)][1]:
+	match WEAPONS[kind_of(rel)][1]:
 		"handle":
 			held.basis = Basis(Vector3.UP, thumb, Vector3.UP.cross(thumb))
 		"shield":
 			held.basis = Basis(thumb.cross(Vector3.FORWARD), thumb, Vector3.FORWARD)
 			held.origin.z -= 0.1
 	var model := instance(rel)
-	if WEAPONS[_kind(rel)][1] == "lump":
+	if WEAPONS[kind_of(rel)][1] == "lump":
 		held.origin.z += bounds(model).size.x * 0.4
 	RigAnim.attach(skeleton, side, model, held)
 	return [side, model]

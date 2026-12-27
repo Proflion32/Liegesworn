@@ -182,7 +182,8 @@ class Human:
 
 def head_only(human):
     collar = human.spec.get("collar", 1.485 if human.sex == "Male" else 1.45)
-    return lambda pos: (pos[:, 1] > collar) & (np.abs(pos[:, 0]) < 0.13)
+    # The shoulders slope up behind the neck, where the skin would show through a shirt.
+    return lambda pos: (pos[:, 1] > collar + 0.05 * (pos[:, 2] < -0.02)) & (np.abs(pos[:, 0]) < 0.13)
 
 
 def helmet(h, kind):

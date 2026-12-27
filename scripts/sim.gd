@@ -91,6 +91,7 @@ var tick := 0
 var ents := {}
 var next_id := 1
 var projectiles := []
+var _next_projectile := 0
 var next_wave := Cfg.AUTO_WAVE_FIRST
 var winner := -1
 var events := []
@@ -545,7 +546,7 @@ func _try_cast(e: Ent, target_id: int) -> void:
 		var t: Ent = ents.get(target_id)
 		if t == null or not t.alive or t.team == e.team or e.pos.distance_to(t.pos) > ab["range"]:
 			return
-		projectiles.append({"pos": e.pos, "target": t.id, "dmg": power, "speed": ab["speed"],
+		_launch({"pos": e.pos, "target": t.id, "dmg": power, "speed": ab["speed"],
 			"src": e.id, "magic": true, "kind": "bolt", "team": e.team})
 		e.facing = (t.pos - e.pos).angle()
 	e.mana -= ab["mana"]
@@ -708,7 +709,7 @@ func _release(e: Ent) -> void:
 			kind = "bolt"
 		elif e.sub == "siege":
 			kind = "shell"
-		projectiles.append({"pos": e.pos, "target": t.id, "dmg": dmg, "speed": e.proj_speed,
+		_launch({"pos": e.pos, "target": t.id, "dmg": dmg, "speed": e.proj_speed,
 			"src": e.id, "magic": e.magic, "kind": kind, "team": e.team, "splash": e.splash})
 	elif e.pos.distance_to(t.pos) <= e.atk_range + e.radius + t.radius + Cfg.MELEE_SLACK:
 		_damage(t, dmg, e.id, false)
@@ -887,6 +888,12 @@ func _separate() -> void:
 			var l2 := d2.length()
 			if l2 < min2 and l2 > 0.0001:
 				a.pos = s.pos + d2 / l2 * min2
+
+
+func _launch(projectile: Dictionary) -> void:
+	projectile["id"] = _next_projectile
+	_next_projectile += 1
+	projectiles.append(projectile)
 
 
 func _update_projectiles(dt: float) -> void:
@@ -1348,6 +1355,7 @@ func _research_frac(e: Ent) -> float:
 
 const ENT_STRIDE := 13
 const PROJ_KINDS := ["arrow", "tower", "bolt", "shell"]
+const PROJ_STRIDE := 7
 
 
 func snapshot() -> Dictionary:
@@ -1371,9 +1379,10 @@ func snapshot() -> Dictionary:
 		if e.kind == Kind.HERO:
 			heroes.append([e.id, e.slot, e.peer, e.hero_name, e.cls, e.level, e.xp, Cfg.xp_to_next(e.level),
 				e.gold, e.mana, e.max_mana, e.q_cd, e.respawn, e.kills, e.deaths, e.team])
+	# id, x, y, kind, team, shooter, target
 	var projs := PackedFloat32Array()
 	for p in projectiles:
-		projs.append_array([p["pos"].x, p["pos"].y, PROJ_KINDS.find(p["kind"]), p["team"]])
+		projs.append_array([p["id"], p["pos"].x, p["pos"].y, PROJ_KINDS.find(p["kind"]), p["team"], p["src"], p["target"]])
 	var snap := {"time": time, "tick": tick, "ents": list, "heroes": heroes, "projs": projs,
 		"events": events, "winner": winner, "kills": team_kills.duplicate(), "next_wave": next_wave,
 		"cmd": cmd, "queues": queues}

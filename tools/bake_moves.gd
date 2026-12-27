@@ -15,6 +15,10 @@ const HEIGHT := 1.8
 # The most of a wind-up kept before the blow, squeezed into Cfg.ATTACK_POINT so hits land on time.
 const WINDUP := 0.24
 const SETTLE := 0.3
+# How long before the end of its clip a loosed weapon is ready again.
+const RELOADED := 0.2
+# How far a crossbow dips, in degrees, while it is spanned.
+const RELOAD_DIP := 32.0
 const UPPER := ["Spine", "Chest", "UpperChest", "Neck", "Head", "LeftShoulder", "LeftUpperArm", "LeftLowerArm",
 	"LeftHand", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"]
 
@@ -37,6 +41,7 @@ func _bake(key: String, recipe: Dictionary, out: String) -> void:
 	root.add_child(made[0])
 	var rig := Rig.new(made[1], made[2])
 	rig.two_handed = recipe.get("two_handed", false)
+	rig.cover = recipe.get("cover", "")
 	rig.padding = recipe.get("padding", 0.0)
 	var lib := AnimationLibrary.new()
 	var ready: Dictionary = recipe["ready"]
@@ -48,6 +53,11 @@ func _bake(key: String, recipe: Dictionary, out: String) -> void:
 	for i in recipe["attacks"].size():
 		_add(lib, rig, "Attack%d" % i, _strike(rig, recipe["attacks"][i], rest), false)
 	_add(lib, rig, "Death", _strike(rig, recipe.get("death", "fall"), {}), false)
+	if recipe["attacks"].any(func(a: String) -> bool: return recipes["strikes"][a].has("looses")):
+		for name in lib.get_animation_list():
+			if not name.ends_with("~"):
+				var anim := lib.get_animation(name)
+				rig.load_track(anim, Cfg.ATTACK_POINT if name.begins_with("Attack") else 0.0, anim.length - RELOADED)
 	var path := "%s/%s.res" % [out, key]
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	ResourceSaver.save(lib, path, ResourceSaver.FLAG_COMPRESS)
@@ -105,8 +115,11 @@ func _strike(rig: Rig, name: String, rest: Dictionary) -> Array:
 		if s.has("to"):
 			for i in 2:
 				pose["hold"][i] = lerp(pose["hold"][i], Rig.HOLDS[s["to"]][i], maxf(0.0, _jab(t)))
-		if s.has("shoot"):
-			pose["aim"][1] = _kick(t)
+		if s.has("shove") and pose.has("cover"):
+			pose["cover"][2] = maxf(0.0, _jab(t))
+		if pose.has("aim"):
+			var reload := smoothstep(Cfg.ATTACK_POINT + 0.2, length - RELOADED, t)
+			pose["aim"] = [RELOAD_DIP * smoothstep(0.0, 0.4, reload), _kick(t), reload]
 		if not rest.is_empty():
 			pose = rig.settle(pose, rest, smoothstep(length - SETTLE, length, t))
 		frames.append(pose)

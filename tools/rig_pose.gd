@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Models = preload("res://scripts/models.gd")
 const RigAnim = preload("res://scripts/rig_anim.gd")
 
 # Poses a unit's skeleton for tools/bake_moves.gd: samples and blends the shared clips, puts hands on weapons, and
@@ -30,6 +31,14 @@ const HOLDS := {
 	"couched": [Vector3(0.36, -0.55, -0.15), Vector3(-0.08, 0.0, 1.0)],
 	"low": [Vector3(0.28, -0.75, 0.2), Vector3(-0.5, -0.12, 0.85)],
 }
+# Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, and the way it faces.
+const COVERS := {
+	"front": [Vector3(-0.62, -0.5, 0.62), Vector3(-0.3, 0.0, 1.0)],
+	"wall": [Vector3(-0.5, -0.62, 0.7), Vector3(-0.15, 0.05, 1.0)],
+	"high": [Vector3(-0.6, -0.3, 0.62), Vector3(-0.35, 0.15, 1.0)],
+}
+# How far a shield is shoved, in arm lengths.
+const SHOVE := 0.35
 const THRUST_REACH := 0.85
 # How far apart two hands sit on a shaft, in arm lengths.
 const SPREAD := 0.52
@@ -44,7 +53,9 @@ const BODY := [["LeftUpperLeg", "LeftLowerLeg", 0.085], ["RightUpperLeg", "Right
 const HEAD_RADIUS := 0.14
 const HEAD_RISE := 0.1
 const ARM_RADIUS := 0.055
-const SAMPLES := 16
+const SAMPLES := 28
+# Room kept between a weapon and a shield.
+const SHIELD_GAP := 0.02
 # Points this close to the grip are inside the fist.
 const FIST_RADIUS := 0.12
 const TOLERANCE := 0.015
@@ -57,9 +68,11 @@ static var none := PackedFloat32Array([0, 0, 0, 0, 0, 0])
 static var _clips := {}
 
 var skeleton: Skeleton3D
-# Each held thing: side, points in the hand's frame.
+# Each held thing: side, points in the hand's frame, and its box as [hand to box centre, half size]. Left hand first.
 var held := []
 var two_handed := false
+# One of COVERS for a unit with a shield.
+var cover := ""
 # Extra room kept around the thighs for a skirt.
 var padding := 0.0
 
@@ -86,7 +99,8 @@ func _init(skel: Skeleton3D, weapons: Array) -> void:
 			var out := skeleton.get_bone_rest(b).origin
 			_pleats[bone] = Vector3(out.x, 0, out.z).normalized()
 	for w in weapons:
-		held.append([w[0], _spread_points(w[1], w[0])])
+		held.append([w[0], _spread_points(w[1], w[0]), _box(w[1])])
+	held.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 static func clip(name: String) -> Animation:
@@ -131,7 +145,7 @@ func blend(a: Dictionary, b: Dictionary, weight: float, bones: Array) -> Diction
 func settle(a: Dictionary, rest: Dictionary, weight: float) -> Dictionary:
 	var out := blend(a, rest, weight, a.keys().filter(func(k: String) -> bool: return a[k] is Quaternion))
 	out["hips"] = (a["hips"] as Vector3).lerp(rest["hips"], weight)
-	for key in ["hold", "aim"]:
+	for key in ["hold", "aim", "cover"]:
 		if a.has(key) and rest.has(key):
 			out[key] = range(a[key].size()).map(func(i: int): return lerp(a[key][i], rest[key][i], weight))
 		elif weight > 0.5 and rest.has(key):
@@ -157,7 +171,9 @@ func adjust(pose: Dictionary, spec: Dictionary) -> Dictionary:
 	if spec.has("point"):
 		pose["point"] = Vector3(spec["point"][0], spec["point"][1], spec["point"][2]).normalized()
 	if spec.has("aim"):
-		pose["aim"] = [float(spec["aim"]), 0.0]
+		pose["aim"] = [float(spec["aim"]), 0.0, 0.0]
+	if cover != "" and not spec.has("limp"):
+		pose["cover"] = [COVERS[cover][0], COVERS[cover][1], 0.0]
 	return pose
 
 
@@ -172,11 +188,13 @@ func solve(name: String, frames: Array, fps: float, looping: bool) -> Animation:
 		var last := none
 		for frame in frames:
 			_pose(frame)
+			_apply(fixes, list.size())
 			last = _clear(entry, last) if not frame.has("aim") else none
 			list.append(last)
 		list = _smooth(_smooth(list, looping), looping)
 		for f in frames.size():
 			_pose(frames[f])
+			_apply(fixes, f)
 			if not frames[f].has("aim"):
 				list[f] = _clear(entry, list[f])
 		fixes[entry[0]] = list
@@ -191,7 +209,7 @@ func solve(name: String, frames: Array, fps: float, looping: bool) -> Animation:
 			clipped[0] += int(deep > TOLERANCE)
 			_turn_arm(entry[0], fixes[entry[0]][f])
 		if frames[f].has("aim"):
-			_fore_hand()
+			_fore_hand(frames[f]["aim"][2])
 		elif two_handed:
 			_second_hand()
 		for entry in held:
@@ -259,6 +277,24 @@ func _pose(pose: Dictionary) -> void:
 		_set_basis(skeleton.find_bone("RightHand"), _hand_basis(forearm, _axes() * (pose["point"] as Vector3)))
 	elif pose.has("hold"):
 		_hold(pose["hold"][0], pose["hold"][1], pose["hold"][2])
+	if pose.has("cover"):
+		_cover(pose["cover"][0], pose["cover"][1], pose["cover"][2])
+
+
+# Applies the corrections already found, so a weapon is cleared of the shield where it ends up.
+func _apply(fixes: Dictionary, frame: int) -> void:
+	for side in fixes:
+		_turn_arm(side, fixes[side][frame])
+
+
+# Carries the shield in front of the body: its face along `facing`, its top up and the forearm across its back.
+func _cover(at: Vector3, facing: Vector3, shove: float) -> void:
+	var between := (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+	var out := (_axes() * facing).normalized()
+	var up := (Vector3.UP - out * out.y).normalized()
+	var hand := Basis(-up, out.cross(up), -out)
+	var centre := between + (_axes() * at + out * shove * SHOVE) * _arm_length("Left")
+	_reach("Left", centre - hand * (_grips["Left"] as Vector3), _axes() * Vector3(-0.7, -1.0, 0.0), hand)
 
 
 func _hold(rear: Vector3, dir: Vector3, thrust: float) -> void:
@@ -322,23 +358,32 @@ func _aim(lowered: float, kick: float) -> void:
 		var b := skeleton.find_bone(bone)
 		var facing := skeleton.get_bone_global_pose(b).basis.z
 		var turn := deg_to_rad(AIM_TWIST[bone]) - fwd.signed_angle_to(facing - up * facing.dot(up), up)
-		_turn(b, Basis(up, turn) * Basis(right, deg_to_rad(-4.0 * kick) if bone != "Head" else 0.0))
-	var aim := Basis(right, deg_to_rad(-lowered)) * fwd
+		_turn(b, Basis(up, turn) * Basis(right, deg_to_rad(3.0 * kick) if bone != "Head" else 0.0))
+	var aim := Basis(right, deg_to_rad(6.0 * kick - lowered)) * fwd
 	var reach := _arm_length("Right")
-	var rear := _at("RightUpperArm") + aim * reach * (0.62 - 0.12 * kick) + right * reach * (lowered / 90.0 + 0.02) + up * reach * (0.05 * kick - 0.06)
+	var rear := _at("RightUpperArm") + aim * reach * (0.62 - 0.2 * kick) + right * reach * (lowered / 90.0 + 0.02) + up * reach * (0.05 * kick - 0.06)
 	_reach("Right", rear, -up + right * 0.5, Basis(aim.cross(up).normalized(), aim, aim.cross(up).cross(aim).normalized()))
 
 
-# Cups the left hand under a crossbow's stock, ahead of the right one.
-func _fore_hand() -> void:
+# Cups the left hand under a crossbow's stock. `draw` runs from 0 to 1 as it comes over the top, catches the string and
+# hauls it back to the nut.
+func _fore_hand(draw: float) -> void:
 	var hand := _global("RightHand")
 	var stock := hand.basis.y.normalized()
 	var top := hand.basis.z.normalized()
-	var across := stock.cross(top)
-	var fingers := (across + stock * 0.8).normalized()
-	var basis := Basis(fingers.cross(top), fingers, top)
-	var under := hand * (_grips["Right"] as Vector3) + stock * _arm_length("Left") * 0.42 - top * 0.03
-	_reach("Left", under - basis * (_grips["Left"] as Vector3), _axes() * Vector3(-0.5, -1.0, 0.0), basis)
+	var fingers := (stock.cross(top) + stock * 0.8).normalized()
+	var over := smoothstep(0.0, 0.35, draw)
+	var palm := top.rotated(fingers, -PI * over)
+	var along := lerpf(lerpf(0.2, 0.27, over), 0.07, smoothstep(0.4, 1.0, draw))
+	var basis := Basis(fingers.cross(palm), fingers, palm)
+	var at := hand * (_grips["Right"] as Vector3) + stock * along + top * lerpf(-0.03, 0.06, over)
+	_reach("Left", at - basis * (_grips["Left"] as Vector3), _axes() * Vector3(-0.5, -1.0, 0.0), basis)
+
+
+# A held thing's own box, to keep the other hand's weapon out of it.
+func _box(model: Node3D) -> Array:
+	var bounds := Models.bounds(model)
+	return [model.transform * Transform3D(Basis(), bounds.get_center()), bounds.size / 2.0]
 
 
 # Finds the smallest turn of the hand and upper arm that takes a held thing out of the body, starting from `last`.
@@ -408,12 +453,29 @@ func _capsules(side: String) -> Array:
 	return out
 
 
+# The left hand's thing as [skeleton to box, half size].
+func _shield() -> Array:
+	for entry in held:
+		if entry[0] == "Left":
+			return [(_global("LeftHand") * (entry[2][0] as Transform3D)).affine_inverse(), entry[2][1]]
+	return []
+
+
+# How deep `at` is inside a plate with rounded corners.
+func _inside(at: Vector3, half: Vector3) -> float:
+	var rim := pow(pow(absf(at.x) / half.x, 4.0) + pow(absf(at.y) / half.y, 4.0), 0.25)
+	return minf(half.z + SHIELD_GAP - absf(at.z), (1.0 - rim) * minf(half.x, half.y) + SHIELD_GAP)
+
+
 func _depths(entry: Array, capsules: Array) -> PackedFloat32Array:
 	var hand := _global(entry[0] + "Hand")
 	var out := PackedFloat32Array()
+	var shield := _shield() if entry[0] == "Right" else []
 	for p in entry[1]:
 		var at: Vector3 = hand * p
 		var deep := maxf(0.0, 0.01 - at.y)
+		if not shield.is_empty():
+			deep = maxf(deep, _inside(shield[0] * at, shield[1]))
 		for c in capsules:
 			deep = maxf(deep, c[2] - at.distance_to(Geometry3D.get_closest_point_to_segment(at, c[0], c[1])))
 		out.append(deep)
@@ -491,6 +553,25 @@ func _pleat(bone: String) -> Quaternion:
 		lift = maxf(lift, atan2(thigh.dot(out), maxf(-thigh.y, 0.05)) * near)
 	var rest := skeleton.get_bone_rest(skeleton.find_bone(bone)).basis.get_rotation_quaternion()
 	return Quaternion(Vector3.DOWN.cross(out).normalized(), lift) * rest
+
+
+# Shows the weapon, or just the part of it named "Loaded", until it is loosed at `gone` and again from `back`.
+func load_track(anim: Animation, gone: float, back: float) -> void:
+	var path := _root + "/RightHeld/Model"
+	var model := skeleton.get_node("RightHeld/Model")
+	var parts := {path: true}
+	if model.has_node("Loaded"):
+		parts = {path + "/Loaded": true}
+		if model.has_node("Loosed"):
+			parts[path + "/Loosed"] = false
+	for part in parts:
+		var track := anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(track, NodePath(part + ":visible"))
+		anim.value_track_set_update_mode(track, Animation.UPDATE_DISCRETE)
+		anim.track_insert_key(track, 0.0, parts[part])
+		if gone > 0.0:
+			anim.track_insert_key(track, gone, not parts[part])
+			anim.track_insert_key(track, back, parts[part])
 
 
 func _close_hands(anim: Animation) -> void:
