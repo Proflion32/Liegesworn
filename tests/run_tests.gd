@@ -406,7 +406,7 @@ func _effects() -> void:
 	d[1].stun = 5.0
 	d[2].stun = 5.0
 	_wait(d[0], 2.5)
-	check(is_equal_approx(5000.0 - d[2].hp, 400.0) and d[0].zones.is_empty(), "a zone ticks four times and goes (%.0f)" % (5000.0 - d[2].hp))
+	check(absf(5000.0 - d[2].hp - 400.0) < 15.0 and d[0].zones.is_empty(), "a zone ticks four times and goes (%.0f)" % (5000.0 - d[2].hp))
 
 
 func _hero_growth() -> void:

@@ -203,7 +203,7 @@ static func _step(sim: Sim, step: Dictionary, ctx: Dictionary) -> void:
 				_blink(sim, src, step, ctx)
 		"zone":
 			sim.next_zone += 1
-			sim.zones.append({"id": sim.next_zone, "step": step, "ctx": ctx, "at": _spot(sim, step, ctx), "left": val(step["time"], rank), "beat": 0.0})
+			sim.zones.append({"id": sim.next_zone, "step": step, "ctx": ctx, "at": _spot(sim, step, ctx), "left": val(step["time"], rank), "beat": Cfg.TICK_DT})
 		"summon":
 			var at := _spot(sim, step, ctx)
 			var n := int(val(step.get("count", 1), rank))
