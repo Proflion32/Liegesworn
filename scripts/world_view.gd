@@ -321,6 +321,15 @@ func make_creep(key: String) -> Node3D:
 	return model
 
 
+func make_summon(team: int, key: String) -> Node3D:
+	var info := Cfg.summon(key)
+	var model := _rigged(String(info["model"]).get_basename(), info["height"])
+	if model == null:
+		model = _placeholder(team, float(info["radius"]) * 2.0, info["height"])
+	_ring(model, float(info["radius"]) + 0.2, Cfg.TEAM_COLORS[team], 0.5)
+	return model
+
+
 func make_mine() -> Node3D:
 	var fit := Models.fitted("env/gold-mine.glb", 0.0, 4.2)
 	if fit == null:
@@ -512,6 +521,8 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array, 
 			node = make_mine()
 		Sim.Kind.CREEP:
 			node = make_creep(sub)
+		Sim.Kind.SUMMON:
+			node = make_summon(team, sub)
 		_:
 			node = make_keep(team)
 			height = 6.4
@@ -548,6 +559,12 @@ func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
 			mi.set_surface_override_material(i, own.get_meta(key))
 
 
+# Whether a building hides a spot on the map from a camera looking north.
+func _stands_before(building: Dictionary, at: Vector3) -> bool:
+	var off: Vector3 = building["node"].position - at
+	return off.z > 0.0 and off.z < float(building["radius"]) + float(building["height"]) * 0.8 and absf(off.x) < float(building["radius"]) + 0.6
+
+
 # Tells the scenery which units are standing behind it, nearest to the middle of the screen first.
 func _reveal(delta: float) -> void:
 	_reveal_in -= delta
@@ -555,10 +572,13 @@ func _reveal(delta: float) -> void:
 	if _reveal_in > 0.0 or cam == null:
 		return
 	_reveal_in = REVEAL_EVERY
+	var buildings := visuals.values().filter(func(v: Dictionary) -> bool: return v["alive"] and not v["kind"] in MOBILE)
 	var found := []
 	for v in visuals.values():
-		if v["alive"] and v["kind"] in MOBILE and nature.covered(v["node"].position):
-			var at: Vector3 = v["node"].position
+		if not v["alive"] or not v["kind"] in MOBILE:
+			continue
+		var at: Vector3 = v["node"].position
+		if nature.covered(at) or buildings.any(func(b: Dictionary) -> bool: return _stands_before(b, at)):
 			var off := cam.unproject_position(at).distance_to(get_viewport().get_visible_rect().size / 2.0)
 			found.append([off - (2000.0 if v["id"] == my_hero_id or selected.has(v["id"]) else 0.0), at, float(v["height"])])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -656,8 +676,7 @@ func set_hover(id: int) -> void:
 	var v: Dictionary = visuals.get(id, {})
 	if v.is_empty():
 		return
-	_hover = _marker(v["node"], Vector3(0, 0.06, 0), _ring_size(v), _relation_color(v), 0.0)
-	_hover.set_instance_shader_parameter("age", 0.4)
+	_hover = _ring(v["node"], _ring_size(v) * 0.4, _relation_color(v), 0.9)
 
 
 func _ring_size(v: Dictionary) -> float:
