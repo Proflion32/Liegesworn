@@ -1,52 +1,58 @@
 extends Node
 
-const DIR := "res://audio/sfx/"
-const LEVEL := {"ui_click": -10.0, "order": -12.0, "order_attack": -10.0, "error": -9.0, "alert": -6.0}
-const GAP := 0.06
-const VOICES := 4
+# Sounds of the interface, and the short calls that tell the player how the match is going.
 
-var volume_db := 0.0
+const Bank = preload("res://scripts/sound_bank.gd")
+const Settings = preload("res://scripts/sound_settings.gd")
+
+const VOICES := 6
+# How far the music steps back for a call, and for how long.
+const DUCK := {"sting_": [8.0, 1.6], "alarm_": [6.0, 1.4], "level_up": [5.0, 1.2], "collapse": [6.0, 1.5]}
+# Meta key a button can carry to sound different, or "" to stay silent.
+const META := "sound"
+
+signal played(sound: String)
+
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
-var _streams := {}
 var _last := {}
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Settings.apply()
 	for i in VOICES:
-		var p := AudioStreamPlayer.new()
-		add_child(p)
-		_voices.append(p)
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		_voices.append(player)
 	get_tree().node_added.connect(_on_node_added)
 
 
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton:
-		(node as BaseButton).pressed.connect(play.bind("ui_click"))
+		var button := node as BaseButton
+		button.pressed.connect(func() -> void: play(button.get_meta(META, "ui_click")))
+		button.mouse_entered.connect(func() -> void:
+			if not button.disabled:
+				play("ui_hover"))
 
 
-func play(sound: String) -> void:
+func play(sound: String, bus := &"UI") -> void:
+	var stream := Bank.stream(sound)
+	if stream == null:
+		return
+	var mix := Bank.mix(sound)
 	var now := Time.get_ticks_msec() / 1000.0
-	if now - float(_last.get(sound, -1.0)) < GAP:
+	if now - float(_last.get(sound, -1.0)) < mix.gap:
 		return
 	_last[sound] = now
-	var variants := _variants(sound)
-	if variants.is_empty():
-		return
-	var p := _voices[_next]
+	var player := _voices[_next]
 	_next = (_next + 1) % VOICES
-	p.stream = variants.pick_random()
-	p.volume_db = LEVEL.get(sound, -10.0) + volume_db
-	p.pitch_scale = randf_range(0.96, 1.04)
-	p.play()
-
-
-func _variants(sound: String) -> Array:
-	if not _streams.has(sound):
-		var found := []
-		var i := 1
-		while ResourceLoader.exists("%s%s_%d.ogg" % [DIR, sound, i]):
-			found.append(load("%s%s_%d.ogg" % [DIR, sound, i]))
-			i += 1
-		_streams[sound] = found
-	return _streams[sound]
+	player.stream = stream
+	player.volume_db = mix.db
+	player.bus = bus
+	player.play()
+	for loud: String in DUCK:
+		if sound.begins_with(loud):
+			Music.duck(DUCK[loud][0], DUCK[loud][1])
+	played.emit(sound)
