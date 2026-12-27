@@ -117,6 +117,7 @@ class Human:
         self.cloth = []
         # A matrix for each bone that reshapes the flesh round it, and a function that moves points of the finished body.
         self.warp = None
+        self.sheet = 2048
         self.mould = None
 
     def bone(self, name):
@@ -456,7 +457,7 @@ def pack(h, tiles):
     size.update({t: 256 if t in ("cloth", "cape") else 64 for t in flat})
     size.update({t: n for t, n in getattr(h.kit, "SIZES", {}).items() if t in tiles})
     order = sorted(tiles, key=lambda t: -size[t])
-    side = 2048
+    side = h.sheet
     sheets = [Image.new("RGB", (side, side), c) for c in ((90, 90, 90), (128, 128, 255), (255, 200, 0), (0, 0, 0))]
     boxes, free = {}, [(0, 0, side)]
     for t in order:
@@ -519,14 +520,14 @@ def baked_light(h, rays=48, cells=192):
 
 def gather(h):
     """The figure's pieces joined into one mesh on one atlas."""
-    tiles = sorted({p.tile for p in h.pieces})
+    tiles = sorted({p.tile for p in h.pieces if p.tile})
     sheets, boxes = pack(h, tiles)
     glowing = np.asarray(sheets[3]).any()
     light = baked_light(h) if h.spec.get("baked") else [np.zeros((len(p.pos), 3)) for p in h.pieces]
     cols, count = {k: [] for k in ("pos", "nrm", "uv", "joints", "weights", "tris", "light")}, 0
     for p, shade in zip(h.pieces, light):
         used, inverse = np.unique(p.tris, return_inverse=True)
-        x, y, s = boxes[p.tile]
+        x, y, s = boxes.get(p.tile, (0, 0, 1))
         cols["pos"].append(p.pos[used])
         cols["nrm"].append(p.nrm[used] / np.maximum(np.linalg.norm(p.nrm[used], axis=1, keepdims=True), 1e-9))
         cols["uv"].append(np.clip(p.uv[used], 0.002, 0.998) * s + [x, y])
