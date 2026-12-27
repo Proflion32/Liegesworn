@@ -1,0 +1,96 @@
+Every sound here is cut and layered from recordings dedicated to the public domain (CC0).
+
+kim = Impact Sounds, by Kenney. https://kenney.nl/assets/impact-sounds
+    licence seen: CC0 licence file in the pack; kenney.nl/support puts all its assets under CC0
+krp = RPG Audio, by Kenney. https://kenney.nl/assets/rpg-audio
+    licence seen: CC0 on the page
+med = Medieval sound effects: weapon impacts, by Still North Media, posted by MedicineStorm. https://opengameart.org/content/medieval-sound-effects-weapon-impacts
+    licence seen: CC0 on the page
+tex = Medieval sound effects: weapon textures, by Still North Media, posted by MedicineStorm. https://opengameart.org/content/medieval-sound-effects-weapon-textures
+    licence seen: own page could not be opened; the makers put all their sounds under CC0 on the weapon impacts page
+veh = Fantasy Weapons and Apparel, by Vehicle (Jan Schupke). https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+    licence seen: CC0 on the page and in the pack's readme
+acc = Fantasy Accessory, by Vehicle (Jan Schupke). https://opengameart.org/content/fantasy-accessory-sfx-library
+    licence seen: CC0 on the page and in the pack's readme
+tin = Fantasy Sound Effects (Tinysized), by Vehicle (Jan Schupke). https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+    licence seen: CC0 on the page
+mew = 100 CC0 metal and wood SFX, by rubberduck. https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    licence seen: CC0 on the page
+brk = 75 CC0 breaking / falling / hit SFX, by rubberduck. https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    licence seen: CC0 on the page
+fan = Fantozzi's Footsteps, by Fantozzi, posted by qubodup. https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    licence seen: CC0 on the page
+mst = Metal footsteps on concrete, by Thimras. https://opengameart.org/content/metal-footsteps-on-concrete
+    licence seen: CC0 on the page
+anv = Hammer on anvil, by themightyglider. https://opengameart.org/content/hammer-on-anvil
+    licence seen: CC0 on the page
+smi = Blacksmith's Hammer, by VishwaJai. https://opengameart.org/content/blacksmiths-hammer
+    licence seen: CC0 on the page
+bou = Moving boulder, by themightyglider. https://opengameart.org/content/moving-boulder
+    licence seen: CC0 on the page
+fir = Fireplace Sound Loop, by PagDev. https://opengameart.org/content/fireplace-sound-loop
+    licence seen: CC0 on the page
+stf = Fire Staff Sound Effects, by LEGIT Audio. https://opengameart.org/content/fire-staff-sound-effects
+    licence seen: CC0 on the page
+man = Man hurt sounds, by Aharabada. https://opengameart.org/content/man-hurt-sounds
+    licence seen: CC0 on the page
+pai = Pain sounds, by EmoPreben. https://opengameart.org/content/pain-sounds-by-emopreben
+    licence seen: CC0 on the page
+fem = Female Hurt Grunts & Groans, by Nocturnal_Vanguard. https://opengameart.org/content/female-hurt-grunts-groans
+    licence seen: CC0 on the page
+bar = Dog barking, by HaelDB. https://opengameart.org/content/dog-barking-mono
+    licence seen: CC0 on the page (offered as OGA-BY 3.0 or CC0; used under CC0)
+dog = Dog grunt, by qubodup. https://opengameart.org/content/dog-grunt
+    licence seen: CC0 on the page
+bea = Bear growls, by U.S. Fish & Wildlife Service, posted by AntumDeluge. https://opengameart.org/content/bear-growls
+    licence seen: CC0 on the page
+moo = Baby Animals, by Technopeasant. https://opengameart.org/content/baby-animals-sounds-pack
+    licence seen: CC0 on the page
+cro = Crow caw, by zeroisnotnull. https://opengameart.org/content/crow-caw
+    licence seen: CC0 on the page
+win = Large wings flap, by AntumDeluge. https://opengameart.org/content/large-wings-flap
+    licence seen: CC0 on the page
+xyl = Children's Xylophone, by AntumDeluge. https://opengameart.org/content/childrens-xylophone
+    licence seen: CC0 on the page and licence file in the pack
+sac = Sack of gold, by Amarikah. https://opengameart.org/content/sack-of-gold
+    licence seen: CC0 on the page
+riv = Sea and river wave sounds, by RandomMind. https://opengameart.org/content/sea-and-river-wave-sounds
+    licence seen: CC0 on the page
+bon = Deep Bone Crack/Break, by Zane Little Music. https://opengameart.org/content/deep-bone-crackbreak-sfx
+    licence seen: CC0 on the page
+pan = 33 metal clangs from cast iron pans, by bart. https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
+    licence seen: CC0 on the page
+bir = Forest bird sounds, by pauliuw. https://opengameart.org/content/forest-bird-sounds
+    licence seen: CC0 on the page
+mor = Morning Sounds, by Kresiek The Furry. https://opengameart.org/content/amb-morning-sounds-perfect-loop
+    licence seen: CC0 on the page
+par = Park Ambiences, by Thimras. https://opengameart.org/content/park-ambiences
+    licence seen: CC0 on the page
+isa = Ambient Bird Sounds, by isaiah658. https://opengameart.org/content/ambient-bird-sounds
+    licence seen: CC0 on the page
+bel = Bell dings/chimes, by PWL. https://opengameart.org/content/bell-dingschimes
+    licence seen: CC0 on the page
+ice = Ice breaking/shattering, by IgnasD. https://opengameart.org/content/ice-breakingshattering
+    licence seen: CC0 on the page
+can = Cannon hit wall, by Thimras. https://opengameart.org/content/cannon-hit-wall
+    licence seen: CC0 on the page
+imp = Impact, by qubodup. https://opengameart.org/content/impact
+    licence seen: CC0 on the page
+dru = Horde War Drums, by William Hector. https://opengameart.org/content/horde-war-drums-loop
+    licence seen: CC0 on the page
+dyn = Dynamite, by Listener. https://opengameart.org/content/dynamite-sound-effect
+    licence seen: CC0 on the page
+thw = Thwack Sounds, by AntumDeluge. https://opengameart.org/content/thwack-sounds
+    licence seen: CC0 on the page and licence file in the pack
+pun = Punch, by qubodup. https://opengameart.org/content/punch
+    licence seen: CC0 on the page
+rus = Fabric rustling, by Iochi Glaucus. https://opengameart.org/content/fabric-rustling
+    licence seen: CC0 on the page
+
+File: the recordings in it
+
+day.ogg	mor: amb_morning_0.ogg
+wind.ogg	par: park_ambience_wind.wav
+forest.ogg	bir: Forest 3.wav
+river.ogg	par: park_ambience_river.wav
+fire.ogg	fir: fire.wav
