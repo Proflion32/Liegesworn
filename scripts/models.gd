@@ -76,19 +76,6 @@ static func fitted(rel: String, height := 0.0, width := 0.0, longest := 0.0) -> 
 	return fit
 
 
-static func mesh_of(rel: String, height: float) -> Array:
-	var inst := instance(rel)
-	if inst == null:
-		return []
-	var mi: MeshInstance3D = inst.find_children("*", "MeshInstance3D", true, false)[0]
-	var box := mi.get_aabb()
-	var k := height / box.size.y
-	var xf := Transform3D(Basis().scaled(Vector3.ONE * k), -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k)
-	var mesh := mi.mesh
-	inst.free()
-	return [mesh, xf]
-
-
 static func hero_key(faction: String, cls: String) -> String:
 	return "%s/%s" % [faction, HEROES[faction][cls]]
 

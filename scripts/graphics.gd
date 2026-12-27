@@ -15,6 +15,8 @@ const SPLITS := [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW
 # How far off, in pixels, a simpler version of a model may look before the full one is used.
 const DETAIL := [4.0, 2.0, 1.0]
 const SCALE := [0.8, 1.0, 1.0]
+# How far away trees and rocks are drawn in full.
+const PLANT_REACH := [0.0, 27.0, 38.0]
 # Share of the grass tufts that are drawn.
 const GRASS := [0.0, 0.5, 1.0]
 

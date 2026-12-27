@@ -8,15 +8,10 @@ const Effects = preload("res://scripts/effects.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const Missiles = preload("res://scripts/missiles.gd")
 const Sfx = preload("res://scripts/sfx.gd")
+const Nature = preload("res://scripts/nature.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
-const FOLIAGE = preload("res://shaders/foliage.gdshader")
-const GRASS = preload("res://shaders/grass.gdshader")
-# Plants are grouped in squares this many tiles wide, so the ones out of view are skipped.
-const CHUNK := 13
-const GRASS_PER_TILE := 7
-const GRASS_REACH := 48.0
-const FLOWERS := [Color("#f3e9c8"), Color("#e8c24a"), Color("#c9a0dc"), Color("#e27d6d")]
+const RING := preload("res://shaders/ring.gdshader")
 const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
 const DEATH_FALL := 0.45
@@ -27,10 +22,20 @@ const SINK_AFTER := 1.8
 const OWN_RING := Color("#4ade80")
 const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
+const HERO_RING := Color("#ffd34d")
+const SELECTED_RING := Color("#9dffb8")
+# Kept in the stencil buffer wherever a unit is drawn, so that outlines only show through scenery.
+const UNIT_STENCIL := 1
+const HURT_NUMBER := Color("#ff8a72")
+const BLOW_NUMBER := Color("#ffe9a8")
+const REVEAL_EVERY := 0.05
 signal hurt(id: int)
+# A blow landed on a unit whose numbers are worth showing.
+signal struck(id: int, amount: int, color: Color)
 # The ground shook at a point, by up to about 1.
 signal shook(at: Vector3, strength: float)
 
+const STRUCTURES := [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE]
 const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP]
 
 var map: MapData
@@ -40,8 +45,7 @@ var effects: Effects
 var mats := {}
 var _env: Environment
 var _sun: DirectionalLight3D
-var _grass := []
-var terrain_image: Image
+var nature: Nature
 var my_hero_id := -1
 var _markers := []
 var _marker_mat: ShaderMaterial
@@ -49,6 +53,7 @@ var _hover: MeshInstance3D
 var _hover_id := -1
 var sfx: Sfx
 var _my_gold := -1.0
+var _reveal_in := 0.0
 var my_team := 0
 var selected := {}
 
@@ -64,65 +69,33 @@ func build(m: MapData) -> void:
 	missiles.landed.connect(_missile_landed)
 	add_child(missiles)
 	_build_environment()
-	_build_terrain()
-	_build_foliage()
+	nature = Nature.new(m)
+	add_child(nature)
 	_build_base_decor()
 	_build_camps()
-	_build_grass()
 	apply_graphics()
 
 
-func _mat(color: Color, rough := 0.8, metal := 0.0, emit := 0.0) -> StandardMaterial3D:
+func _mat(color: Color, rough := 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = rough
-	m.metallic = metal
-	if emit > 0.0:
-		m.emission_enabled = true
-		m.emission = color
-		m.emission_energy_multiplier = emit
 	return m
 
 
 func _make_materials() -> void:
-	for team in 2:
-		mats["team%d" % team] = _mat(Cfg.TEAM_COLORS[team], 0.55)
-		mats["dark%d" % team] = _mat(Cfg.TEAM_DARK[team], 0.6)
-		mats["glow%d" % team] = _mat(Cfg.TEAM_COLORS[team], 0.3, 0.0, 2.2)
-		var ring := _mat(Cfg.TEAM_COLORS[team], 0.6, 0.0, 0.6)
-		ring.albedo_color.a = 0.7
-		ring.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mats["ring%d" % team] = ring
-	mats["steel"] = _mat(Color("#c9ced6"), 0.3, 0.8)
-	mats["skin"] = _mat(Color("#e8c39a"), 0.7)
-	mats["stone"] = _mat(Color("#8b8f98"), 0.9)
-	mats["stone_dark"] = _mat(Color("#5d616b"), 0.95)
-	mats["wood"] = _mat(Color("#6b4f2a"), 0.9)
-	mats["gold"] = _mat(Color("#e0b546"), 0.35, 0.9)
 	mats["core"] = _mat(Color.WHITE)
 	mats["core"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mats["core"].albedo_color = Color(1.6, 1.6, 1.6)
 	mats["halo"] = ShaderMaterial.new()
 	mats["halo"].shader = preload("res://shaders/halo.gdshader")
-	mats["streak"] = _mat(Color(1.0, 0.95, 0.8, 0.35), 1.0, 0.0, 0.0)
-	mats["streak"].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mats["streak"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mats["ring_me"] = _mat(Color("#facc15"), 0.4, 0.0, 1.5)
-	var sel := _mat(Color("#86efac"), 0.5, 0.0, 1.2)
-	sel.albedo_color.a = 0.85
-	sel.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mats["ring_sel"] = sel
-	var creep_ring := _mat(Color("#f59e0b"), 0.6, 0.0, 0.5)
-	creep_ring.albedo_color.a = 0.6
-	creep_ring.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mats["ring_creep"] = creep_ring
-	mats["moss"] = _mat(Color("#5b7d3a"), 0.85)
-	var ghosts := {"ghost_ok": Color(0.3, 1.0, 0.4, 0.35), "ghost_bad": Color(1.0, 0.25, 0.2, 0.35)}
-	for k in ghosts:
-		var m := _mat(ghosts[k], 0.5, 0.0, 0.8)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mats[k] = m
+	mats["ring"] = ShaderMaterial.new()
+	mats["ring"].shader = RING
+	var clear := {"streak": Color(1.0, 0.95, 0.8, 0.35), "ghost_ok": Color(0.3, 1.0, 0.4, 0.35), "ghost_bad": Color(1.0, 0.25, 0.2, 0.35)}
+	for k in clear:
+		mats[k] = _mat(clear[k], 1.0)
+		mats[k].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mats[k].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
 func _build_environment() -> void:
@@ -182,225 +155,7 @@ func apply_graphics() -> void:
 	_sun.directional_shadow_mode = Graphics.SPLITS[level]
 	_sun.directional_shadow_max_distance = Graphics.SHADOW_REACH[level]
 	_sun.light_angular_distance = 0.7 if level == Graphics.Level.HIGH else 0.0
-	for tufts in _grass:
-		tufts.multimesh.visible_instance_count = int(tufts.multimesh.instance_count * Graphics.GRASS[level])
-
-
-func _build_terrain() -> void:
-	var px := 4
-	var img := Image.create(map.w * px, map.h * px, false, Image.FORMAT_RGB8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = map.seed_value
-	var base_cols := {
-		MapData.T_GRASS: Color("#4f7a3a"), MapData.T_PATH: Color("#9c8562"), MapData.T_TREE: Color("#3c5e2c"),
-		MapData.T_ROCK: Color("#5b5e57"), MapData.T_PLAZA: Color("#8d8a80"), MapData.T_BUSH: Color("#46703a"),
-	}
-	var splat := Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
-	for y in map.h:
-		for x in map.w:
-			var t := map.tile_at(x, y)
-			var c: Color = base_cols[t]
-			splat.set_pixel(x, y, Color(1.0 if t == MapData.T_PATH else 0.0, 1.0 if t == MapData.T_PLAZA else 0.0,
-				1.0 if t == MapData.T_TREE else (0.4 if t == MapData.T_BUSH else 0.0), 1.0))
-			for sy in px:
-				for sx in px:
-					var n := rng.randf_range(-0.035, 0.035)
-					img.set_pixel(x * px + sx, y * px + sy, Color(c.r + n, c.g + n * 1.3, c.b + n))
-	terrain_image = img
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(map.w, map.h)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = _terrain_material(splat, img)
-	mi.position = Vector3(map.w / 2.0, 0.0, map.h / 2.0)
-	add_child(mi)
-	var under := MeshInstance3D.new()
-	var um := PlaneMesh.new()
-	um.size = Vector2(map.w * 4, map.h * 4)
-	under.mesh = um
-	under.material_override = _mat(Color("#2b3a24"), 1.0)
-	under.position = Vector3(map.w / 2.0, -0.05, map.h / 2.0)
-	add_child(under)
-
-
-func _terrain_material(splat: Image, fallback: Image) -> Material:
-	var tex := {}
-	for name in ["grass", "sand", "cobble"]:
-		var path := "res://assets/textures/terrain/%s.png" % name
-		if not ResourceLoader.exists(path):
-			var mat := StandardMaterial3D.new()
-			mat.albedo_texture = ImageTexture.create_from_image(fallback)
-			mat.roughness = 1.0
-			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			return mat
-		tex[name] = load(path)
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/terrain.gdshader")
-	sm.set_shader_parameter("splat", ImageTexture.create_from_image(splat))
-	sm.set_shader_parameter("grass_tex", tex["grass"])
-	sm.set_shader_parameter("sand_tex", tex["sand"])
-	sm.set_shader_parameter("cobble_tex", tex["cobble"])
-	sm.set_shader_parameter("map_size", Vector2(map.w, map.h))
-	return sm
-
-
-func _multimesh(mesh: Mesh, transforms: Array, colors: Array, mat: Material) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = not colors.is_empty()
-	mm.mesh = mesh
-	mm.instance_count = transforms.size()
-	for i in transforms.size():
-		mm.set_instance_transform(i, transforms[i])
-		if mm.use_colors:
-			mm.set_instance_color(i, colors[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	add_child(mmi)
-	return mmi
-
-
-func _build_foliage() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = map.seed_value + 99
-	var spots := {"tree": [], "forest": [], "rock": [], "bush": []}
-	for y in map.h:
-		for x in map.w:
-			var t := map.tile_at(x, y)
-			var base := Vector3(x + 0.5 + rng.randf_range(-0.2, 0.2), 0.0, y + 0.5 + rng.randf_range(-0.2, 0.2))
-			var key := ""
-			if t == MapData.T_TREE:
-				key = "tree" if _forest_edge(x, y) else "forest"
-			elif t == MapData.T_ROCK:
-				key = "rock"
-			elif t == MapData.T_BUSH:
-				key = "bush"
-			if key != "":
-				spots[key].append([base, rng.randf() * TAU, rng.randf_range(0.8, 1.25), rng.randf()])
-	var models := {"tree": [["lod/vc-pine-tree.glb", 3.4, 0.7], ["lod/vc-oak-tree.glb", 3.6, 1.0]],
-		"forest": [["lod/vc-pine-tree-far.glb", 3.6, 1.0]],
-		"rock": [["lod/vc-rock-cluster.glb", 0.9, 0.6], ["lod/vc-boulder.glb", 1.2, 1.0]],
-		"bush": [["lod/bush.glb", 1.0, 1.0]]}
-	var leaves := ShaderMaterial.new()
-	leaves.shader = FOLIAGE
-	var stone := leaves.duplicate()
-	stone.set_shader_parameter("sway", 0.0)
-	stone.set_shader_parameter("gamma", 1.25)
-	for key in spots:
-		var variants := []
-		for m in models[key]:
-			var got := Models.mesh_of(m[0], m[1])
-			if not got.is_empty():
-				variants.append([got[0], got[1], m[2], (stone if key == "rock" else leaves) if m[0].begins_with("lod/vc-") else null])
-		if variants.is_empty():
-			_primitive_foliage("tree" if key == "forest" else key, spots[key], leaves)
-			continue
-		var buckets := []
-		for v in variants:
-			buckets.append({})
-		for sp in spots[key]:
-			var pick := 0
-			while pick < variants.size() - 1 and sp[3] > variants[pick][2]:
-				pick += 1
-			var xf: Transform3D = Transform3D(Basis(Vector3.UP, sp[1]).scaled(Vector3.ONE * sp[2]), sp[0]) * variants[pick][1]
-			var chunk := Vector2i(int(sp[0].x) / CHUNK, int(sp[0].z) / CHUNK)
-			buckets[pick].get_or_add(chunk, []).append(xf)
-		for i in variants.size():
-			for chunk in buckets[i].values():
-				var mmi := _multimesh(variants[i][0], chunk, [], variants[i][3])
-				if key == "forest":
-					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-func _build_grass() -> void:
-	if not ResourceLoader.exists("res://assets/textures/terrain/grass.png"):
-		return
-	var mat := ShaderMaterial.new()
-	mat.shader = GRASS
-	mat.set_shader_parameter("grass_tex", load("res://assets/textures/terrain/grass.png"))
-	var tuft := _tuft_mesh()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = map.seed_value + 7
-	for cy in range(0, map.h, CHUNK):
-		for cx in range(0, map.w, CHUNK):
-			var spots := []
-			var tints := []
-			for y in range(cy, mini(cy + CHUNK, map.h)):
-				for x in range(cx, mini(cx + CHUNK, map.w)):
-					if map.tile_at(x, y) != MapData.T_GRASS:
-						continue
-					for i in GRASS_PER_TILE:
-						var at := Vector3(x + rng.randf(), 0, y + rng.randf())
-						var size := rng.randf_range(0.6, 1.25)
-						spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * rng.randf_range(0.7, 1.2), size)), at))
-						tints.append(FLOWERS[rng.randi() % FLOWERS.size()] if rng.randf() < 0.035 else Color(0, 0, 0, 0))
-			if spots.is_empty():
-				continue
-			var order := range(spots.size())
-			for i in range(order.size() - 1, 0, -1):
-				var j := rng.randi_range(0, i)
-				var kept: int = order[i]
-				order[i] = order[j]
-				order[j] = kept
-			var mmi := _multimesh(tuft, order.map(func(i: int) -> Transform3D: return spots[i]), order.map(func(i: int) -> Color: return tints[i]), mat)
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mmi.visibility_range_end = GRASS_REACH
-			_grass.append(mmi)
-
-
-# Five curved blades. UV.y runs from root to tip.
-func _tuft_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 5:
-		var out := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5.0 + 0.4)
-		var side := out.cross(Vector3.UP) * 0.021
-		var tall := 0.2 + 0.05 * (i % 3)
-		var root := out * 0.035
-		var bend := out * 0.055 + Vector3(0, tall * 0.55, 0)
-		var tip := out * 0.13 + Vector3(0, tall, 0)
-		for corner in [[root - side, 0.0], [root + side, 0.0], [bend - side * 0.8, 0.55], [root + side, 0.0], [bend + side * 0.8, 0.55],
-				[bend - side * 0.8, 0.55], [bend - side * 0.8, 0.55], [bend + side * 0.8, 0.55], [tip, 1.0]]:
-			st.set_uv(Vector2(0, corner[1]))
-			st.set_normal(Vector3.UP)
-			st.add_vertex(corner[0])
-	return st.commit()
-
-
-func _forest_edge(x: int, y: int) -> bool:
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		var nx := x + d.x
-		var ny := y + d.y
-		if nx >= 0 and ny >= 0 and nx < map.w and ny < map.h and map.tile_at(nx, ny) != MapData.T_TREE:
-			return true
-	return false
-
-
-func _primitive_foliage(key: String, spots: Array, mat: Material) -> void:
-	var trs := []
-	var cols := []
-	var tops := []
-	var top_cols := []
-	for sp in spots:
-		var base: Vector3 = sp[0]
-		var s: float = sp[2]
-		if key == "tree":
-			tops.append(Transform3D(Basis(Vector3.UP, sp[1]).scaled(Vector3(s, s * 1.1, s)), base + Vector3(0, 1.55 * s, 0)))
-			top_cols.append(Color("#2f5d2a").lerp(Color("#4a7a33"), sp[3]))
-			trs.append(Transform3D(Basis().scaled(Vector3(s, s, s)), base + Vector3(0, 0.45 * s, 0)))
-			cols.append(Color("#5a4126"))
-		elif key == "rock":
-			trs.append(Transform3D(Basis(Vector3.UP, sp[1]).scaled(Vector3(s * 0.9, s * 0.55, s * 0.8)), base + Vector3(0, 0.2 * s, 0)))
-			cols.append(Color("#6f726b").lerp(Color("#8a8c84"), sp[3]))
-		else:
-			trs.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 0.5, s * 0.7)), base + Vector3(0, 0.3, 0)))
-			cols.append(Color("#3d6b2e").lerp(Color("#5a8a3a"), sp[3]))
-	if key == "tree":
-		_multimesh(_cyl(0.0, 0.75, 2.4, 7), tops, top_cols, mat)
-		_multimesh(_cyl(0.12, 0.16, 0.9, 5), trs, cols, mat)
-	else:
-		_multimesh(_sphere(0.5), trs, cols, mat)
+	nature.apply_graphics()
 
 
 func _build_base_decor() -> void:
@@ -416,47 +171,25 @@ func _build_base_decor() -> void:
 				effects.fire(brazier.position + Vector3(0, 1.05, 0), 1.0)
 
 
-func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	parent.add_child(mi)
-	return mi
-
-
-func _capsule(r: float, h: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = h
-	m.radial_segments = 12
-	m.rings = 4
-	return m
-
-
-func _box(x: float, y: float, z: float) -> BoxMesh:
-	var m := BoxMesh.new()
-	m.size = Vector3(x, y, z)
-	return m
-
-
-func _sphere(r: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	m.radial_segments = 12
-	m.rings = 6
-	return m
-
-
-func _cyl(top: float, bottom: float, h: float, seg := 12) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = top
-	m.bottom_radius = bottom
-	m.height = h
-	m.radial_segments = seg
-	return m
+# A plain shape for a model that has not been fetched.
+func _placeholder(team: int, width: float, height: float, solid := false) -> Node3D:
+	var root := Node3D.new()
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	root.add_child(body)
+	var mesh: PrimitiveMesh = BoxMesh.new() if solid else CapsuleMesh.new()
+	if solid:
+		mesh.size = Vector3(width, height, width)
+	else:
+		mesh.radius = width / 2.0
+		mesh.height = height
+	var shape := MeshInstance3D.new()
+	shape.mesh = mesh
+	shape.material_override = _mat(Cfg.TEAM_COLORS[team] if team in [0, 1] else NEUTRAL_RING)
+	shape.position.y = height / 2.0
+	body.add_child(shape)
+	root.set_meta("height", height)
+	return root
 
 
 func _rigged(key: String, height: float) -> Node3D:
@@ -473,70 +206,39 @@ func _rigged(key: String, height: float) -> Node3D:
 	return root
 
 
-func _team_ring(root: Node3D, team: int, radius: float, is_me: bool) -> void:
+# A flat ring on the ground around a unit; `strength` is how much it stands out.
+func _ring(root: Node3D, radius: float, color: Color, strength: float, notches := 0.0) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * radius * 2.0
+	quad.orientation = PlaneMesh.FACE_Y
 	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = radius + 0.12
-	tm.outer_radius = radius + 0.2
-	ring.mesh = tm
-	ring.material_override = mats["ring_me"] if is_me else mats["ring%d" % team]
-	ring.position = Vector3(0, 0.03, 0)
-	ring.scale = Vector3(1, 0.1, 1)
+	ring.mesh = quad
+	ring.material_override = mats["ring"]
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position.y = 0.05
+	ring.set_instance_shader_parameter("tint", color)
+	ring.set_instance_shader_parameter("strength", strength)
+	ring.set_instance_shader_parameter("notches", notches)
 	root.add_child(ring)
+	return ring
 
 
 func make_hero(team: int, cls: String, radius: float, is_me: bool) -> Node3D:
 	var key := Models.hero_key(Cfg.TEAM_FACTIONS[team], cls)
 	var model := _rigged(key, Models.HERO_HEIGHT.get(key, 2.0))
-	if model != null:
-		_team_ring(model, team, radius, is_me)
-		return model
-	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	var bulk := 1.25 if cls in ["tank", "bruiser"] else 1.0
-	_part(body, _capsule(radius * bulk, 1.5), mats["team%d" % team], Vector3(0, 0.95, 0))
-	_part(body, _sphere(0.24), mats["skin"], Vector3(0, 1.85, 0))
-	_part(body, _cyl(0.26, 0.28, 0.18), mats["steel"], Vector3(0, 1.98, 0))
-	_part(body, _box(0.62 * bulk, 0.22, 0.38), mats["dark%d" % team], Vector3(0, 1.48, 0))
-	match cls:
-		"tank":
-			_part(body, _cyl(0.5, 0.5, 0.08, 16), mats["steel"], Vector3(-0.55, 1.0, -0.1), Vector3(0, 0, PI / 2))
-			_part(body, _box(0.12, 0.12, 1.1), mats["steel"], Vector3(0.5, 1.0, -0.45))
-		"melee":
-			_part(body, _box(0.08, 0.08, 1.3), mats["steel"], Vector3(0.45, 1.05, -0.55))
-			_part(body, _box(0.08, 0.08, 1.1), mats["steel"], Vector3(-0.45, 1.05, -0.45))
-		"bruiser":
-			_part(body, _cyl(0.06, 0.06, 1.3), mats["wood"], Vector3(0.5, 1.0, -0.4), Vector3(PI / 2, 0, 0))
-			_part(body, _box(0.5, 0.35, 0.3), mats["steel"], Vector3(0.5, 1.0, -1.05))
-		"ranged":
-			_part(body, _cyl(0.03, 0.03, 1.5), mats["wood"], Vector3(-0.45, 1.1, -0.2))
-			_part(body, _cyl(0.12, 0.12, 0.6), mats["wood"], Vector3(0.15, 1.3, 0.3), Vector3(0.3, 0, 0))
-		"mage":
-			_part(body, _cyl(0.04, 0.05, 2.0), mats["wood"], Vector3(0.45, 1.0, -0.15))
-			_part(body, _sphere(0.16), mats["glow%d" % team], Vector3(0.45, 2.05, -0.15))
-			_part(body, _cyl(0.0, 0.32, 0.55), mats["dark%d" % team], Vector3(0, 2.3, 0))
-	_team_ring(root, team, radius, is_me)
-	return root
+	if model == null:
+		model = _placeholder(team, radius * 2.0, 2.0)
+	_ring(model, radius + 0.32, HERO_RING if is_me else Cfg.TEAM_COLORS[team].lightened(0.15), 1.0 if is_me else 0.8, 4.0 if is_me else 0.0)
+	return model
 
 
 func make_levy(team: int) -> Node3D:
 	var faction: String = Cfg.TEAM_FACTIONS[team]
 	var model := _rigged(faction + "/levy", Models.LEVY_HEIGHT[faction])
-	if model != null:
-		_team_ring(model, team, 0.3, false)
-		return model
-	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	_part(body, _capsule(0.24, 0.95), mats["dark%d" % team], Vector3(0, 0.55, 0))
-	_part(body, _sphere(0.15), mats["skin"], Vector3(0, 1.15, 0))
-	_part(body, _cyl(0.16, 0.17, 0.1), mats["steel"], Vector3(0, 1.24, 0))
-	_part(body, _cyl(0.025, 0.025, 1.4), mats["wood"], Vector3(0.28, 0.75, -0.2), Vector3(0.35, 0, 0))
-	_part(body, _cyl(0.0, 0.05, 0.18), mats["steel"], Vector3(0.28, 1.43, -0.45), Vector3(0.35, 0, 0))
-	return root
+	if model == null:
+		model = _placeholder(team, 0.5, 1.2)
+	_ring(model, 0.42, Cfg.TEAM_COLORS[team], 0.4)
+	return model
 
 
 func _building(team: int, kind: String) -> Node3D:
@@ -549,6 +251,7 @@ func _building(team: int, kind: String) -> Node3D:
 	body.name = "Body"
 	root.add_child(body)
 	body.add_child(fit)
+	nature.paint(fit)
 	body.rotation.y = _face_centre(Cfg.BASE_POS[team])
 	root.set_meta("height", Models.bounds(fit).size.y)
 	return root
@@ -561,41 +264,12 @@ func _face_centre(at: Vector2) -> float:
 
 func make_tower(team: int) -> Node3D:
 	var model := _building(team, "watchtower")
-	if model != null:
-		return model
-	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	_part(body, _cyl(0.95, 1.15, 0.6, 8), mats["stone_dark"], Vector3(0, 0.3, 0))
-	_part(body, _cyl(0.7, 0.85, 3.6, 8), mats["stone"], Vector3(0, 2.3, 0))
-	_part(body, _cyl(0.95, 0.85, 0.5, 8), mats["stone_dark"], Vector3(0, 4.3, 0))
-	_part(body, _cyl(0.72, 0.72, 0.25, 8), mats["team%d" % team], Vector3(0, 3.0, 0))
-	var crystal := _part(body, _sphere(0.38), mats["glow%d" % team], Vector3(0, 5.1, 0))
-	crystal.scale = Vector3(0.8, 1.4, 0.8)
-	crystal.name = "Crystal"
-	return root
+	return model if model != null else _placeholder(team, 1.7, WATCHTOWER_HEIGHT, true)
 
 
 func make_keep(team: int) -> Node3D:
 	var model := _building(team, "keep")
-	if model != null:
-		return model
-	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	_part(body, _box(4.6, 0.5, 4.6), mats["stone_dark"], Vector3(0, 0.25, 0))
-	_part(body, _box(3.8, 3.2, 3.8), mats["stone"], Vector3(0, 2.1, 0))
-	for c in [Vector3(-1.9, 0, -1.9), Vector3(1.9, 0, -1.9), Vector3(-1.9, 0, 1.9), Vector3(1.9, 0, 1.9)]:
-		_part(body, _cyl(0.55, 0.6, 4.6, 10), mats["stone"], c + Vector3(0, 2.3, 0))
-		_part(body, _cyl(0.0, 0.7, 1.2, 10), mats["team%d" % team], c + Vector3(0, 5.2, 0))
-	var roof := PrismMesh.new()
-	roof.size = Vector3(4.0, 1.6, 4.0)
-	_part(body, roof, mats["team%d" % team], Vector3(0, 4.5, 0))
-	_part(body, _box(1.0, 1.6, 0.1), mats["dark%d" % team], Vector3(0, 2.6, 1.95))
-	_part(body, _sphere(0.35), mats["gold"], Vector3(0, 5.6, 0))
-	return root
+	return model if model != null else _placeholder(team, 4.6, 5.0, true)
 
 
 func make_unit(team: int, role: String) -> Node3D:
@@ -603,8 +277,8 @@ func make_unit(team: int, role: String) -> Node3D:
 	var info: Dictionary = Cfg.WORKER if role == "worker" else Cfg.SOLDIERS[role]
 	var model := _rigged("%s/%s" % [faction, Cfg.FACTION_UNITS[faction][role]], info["height"])
 	if model == null:
-		model = make_levy(team)
-	_team_ring(model, team, info["radius"], false)
+		model = _placeholder(team, float(info["radius"]) * 2.0, info["height"])
+	_ring(model, float(info["radius"]) + 0.2, Cfg.TEAM_COLORS[team], 0.5)
 	if role == "worker":
 		var sack := Models.fitted("env/gold-sack.glb", 0.42)
 		if sack != null:
@@ -618,14 +292,7 @@ func make_unit(team: int, role: String) -> Node3D:
 func make_struct(team: int, key: String) -> Node3D:
 	var root := _building(team, key)
 	if root == null:
-		root = Node3D.new()
-		var body := Node3D.new()
-		body.name = "Body"
-		root.add_child(body)
-		var w: float = Cfg.STRUCT_SIZE[key]
-		_part(body, _box(w * 0.8, w * 0.6, w * 0.8), mats["stone"], Vector3(0, w * 0.3, 0))
-		_part(body, _box(w * 0.85, 0.3, w * 0.85), mats["team%d" % team], Vector3(0, w * 0.65, 0))
-		root.set_meta("height", w * 0.8)
+		root = _placeholder(team, Cfg.STRUCT_SIZE[key] * 0.8, Cfg.STRUCT_SIZE[key] * 0.8, true)
 	var scaffold := Models.fitted("env/construction-scaffold.glb", 0.0, Cfg.STRUCT_SIZE[key] * 1.05)
 	if scaffold != null:
 		scaffold.name = "Scaffold"
@@ -648,34 +315,21 @@ func make_creep(key: String) -> Node3D:
 	var info: Dictionary = Cfg.CREEPS[key]
 	var model := _rigged("monsters/" + key, info["height"])
 	if model == null:
-		model = Node3D.new()
-		var body := Node3D.new()
-		body.name = "Body"
-		model.add_child(body)
-		_part(body, _sphere(float(info["radius"]) + 0.1), mats["moss"], Vector3(0, float(info["height"]) * 0.45, 0))
-		model.set_meta("height", info["height"])
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = float(info["radius"]) + 0.12
-	tm.outer_radius = float(info["radius"]) + 0.2
-	ring.mesh = tm
-	ring.material_override = mats["ring_creep"]
-	ring.position = Vector3(0, 0.03, 0)
-	ring.scale = Vector3(1, 0.1, 1)
-	model.add_child(ring)
+		model = _placeholder(Cfg.CREEP_TEAM, float(info["radius"]) * 2.0, info["height"])
+	_ring(model, float(info["radius"]) + 0.2, NEUTRAL_RING, 0.5)
 	return model
 
 
 func make_mine() -> Node3D:
+	var fit := Models.fitted("env/gold-mine.glb", 0.0, 4.2)
+	if fit == null:
+		return _placeholder(Cfg.CREEP_TEAM, 2.6, 1.2, true)
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
-	var fit := Models.fitted("env/gold-mine.glb", 0.0, 4.2)
-	if fit != null:
-		body.add_child(fit)
-	else:
-		_part(body, _sphere(1.3), mats["gold"], Vector3(0, 0.6, 0))
+	body.add_child(fit)
+	nature.paint(fit)
 	root.set_meta("height", 2.4)
 	return root
 
@@ -687,18 +341,9 @@ func set_selection(ids: Array) -> void:
 	for v in visuals.values():
 		var ring: Node3D = v["node"].get_node_or_null("Sel")
 		if ring == null and selected.has(v["id"]):
-			var mi := MeshInstance3D.new()
-			var tm := TorusMesh.new()
-			var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE] else float(v["radius"])
-			tm.inner_radius = r + 0.3
-			tm.outer_radius = r + 0.42
-			mi.mesh = tm
-			mi.material_override = mats["ring_sel"]
-			mi.position = Vector3(0, 0.05, 0)
-			mi.scale = Vector3(1, 0.1, 1)
-			mi.name = "Sel"
-			v["node"].add_child(mi)
-			ring = mi
+			var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in STRUCTURES else float(v["radius"])
+			ring = _ring(v["node"], r + 0.38, SELECTED_RING, 1.0, 4.0)
+			ring.name = "Sel"
 		if ring != null:
 			ring.visible = selected.has(v["id"])
 
@@ -873,8 +518,52 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array, 
 	var v := {"node": node, "rig": node.get_meta("rig") if node.has_meta("rig") else null, "kind": kind, "team": team, "target": Vector3.ZERO, "facing": 0.0,
 		"alive": true, "radius": radius, "height": height, "hp": 1.0, "max_hp": 1.0, "stun": false,
 		"lunge": 0.0, "death_t": -1.0, "id": id, "cls": cls, "sub": sub, "progress": 1.0}
+	if v["rig"] != null:
+		_outline(node.get_node("Body"), team == my_team, HERO_RING if id == my_hero_id else Cfg.TEAM_COLORS[my_team].lightened(0.25))
 	visuals[id] = v
 	return v
+
+
+# Lets a unit's own side see its shape through whatever hides it.
+func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var own := mi.get_active_material(i) as BaseMaterial3D
+			if own == null:
+				continue
+			var key := "outline_%s" % (color.to_html(false) if seen_through else "none")
+			if not own.has_meta(key):
+				var mat: BaseMaterial3D = own.duplicate()
+				mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_XRAY if seen_through else BaseMaterial3D.STENCIL_MODE_CUSTOM
+				mat.stencil_reference = UNIT_STENCIL
+				if seen_through:
+					mat.stencil_color = Color(color, 0.62)
+				else:
+					mat.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+					mat.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+				own.set_meta(key, mat)
+			mi.set_surface_override_material(i, own.get_meta(key))
+
+
+# Tells the scenery which units are standing behind it, nearest to the middle of the screen first.
+func _reveal(delta: float) -> void:
+	_reveal_in -= delta
+	var cam := get_viewport().get_camera_3d()
+	if _reveal_in > 0.0 or cam == null:
+		return
+	_reveal_in = REVEAL_EVERY
+	var found := []
+	for v in visuals.values():
+		if v["alive"] and v["kind"] in MOBILE and nature.covered(v["node"].position):
+			var at: Vector3 = v["node"].position
+			var off := cam.unproject_position(at).distance_to(get_viewport().get_visible_rect().size / 2.0)
+			found.append([off - (2000.0 if v["id"] == my_hero_id or selected.has(v["id"]) else 0.0), at, float(v["height"])])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var spots := PackedVector4Array()
+	for f in found.slice(0, Nature.REVEALED):
+		var middle: Vector3 = f[1] + Vector3(0, f[2] * 0.42, 0)
+		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.62))
+	nature.reveal(spots)
 
 
 func _process(delta: float) -> void:
@@ -916,11 +605,6 @@ func _process(delta: float) -> void:
 				var scaffold: Node3D = node.get_node_or_null("Scaffold")
 				if scaffold != null:
 					scaffold.visible = built < 1.0
-			elif v["kind"] == Sim.Kind.TOWER:
-				var crystal := body.get_node_or_null("Crystal") as Node3D
-				if crystal != null:
-					crystal.rotation.y += delta * 1.2
-					crystal.position.y = 5.1 + sin(Time.get_ticks_msec() / 600.0) * 0.12
 		else:
 			v["death_t"] = v["death_t"] + delta
 			var dt2: float = v["death_t"]
@@ -946,6 +630,7 @@ func _process(delta: float) -> void:
 				if dt2 > 3.0:
 					node.visible = false
 	_update_markers(delta)
+	_reveal(delta)
 
 
 func _relation_color(v: Dictionary) -> Color:
@@ -973,7 +658,7 @@ func set_hover(id: int) -> void:
 
 
 func _ring_size(v: Dictionary) -> float:
-	var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE] else float(v["radius"])
+	var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in STRUCTURES else float(v["radius"])
 	return r * 3.4 + 0.8
 
 
@@ -1037,8 +722,9 @@ func _hit_fx(v: Dictionary, amount: int) -> void:
 	var at: Vector3 = v["node"].position + Vector3(0, float(v["height"]) * 0.55, 0)
 	var structure: bool = int(v["kind"]) in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]
 	var shown: bool = int(v["kind"]) == Sim.Kind.HERO or v["id"] == my_hero_id or selected.has(v["id"])
-	effects.hit(at, Color("#d6c7a1") if structure else Color("#ffe2a6"), amount if shown else 0,
-		Color("#f87171") if v["team"] == my_team else Color("#fde68a"))
+	effects.hit(at, Color("#d6c7a1") if structure else Color("#ffe2a6"))
+	if shown:
+		struck.emit(v["id"], amount, HURT_NUMBER if v["team"] == my_team else BLOW_NUMBER)
 	if v["rig"] != null:
 		effects.flash(v["rig"])
 
