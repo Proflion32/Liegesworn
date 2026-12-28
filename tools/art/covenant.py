@@ -741,8 +741,8 @@ def dusk(img):
 def lights(img):
     """How strongly each texel of a painted building shines: its teal windows, lamps and crystals."""
     hsv = np.asarray(Image.fromarray((img * 255).astype(np.uint8)).convert("HSV"), float) / 255
-    teal = (hsv[..., 0] > 0.4) & (hsv[..., 0] < 0.58) & (hsv[..., 1] > 0.35)
-    return np.clip((hsv[..., 2] - 0.42) / 0.3, 0, 1) * teal
+    teal = (hsv[..., 0] > 0.4) & (hsv[..., 0] < 0.61) & (hsv[..., 1] > 0.35)
+    return np.clip((hsv[..., 2] - 0.36) / 0.2, 0, 1) * teal
 
 
 def tile_roof(p, height):
@@ -760,7 +760,7 @@ def tile_roof(p, height):
 
 
 def building(p, name, moons=(), pennants=(), lanterns=(), rings=(), roof=None):
-    p.paint_over(f"covenant/{name}", dusk, lambda img: img * lights(img)[..., None] * 0.8)
+    p.paint_over(f"covenant/{name}", dusk, lambda img: (0.35 * rgb(TEAL) + img) * lights(img)[..., None])
     if roof:
         tile_roof(p, roof)
     weigh = rigid(p, "root")
@@ -778,14 +778,14 @@ def building(p, name, moons=(), pennants=(), lanterns=(), rings=(), roof=None):
 
 BUILDINGS = {
     "keep": {"rings": [(-0.118, 0.318, 0.318, False), (0.165, 0.155, 0.155, False)], "moons": [((0, 0.3, 0), 0.21, 0.05)], "pennants": [((s * 0.21, -0.14, 0.27), 0.075, 0.2, (1, 0, -s * 0.7)) for s in (-1, 1)],
-             "lanterns": [((s * 0.12, -0.19, 0.325), 0.4) for s in (-1, 1)]},
+             "lanterns": [((0.325 * np.sin(a), -0.2, 0.325 * np.cos(a)), 0.55) for a in np.arange(8) * np.pi / 4 + 0.37]},
     "watchtower": {"rings": [(0.095, 0.17, 0.165, True)], "moons": [((0, 0.43, 0), 0.115, 0.026)], "pennants": [((0, 0.05, 0.165), 0.1, 0.32, (1, 0, 0))],
-                   "lanterns": [((s * 0.095, 0.02, 0.175), 0.4) for s in (-1, 1)]},
+                   "lanterns": [((x, 0.02, z), 0.5) for x in (-0.165, 0.165) for z in (-0.165, 0.165)]},
     "barracks": {"moons": [((0, 0.29, 0), 0.11, 0.03)], "pennants": [((x, -0.07, 0.33), 0.085, 0.2, (1, 0, 0)) for x in (-0.36, 0.05, 0.36)],
                  "lanterns": [((x, -0.17, 0.35), 0.55) for x in (-0.22, -0.02)]},
     "workshop": {"lanterns": [((s * 0.14, -0.13, 0.27), 0.5) for s in (-1, 1)]},
-    "tower": {"moons": [((0, 0.4, 0), 0.12, 0.028)]},
-    "supply": {"roof": 0.29}, "shrine": {},
+    "tower": {"moons": [((0, 0.4, 0), 0.12, 0.028)], "lanterns": [((s * 0.12, 0.17, 0), 0.5) for s in (-1, 1)]},
+    "supply": {"roof": 0.29, "lanterns": [((x, 0.2, z), 0.5) for x in (-0.17, 0.17) for z in (-0.16, 0.16)]}, "shrine": {},
 }
 PROPS = {f"covenant/{name}": partial(building, name=name, **extras) for name, extras in BUILDINGS.items()}
 PROPS |= {f"covenant/dress/{name}": build for name, build in (
