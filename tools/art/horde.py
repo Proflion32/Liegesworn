@@ -456,7 +456,7 @@ def lerp(a, b, t):
     return a + (b - a) * (t[..., None] if np.ndim(t) else t)
 
 
-SIZES = {"fur": 256, "mane": 256, "hide": 512, "loin": 256, "kilt": 512, "leather": 256, "horn": 128, "bone": 128, "iron": 256, "plait": 128, "wood": 256,
+SIZES = {"fur": 256, "mane": 256, "hide": 512, "loin": 256, "kilt": 512, "leather": 256, "horn": 128, "bone": 128, "iron": 256, "lacquer": 256, "plait": 128, "wood": 256,
          "wrapping": 256, "ember": 128, "drumskin": 256, "stone": 128, "feather": 128, "blade": 256, "magma": 256, "flame": 128, "dark": 32}
 
 
@@ -513,7 +513,7 @@ def swatch(name, spec, side):
         img = lerp(rgb("#b79c6e"), rgb("#f0e4c6"), np.clip(broad * 0.8 + 0.4 * fine, 0, 1))
         img[(np.abs(noise(side, 7, 18) - 0.5) < 0.018)] *= 0.62
         rough = 0.65
-    elif name == "iron":
+    elif name in ("iron", "lacquer"):
         base = rgb(c.get("metal", "#66707e"))
         img = base * (0.66 + 0.52 * broad + 0.2 * noise(side, 3, 19, (12, 2)))[..., None]
         rust = np.clip((noise(side, 9, 20) - 0.62) * 5, 0, 1) * 0.55
@@ -523,6 +523,10 @@ def swatch(name, spec, side):
         nick = noise(side, 26, 21) > 0.9
         img[nick] = np.clip(img[nick] * 1.5, 0, 1)
         height, rough, metal = broad * 0.5 + nick * 0.3, 0.46, 0.35
+        if name == "lacquer":
+            worn = np.clip((noise(side, 13, 27) + edge * 0.45 - 0.72) * 9, 0, 1)
+            coat = rgb("#b3281a") * (0.72 + 0.45 * broad + 0.16 * noise(side, 4, 28, (1, 9)))[..., None]
+            img, metal = lerp(coat, img, worn), 0.12
     elif name == "plait":
         base = rgb(c["hair"])
         weave = np.abs(((v * 14 + np.abs(u * 4 % 2 - 1) * 1.2) % 1) * 2 - 1)
@@ -743,18 +747,37 @@ MARKS = {f.__name__: f for f in (under_fur, mask, sockets, teeth, eye_band, chee
 
 # Heroes -------------------------------------------------------------------------------------------------------------
 
-def fur_boots(h, flesh, top=0.03, swatch="fur", straps=True):
-    """Hide boots with a shaggy cuff and crossed thongs."""
+def fur_boots(h, flesh, top=0.03, swatch="fur", straps=True, foot=1.0):
+    """Hide boots with a shaggy cuff and thongs; `foot` is how far down the shin they reach."""
     for s in "lr":
-        wrap(h, flesh, "calf", s, [(top, -0.004), (top, 0.02), (0.4, 0.02), (0.75, 0.018), (0.98, 0.02), (1.0, 0.0)], "leather")
+        wrap(h, flesh, "calf", s, [(top, -0.004), (top, 0.02), (0.4 * foot, 0.02), (0.75 * foot, 0.018), (0.98 * foot, 0.02), (foot, 0.0)], "leather")
         inner = Flesh(h)
         start, end, _ = limb(h, "calf", s)
         t = (inner.pos - start) @ (end - start) / ((end - start) @ (end - start))
         mine = inner.of("calf_" + s)
         pelt(h, inner, mine & (np.abs(t - top - 0.1) < 0.1), 0.11, 0.02, 0.021, swatch, lift=0.5, seed=3)
         if straps:
-            for y in (0.5, 0.68, 0.86):
+            for y in np.array([0.5, 0.68, 0.86]) * foot:
                 wrap(h, inner, "calf", s, cuff(y, y + 0.07, 0.036, 0.012), "wrapping", 16)
+
+
+def bare_feet(h):
+    """Feet of flesh in place of shoes."""
+    top = h.at("calf_l")[1] * 0.8
+    h.add(h.base, lambda n: "uper" in n, lambda p: p[:, 1] < top)
+
+
+def claw_toes(h, count=3):
+    """Iron caps with horn claws over the toes."""
+    for s in "lr":
+        ball, sole = h.at("ball_" + s), h.at("foot_" + s)
+        ahead = np.array([0, 0, 1.0])
+        turned(h, ball + [0, 0.028, -0.03], ahead, [(0.062, 0), (0.07, 0.006), (0.068, 0.05), (0.052, 0.1), (0.001, 0.125)], "iron", "ball_" + s, 14, 1.0, (0, 1, 0))
+        for k in range(count):
+            x = (k - (count - 1) / 2) * 0.042
+            root = ball + [x, 0.03, 0.06 - abs(x) * 0.5]
+            horn(h, [root, root + [x * 0.2, 0.02, 0.05], root + [x * 0.4, -0.02, 0.1]], 0.019, "horn", "ball_" + s, 1, 8)
+        turned(h, sole + [0, 0.02, 0.0], UP, [(0.07, 0), (0.08, 0.008), (0.078, 0.05), (0.066, 0.055)], "iron", "foot_" + s, 14)
 
 
 def mantle(h, flesh, length, width, gap, low=0.02, arm=0.3, parted=None, swatch="fur", seed=1, lift=0.4):
@@ -800,10 +823,11 @@ def whiskers(h, length, width, count, spread=1.0, top=0.0, swatch="mane", seed=7
 
 def grunt(h):
     """The wall that walks: an ox of a man under a yoke of great horns."""
+    bare_feet(h)
     flesh = Flesh(h)
     head = h.at("Head")
     cap(h, flesh, 0.24, 0.018, "iron", back=-0.25)
-    brim(h, flesh, 0.24, -0.25, 0.03, "leather")
+    brim(h, flesh, 0.24, -0.25, 0.03, "lacquer")
     slab(h, head + [0, 0.1, 0.135], np.eye(3), (0.014, 0.05, 0.01), "iron", "Head")
     for s in (-1, 1):
         root = head + [s * 0.1, 0.165, -0.015]
@@ -820,7 +844,17 @@ def grunt(h):
         wrap(h, flesh, "forearm", s, [(0.18, -0.004), (0.18, 0.02), (0.5, 0.022), (0.9, 0.02), (0.92, -0.004)], "leather")
         for t in (0.22, 0.52, 0.8):
             wrap(h, flesh, "forearm", s, cuff(t, t + 0.1, 0.032, 0.02), "iron")
-    fur_boots(h, flesh)
+    fur_boots(h, flesh, foot=0.72)
+
+
+def cloak(h, length):
+    """A torn war cloak hung from the shoulders."""
+    top, wide = h.at("neck_01")[1] - 0.05, h.at("upperarm_l")[0]
+    s = np.linspace(-1, 1, 25)
+    hem = length * (1 - 0.13 * np.abs((s * 4.5) % 1 * 2 - 1) - 0.07 * np.sin(s * 5) ** 2)
+    rows = [np.stack([s * wide * (0.82 + 0.38 * t), top - hem * t - 0.03 * s ** 2, -0.2 - 0.06 * t + 0.06 * s ** 2 * (1 - t) + 0.016 * t * np.cos(s * 16)], 1)
+            for t in np.linspace(0, 1, 15)]
+    cloth(h, "Cape", "spine_03", rows, "kilt", 4, 4, False)
 
 
 def warchief(h):
@@ -833,6 +867,7 @@ def warchief(h):
     for i, s in enumerate((-1, 1)):
         braid(h, [head + [s * 0.03, -0.03, 0.09], head + [s * 0.045, -0.12, 0.135], head + [s * 0.05, -0.24, 0.145]], 0.017, "plait", f"Hair{7 + i}", tie="iron", links=2)
     mantle(h, flesh, 0.17, 0.025, 0.027, 0.07, 0.3, 0.1)
+    cloak(h, 0.74)
     back = chest + [0, 0.02, -0.17]
     slab(h, back + [0, 0.02, -0.03], np.eye(3), (0.19, 0.035, 0.03), "wood", "spine_03")
     slab(h, back + [0, 0.15, -0.03], np.eye(3), (0.23, 0.035, 0.03), "wood", "spine_03")
@@ -915,7 +950,7 @@ def bruiser(h):
     arm = weights_of(h, upperarm_l=0.6, clavicle_l=0.4)
     axis = np.array([0.72, 0.7, 0.0])
     big = shoulder + [-0.02, 0.0, 0.0]
-    turned(h, big, axis, [(0.19, 0.0), (0.205, 0.0), (0.205, 0.028), (0.185, 0.085), (0.135, 0.135), (0.07, 0.16), (0.001, 0.166)], "iron", arm, 24)
+    turned(h, big, axis, [(0.19, 0.0), (0.205, 0.0), (0.205, 0.028), (0.185, 0.085), (0.135, 0.135), (0.07, 0.16), (0.001, 0.166)], "lacquer", arm, 24)
     turned(h, big, axis, [(0.195, -0.012), (0.217, -0.01), (0.217, 0.022), (0.2, 0.026)], "leather", arm, 24)
     a, u, v = frame(axis)
     for r, k, tall in ((0.0, 1, 0.21), (0.125, 5, 0.15)):
@@ -942,6 +977,7 @@ def bruiser(h):
             turned(h, start + (end - start) * t + [0, 0.02, -0.095], [0, 0.2, -1], [(0.022, -0.01), (0.017, 0.02), (0.001, 0.075)], "horn", "lowerarm_" + s, 8)
     wrap(h, flesh, "upperarm", "r", cuff(0.4, 0.62, 0.016, 0.03), "wrapping")
     fur_boots(h, flesh)
+    claw_toes(h)
 
 
 def bonemender(h):
@@ -1002,7 +1038,8 @@ def levy(h):
     whiskers(h, 0.06, 0.018, 7)
     skirt(h, flesh, "hide", 0.34, 0.4, 6, 0.05)
     belt(h, flesh, 0.02, 0.09, "leather", 0.034)
-    strap(h, flesh, (h.at("pelvis")[1] + 0.12, chest[1] + 0.14), (0.13, -0.11), "leather", 0.03)
+    band(h, flesh, head + [0, 0.12, -0.015], head + [0, 0.155, -0.015], cuff(0, 1, 0.018, 0.15), "wrapping", ("Head",), 22)
+    strap(h, flesh, (h.at("pelvis")[1] + 0.12, chest[1] + 0.14), (0.13, -0.11), "loin", 0.055)
     for s in "lr":
         wrap(h, flesh, "forearm", s, cuff(0.3, 0.9, 0.012, 0.03), "wrapping")
         wrap(h, flesh, "calf", s, cuff(0.05, 0.98, 0.016, 0.03), "leather")
@@ -1037,6 +1074,7 @@ def worker(h):
 
 def brawler(h):
     """Fists first: a red ridge of hair, clawed chest paint and wrapped knuckles."""
+    bare_feet(h)
     flesh = Flesh(h)
     chest = h.at("spine_03")
     crest(h, 9, (0.95, 2.9), 0.085, 0.024, 3, droop=0.0, lean=0.1)
@@ -1046,8 +1084,8 @@ def brawler(h):
     turned(h, surface_at(flesh, 0, h.at("pelvis")[1] + 0.1, True, 0.04), [0, 0, 1], [(0.055, 0), (0.06, 0.012), (0.045, 0.02), (0.02, 0.026), (0.001, 0.03)], "iron", flesh.weigh, 14)
     for s in "lr":
         wrap(h, flesh, "forearm", s, cuff(0.3, 0.98, 0.014, 0.03), "wrapping")
-        wrap(h, flesh, "calf", s, cuff(0.05, 0.98, 0.016, 0.03), "leather")
-        wrap(h, flesh, "calf", s, cuff(0.5, 0.6, 0.028, 0.014), "wrapping", 16)
+        wrap(h, flesh, "calf", s, cuff(0.35, 0.92, 0.014, 0.03), "wrapping")
+        wrap(h, flesh, "calf", s, cuff(0.32, 0.42, 0.022, 0.014), "leather", 16)
     for t in (0.35, 0.58):
         wrap(h, flesh, "forearm", "l", cuff(t, t + 0.12, 0.028, 0.02), "iron")
     p = flesh.pos
@@ -1094,7 +1132,7 @@ def charger(h):
         horn(h, coil, 0.058, "horn", "Head", 9, 12)
         shoulder, side = h.at("upperarm_l") * [s, 1, 1], "l" if s > 0 else "r"
         arm = weights_of(h, **{"upperarm_" + side: 0.6, "clavicle_" + side: 0.4})
-        turned(h, shoulder + [-s * 0.02, 0, 0], [s * 0.75, 0.66, 0], [(0.15, 0), (0.165, 0), (0.165, 0.025), (0.145, 0.075), (0.09, 0.115), (0.001, 0.13)], "iron", arm, 20)
+        turned(h, shoulder + [-s * 0.02, 0, 0], [s * 0.75, 0.66, 0], [(0.15, 0), (0.165, 0), (0.165, 0.025), (0.145, 0.075), (0.09, 0.115), (0.001, 0.13)], "lacquer", arm, 20)
         turned(h, shoulder + [s * 0.065, 0.085, 0], [s * 0.75, 0.66, 0], [(0.03, 0), (0.024, 0.03), (0.001, 0.1)], "horn", arm, 9)
     whiskers(h, 0.12, 0.024, 8)
     mantle(h, flesh, 0.13, 0.026, 0.032, 0.08, 0.1)
@@ -1153,7 +1191,7 @@ def ravager(h):
         shoulder = h.at("upperarm_l") * [s, 1, 1]
         arm = weights_of(h, **{"upperarm_" + side: 0.6, "clavicle_" + side: 0.4})
         way = np.array([s * 0.78, 0.62, 0])
-        turned(h, shoulder, way, [(0.105, 0), (0.12, 0), (0.12, 0.02), (0.1, 0.06), (0.05, 0.085), (0.001, 0.09)], "iron", arm, 18)
+        turned(h, shoulder, way, [(0.105, 0), (0.12, 0), (0.12, 0.02), (0.1, 0.06), (0.05, 0.085), (0.001, 0.09)], "lacquer", arm, 18)
         for k in (-1, 0, 1):
             root = shoulder + way * 0.07 + [0, 0.02, 0.055 * k]
             horn(h, [root, root + way * 0.08 + [0, 0, 0.02 * k], root + way * 0.13 + [0, 0.06, 0.03 * k]], 0.024, "horn", arm, seg=8)
@@ -1169,6 +1207,7 @@ def ravager(h):
 
 def hurler(h):
     """A quarryman with a load of boulders strapped to his back."""
+    bare_feet(h)
     flesh = Flesh(h)
     head, chest = h.at("Head"), h.at("spine_03")
     whiskers(h, 0.2, 0.028, 9)
@@ -1180,13 +1219,13 @@ def hurler(h):
     for at, size in (((0, -0.1, 0.02), 0.15), ((-0.12, 0.08, 0.03), 0.12), ((0.12, 0.07, 0.02), 0.125), ((0, 0.2, 0.03), 0.1)):
         rock(h, pack + at, size, "spine_03", rng)
     for s in (-1, 1):
-        strap(h, flesh, (h.at("pelvis")[1] + 0.2, chest[1] + 0.14), (s * 0.15, s * 0.14), "leather", 0.03)
+        strap(h, flesh, (h.at("pelvis")[1] + 0.2, chest[1] + 0.14), (s * 0.15, s * 0.14), "loin", 0.034)
     for s in "lr":
         wrap(h, flesh, "forearm", s, cuff(0.2, 0.96, 0.016, 0.03), "wrapping")
         wrap(h, flesh, "forearm", s, cuff(0.72, 0.92, 0.028, 0.03), "leather")
         wrap(h, flesh, "upperarm", s, cuff(0.6, 0.72, 0.016, 0.03), "leather")
-        wrap(h, flesh, "calf", s, cuff(0.05, 0.98, 0.018, 0.03), "leather")
-        for t in (0.25, 0.6):
+        wrap(h, flesh, "calf", s, cuff(0.05, 0.74, 0.018, 0.03), "leather")
+        for t in (0.2, 0.5):
             wrap(h, flesh, "calf", s, cuff(t, t + 0.1, 0.03, 0.014), "wrapping", 16)
 
 
@@ -1198,7 +1237,7 @@ UNITS = {
                   "thigh": (1.25, 0.86, 1.25), "calf": (1.3, 0.88, 1.3), "foot": (1.45, 1.2, 1.2)},
         "shift": {"neck": (0, -0.01, 0.03), "thigh": (0.03, 0, 0)},
         "face": [((0.05, 0.0, 0.03), 0.045, (0.014, 0, 0)), ((0, 0.125, 0.09), 0.035, (0, -0.006, 0.012)), ((0, 0.07, 0.11), 0.022, (0, -0.002, 0.01)), ((0, -0.02, 0.08), 0.035, (0, -0.01, 0.012))],
-        "paint": [("#3d2c23", "under_fur", 0.07, 0.3), ("#e8dcc2", "belly_ribs"), ("#a5301f", "eye_band"), ("#e8dcc2", "arm_rings", 1, 2)]},
+        "paint": [("#8a745a", "under_fur", 0.07, 0.3), ("#e8dcc2", "belly_ribs"), ("#a5301f", "eye_band"), ("#e8dcc2", "arm_rings", 1, 2)]},
     "horde/warchief": {
         "dress": warchief,
         "build": {"hips": (1.08, 1, 1.1), "belly": (1.12, 1.02, 1.14), "chest": (1.28, 1.05, 1.24), "shoulder": (1.28, 1.1, 1.15), "upperarm": (1.02, 1.34, 1.34),
@@ -1206,7 +1245,7 @@ UNITS = {
                   "thigh": (1.15, 0.97, 1.15), "calf": (1.15, 0.97, 1.15), "foot": (1.3, 1.1, 1.12)},
         "shift": {"neck": (0, 0, 0.015), "thigh": (0.015, 0, 0)},
         "face": [((0.045, -0.01, 0.04), 0.04, (0.01, -0.003, 0)), ((0, 0.125, 0.09), 0.04, (0, -0.004, 0.011)), ((0, 0.075, 0.115), 0.02, (0, -0.006, 0.013)), ((0.05, 0.065, 0.06), 0.022, (0.006, 0, 0.006))],
-        "paint": [("#2f2524", "under_fur", 0.08, 0.27, 0.12), ("#2a1713", "half_face", -1), ("ember", "chest_claws", 1), ("#2a1713", "arm_rings", -1, 3), ("ember", "cheek_bars", 0.03, 0.004, 0.0, 0.07)]},
+        "paint": [("#5e1a12", "under_fur", 0.08, 0.27, 0.12), ("#2a1713", "half_face", -1), ("ember", "chest_claws", 1), ("#2a1713", "arm_rings", -1, 3), ("ember", "cheek_bars", 0.03, 0.004, 0.0, 0.07)]},
     "horde/slinger": {
         "dress": slinger,
         "build": {"hips": (1.04, 1, 1.02), "belly": (0.98, 1.02, 0.98), "chest": (1.06, 1.0, 1.02), "shoulder": (1.14, 1, 1), "upperarm": (1.02, 1.12, 1.12),

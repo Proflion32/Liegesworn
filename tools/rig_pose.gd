@@ -32,6 +32,10 @@ const HOLDS := {
 	"low": [Vector3(0.28, -0.75, 0.2), Vector3(-0.5, -0.12, 0.85)],
 	"drum": [Vector3(0.7, -0.35, 0.62), Vector3(-0.6, 0.62, 0.5)],
 	"drumhigh": [Vector3(0.6, 0.2, 0.45), Vector3(-0.35, 0.85, 0.35)],
+	"maulhigh": [Vector3(0.12, 0.42, 0.25), Vector3(0.15, 0.55, -0.8)],
+	"mauldown": [Vector3(0.05, -0.62, 0.62), Vector3(0.0, -0.4, 0.92)],
+	"maulright": [Vector3(0.5, -0.3, 0.25), Vector3(0.9, 0.25, -0.3)],
+	"maulleft": [Vector3(-0.1, -0.5, 0.6), Vector3(-0.75, -0.15, 0.65)],
 	"drumhead": [Vector3(0.62, -0.42, 0.72), Vector3(-0.85, -0.1, 0.52)],
 }
 # Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, and the way it faces.
@@ -84,6 +88,8 @@ var padding := 0.0
 var long_robe := false
 # Extra room kept round the chest and head for furs, helmets and horns.
 var bulk := 0.0
+# Whether an empty hand is a fist.
+var fists := false
 
 var _root: String
 var _grips := {}
@@ -154,7 +160,7 @@ func blend(a: Dictionary, b: Dictionary, weight: float, bones: Array) -> Diction
 func settle(a: Dictionary, rest: Dictionary, weight: float) -> Dictionary:
 	var out := blend(a, rest, weight, a.keys().filter(func(k: String) -> bool: return a[k] is Quaternion))
 	out["hips"] = (a["hips"] as Vector3).lerp(rest["hips"], weight)
-	for key in ["hold", "aim", "cover"]:
+	for key in ["hold", "aim", "cover", "free"]:
 		if a.has(key) and rest.has(key):
 			out[key] = range(a[key].size()).map(func(i: int): return lerp(a[key][i], rest[key][i], weight))
 		elif weight > 0.5 and rest.has(key):
@@ -165,7 +171,7 @@ func settle(a: Dictionary, rest: Dictionary, weight: float) -> Dictionary:
 
 
 # Applies a recipe's posture: "lean" bends the back forward, "turn" adds degrees to single bones, "hold" places the
-# weapon, and "point" only turns the hand to aim it.
+# weapon, "free" the empty hand, and "point" only turns the hand to aim it.
 func adjust(pose: Dictionary, spec: Dictionary) -> Dictionary:
 	var turns: Dictionary = spec.get("turn", {}).duplicate()
 	if spec.has("lean"):
@@ -177,6 +183,8 @@ func adjust(pose: Dictionary, spec: Dictionary) -> Dictionary:
 	if spec.has("hold"):
 		var h: Array = HOLDS[spec["hold"]]
 		pose["hold"] = [h[0], h[1], 0.0]
+	if spec.has("free"):
+		pose["free"] = [Vector3(spec["free"][0], spec["free"][1], spec["free"][2])]
 	if spec.has("point"):
 		pose["point"] = Vector3(spec["point"][0], spec["point"][1], spec["point"][2]).normalized()
 	if spec.has("aim"):
@@ -286,6 +294,8 @@ func _pose(pose: Dictionary) -> void:
 		_set_basis(skeleton.find_bone("RightHand"), _hand_basis(forearm, _axes() * (pose["point"] as Vector3)))
 	elif pose.has("hold"):
 		_hold(pose["hold"][0], pose["hold"][1], pose["hold"][2])
+	if pose.has("free"):
+		_free(pose["free"][0])
 	if pose.has("cover"):
 		_cover(pose["cover"][0], pose["cover"][1], pose["cover"][2])
 
@@ -304,6 +314,15 @@ func _cover(at: Vector3, facing: Vector3, shove: float) -> void:
 	var hand := Basis(-up, out.cross(up), -out)
 	var centre := between + (_axes() * at + out * shove * SHOVE) * _arm_length("Left")
 	_reach("Left", centre - hand * (_grips["Left"] as Vector3), _axes() * Vector3(-0.7, -1.0, 0.0), hand)
+
+
+# Puts the empty left hand at `at`, from between the shoulders in arm lengths, the elbow out and the thumb up.
+func _free(at: Vector3) -> void:
+	var between := (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+	var target := between + _axes() * at * _arm_length("Left")
+	var pole := _axes() * Vector3(-1.0, -0.35, -0.5)
+	for i in 2:
+		_reach("Left", target, pole, _hand_basis((_at("LeftHand") - _at("LeftLowerArm")).normalized(), Vector3.DOWN))
 
 
 func _hold(rear: Vector3, dir: Vector3, thrust: float) -> void:
@@ -588,7 +607,7 @@ func load_track(anim: Animation, gone: float, back: float) -> void:
 
 func _close_hands(anim: Animation) -> void:
 	for side in ["Left", "Right"]:
-		var full: bool = held.any(func(e: Array) -> bool: return e[0] == side) or two_handed or held.is_empty()
+		var full: bool = held.any(func(e: Array) -> bool: return e[0] == side) or two_handed or fists or held.is_empty()
 		for finger in FINGERS:
 			var b := skeleton.find_bone(side + finger)
 			var curl := Quaternion(Vector3.RIGHT, deg_to_rad((HELD_CURL if full else LOOSE_CURL) * FINGERS[finger]))
