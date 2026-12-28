@@ -467,8 +467,8 @@ respawn_2.ogg	vcl: sus_E5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav; vcl: BDrumNew
 learn_1.ogg	krp: book_flip_1.ogg; vcl: sus_C5_r01_main.wav
 learn_2.ogg	krp: book_flip_2.ogg; vcl: sus_C5_r01_main.wav
 learn_3.ogg	krp: book_flip_3.ogg; vcl: sus_C5_r01_main.wav
-recall_1.ogg	win: wings_flap_large.flac; vcl: glass1_D#4_Slow_1_Main.wav; vcl: sus_C4_r01_main.wav; vcl: sus_C5_r01_main.wav
-recall_2.ogg	win: wings_flap_large.flac; vcl: glass2_F#4_Slow_1_Main.wav; vcl: sus_C4_r01_main.wav; vcl: sus_C5_r01_main.wav
+recall_1.ogg	win: wings_flap_large.flac; vcl: glass1_D#4_Slow_1_Main.wav; vcl: sus_C5_r01_main.wav
+recall_2.ogg	win: wings_flap_large.flac; vcl: glass2_F#4_Slow_1_Main.wav; vcl: sus_E5_r01_main.wav
 cast_steel_1.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
 cast_steel_2.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
 cast_steel_3.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
@@ -478,10 +478,10 @@ cast_bell_1.ogg	tex: Spear Swing.wav; vcl: chimes_C4_ff_rr2.wav
 cast_bell_2.ogg	tex: Spear Swing.wav; vcl: chimes_C4_ff_rr2.wav
 cast_bell_3.ogg	tex: Spear Swing.wav; vcl: chimes_C4_ff_rr2.wav
 cast_bell_4.ogg	tex: Spear Swing.wav; vcl: chimes_C4_ff_rr2.wav
-cast_holy_1.ogg	vcl: BellTree_Stroke_10_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
-cast_holy_2.ogg	vcl: BellTree_Stroke_1_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
-cast_holy_3.ogg	vcl: BellTree_Stroke_3_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
-cast_holy_4.ogg	vcl: BellTree_Stroke_4_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
+cast_holy_1.ogg	vcl: glass1_D#4_Slow_1_Main.wav; vcl: BellTree_Stroke_10_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
+cast_holy_2.ogg	vcl: glass3_A#4_Slow_1_Main.wav; vcl: BellTree_Stroke_1_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
+cast_holy_3.ogg	vcl: glass1_D#4_Slow_1_Main.wav; vcl: BellTree_Stroke_3_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
+cast_holy_4.ogg	vcl: glass3_A#4_Slow_1_Main.wav; vcl: BellTree_Stroke_4_Mid.wav; vcl: sus_C5_r01_main.wav; vcl: chimes_C4_ff_rr2.wav
 cast_shield_1.ogg	kim: impact_plank_medium_000.ogg; kim: impact_plate_heavy_000.ogg; vcl: chimes_C4_ff_rr2.wav
 cast_shield_2.ogg	kim: impact_plank_medium_002.ogg; kim: impact_plate_heavy_001.ogg; vcl: chimes_C4_ff_rr2.wav
 cast_shield_3.ogg	kim: impact_plank_medium_004.ogg; kim: impact_plate_heavy_002.ogg; vcl: chimes_C4_ff_rr2.wav
@@ -596,9 +596,9 @@ spell_zone_3.ogg	fir: fire.wav; riv: VistulaShort_0.mp3
 spell_summon_1.ogg	win: wings_flap_large.flac; bou: move_boulder_0.ogg; vcl: BDrumNew_hit_v5_rr1_Sum.wav; vcl: HDrumL_HitMuted_v3_rr1_Sum.wav
 spell_summon_2.ogg	win: wings_flap_large.flac; bou: move_boulder_0.ogg; vcl: BDrumNew_hit_v7_rr1_Sum.wav; vcl: HDrumL_Hit_v3_rr2_Sum.wav
 spell_summon_3.ogg	win: wings_flap_large.flac; bou: move_boulder_0.ogg; vcl: BDrumNew_hit_v5_rr1_Sum.wav; vcl: HDrumL_Hit_v3_rr1_Sum.wav
-warning_1.ogg	vcl: sus_C4_r01_main.wav
-warning_2.ogg	vcl: sus_E4_r01_main.wav
-warning_3.ogg	vcl: sus_C4_r01_main.wav
+warning_1.ogg	vcl: bassdrum_roll_fast_mf.wav
+warning_2.ogg	vcl: bassdrum_roll_fast_mp.wav
+warning_3.ogg	vcl: bassdrum_roll_fast_mf.wav
 sting_kill_1.ogg	kim: impact_plate_heavy_000.ogg; med: Norse Sword Katana Blade on Blade.wav; vcl: BDrumNew_hit_v5_rr1_Sum.wav; vcl: BDrumNew_hit_v7_rr1_Sum.wav; vcl: HDrumL_HitMuted_v3_rr1_Sum.wav; vcl: HDrumL_Hit_v3_rr1_Sum.wav
 sting_kill_2.ogg	kim: impact_plate_heavy_001.ogg; med: Norse Sword Katana Blade on Blade.wav; vcl: BDrumNew_hit_v5_rr2_Sum.wav; vcl: BDrumNew_hit_v7_rr1_Sum.wav; vcl: HDrumL_Hit_v3_rr1_Sum.wav; vcl: HDrumL_Hit_v3_rr2_Sum.wav
 sting_kill_3.ogg	kim: impact_plate_heavy_002.ogg; med: Norse Sword Katana Blade on Blade.wav; vcl: BDrumNew_hit_v7_rr1_Sum.wav; vcl: HDrumL_HitMuted_v3_rr1_Sum.wav; vcl: HDrumL_Hit_v3_rr1_Sum.wav
