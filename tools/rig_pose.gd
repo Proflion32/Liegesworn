@@ -65,7 +65,7 @@ const TOLERANCE := 0.015
 # The most, in radians, that a wrist bends to clear the body; anything left is shown in the report.
 const WRIST := 0.9
 # How much further out than the foot a long robe swings, in radians.
-const LONG_ROBE_EASE := 0.06
+const LONG_ROBE_EASE := 0.15
 const STEPS := [0.45, 0.22, 0.1, 0.05]
 
 # No correction: turns of the hand, then of the upper arm.
