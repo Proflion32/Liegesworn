@@ -92,10 +92,7 @@ func _measure(game, at: float) -> void:
 
 
 func _check_bank() -> void:
-	var files := {}
-	for file in ResourceLoader.list_directory(Bank.DIR):
-		if file.ends_with(".ogg") and FileAccess.file_exists(Bank.DIR + file):
-			files[file.get_basename().rsplit("_", true, 1)[0]] = true
+	var files := _sounds()
 	for sound: String in files:
 		if Bank.mix(sound).most == 1 and Bank.mix(sound).worth == 0:
 			_fail("no place in the mix for " + sound)
@@ -109,17 +106,24 @@ func _check_bank() -> void:
 				_fail("%s asks for %s, which has no file" % [script, sound])
 
 
+func _sounds() -> Dictionary:
+	var out := {}
+	for file in ResourceLoader.list_directory(Bank.DIR):
+		if file.ends_with(".ogg") and FileAccess.file_exists(Bank.DIR + file):
+			out[file.get_basename().rsplit("_", true, 1)[0]] = true
+	return out
+
+
 # Fills every voice with small sounds, then asks for one of the player's own.
 func _check_crowding() -> void:
 	var sfx = load("res://scripts/sfx.gd").new()
 	root.add_child(sfx)
 	var outcomes := []
 	sfx.decided.connect(func(_sound: String, outcome: String) -> void: outcomes.append(outcome))
-	for family in ["step_grass", "step_dirt", "step_stone", "step_paw", "wear_plate", "wear_leather", "wear_cloth", "mine_pick", "build_hammer", "swing_light"]:
-		for i in 6:
-			sfx.play(family, Vector3.ZERO)
-			await create_timer(0.02).timeout
-			sfx._last.clear()
+	for family: String in Bank.FAMILIES:
+		for sound: String in _sounds():
+			if sound.begins_with(family):
+				sfx.play(sound, Vector3.ZERO)
 	var before: int = sfx.busy()
 	sfx.play("blade_armour", Vector3.ZERO, 0.0, true)
 	if outcomes[-1] != "played":
