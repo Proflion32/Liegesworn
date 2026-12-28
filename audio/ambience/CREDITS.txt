@@ -30,8 +30,6 @@ bou = Moving boulder, by themightyglider. https://opengameart.org/content/moving
     licence seen: CC0 on the page
 fir = Fireplace Sound Loop, by PagDev. https://opengameart.org/content/fireplace-sound-loop
     licence seen: CC0 on the page
-stf = Fire Staff Sound Effects, by LEGIT Audio. https://opengameart.org/content/fire-staff-sound-effects
-    licence seen: CC0 on the page
 man = Man hurt sounds, by Aharabada. https://opengameart.org/content/man-hurt-sounds
     licence seen: CC0 on the page
 pai = Pain sounds, by EmoPreben. https://opengameart.org/content/pain-sounds-by-emopreben
@@ -43,8 +41,6 @@ bar = Dog barking, by HaelDB. https://opengameart.org/content/dog-barking-mono
 dog = Dog grunt, by qubodup. https://opengameart.org/content/dog-grunt
     licence seen: CC0 on the page
 bea = Bear growls, by U.S. Fish & Wildlife Service, posted by AntumDeluge. https://opengameart.org/content/bear-growls
-    licence seen: CC0 on the page
-moo = Baby Animals, by Technopeasant. https://opengameart.org/content/baby-animals-sounds-pack
     licence seen: CC0 on the page
 cro = Crow caw, by zeroisnotnull. https://opengameart.org/content/crow-caw
     licence seen: CC0 on the page
@@ -77,8 +73,6 @@ can = Cannon hit wall, by Thimras. https://opengameart.org/content/cannon-hit-wa
 imp = Impact, by qubodup. https://opengameart.org/content/impact
     licence seen: CC0 on the page
 dru = Horde War Drums, by William Hector. https://opengameart.org/content/horde-war-drums-loop
-    licence seen: CC0 on the page
-dyn = Dynamite, by Listener. https://opengameart.org/content/dynamite-sound-effect
     licence seen: CC0 on the page
 thw = Thwack Sounds, by AntumDeluge. https://opengameart.org/content/thwack-sounds
     licence seen: CC0 on the page and licence file in the pack

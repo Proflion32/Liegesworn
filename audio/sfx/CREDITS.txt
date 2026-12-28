@@ -30,8 +30,6 @@ bou = Moving boulder, by themightyglider. https://opengameart.org/content/moving
     licence seen: CC0 on the page
 fir = Fireplace Sound Loop, by PagDev. https://opengameart.org/content/fireplace-sound-loop
     licence seen: CC0 on the page
-stf = Fire Staff Sound Effects, by LEGIT Audio. https://opengameart.org/content/fire-staff-sound-effects
-    licence seen: CC0 on the page
 man = Man hurt sounds, by Aharabada. https://opengameart.org/content/man-hurt-sounds
     licence seen: CC0 on the page
 pai = Pain sounds, by EmoPreben. https://opengameart.org/content/pain-sounds-by-emopreben
@@ -43,8 +41,6 @@ bar = Dog barking, by HaelDB. https://opengameart.org/content/dog-barking-mono
 dog = Dog grunt, by qubodup. https://opengameart.org/content/dog-grunt
     licence seen: CC0 on the page
 bea = Bear growls, by U.S. Fish & Wildlife Service, posted by AntumDeluge. https://opengameart.org/content/bear-growls
-    licence seen: CC0 on the page
-moo = Baby Animals, by Technopeasant. https://opengameart.org/content/baby-animals-sounds-pack
     licence seen: CC0 on the page
 cro = Crow caw, by zeroisnotnull. https://opengameart.org/content/crow-caw
     licence seen: CC0 on the page
@@ -77,8 +73,6 @@ can = Cannon hit wall, by Thimras. https://opengameart.org/content/cannon-hit-wa
 imp = Impact, by qubodup. https://opengameart.org/content/impact
     licence seen: CC0 on the page
 dru = Horde War Drums, by William Hector. https://opengameart.org/content/horde-war-drums-loop
-    licence seen: CC0 on the page
-dyn = Dynamite, by Listener. https://opengameart.org/content/dynamite-sound-effect
     licence seen: CC0 on the page
 thw = Thwack Sounds, by AntumDeluge. https://opengameart.org/content/thwack-sounds
     licence seen: CC0 on the page and licence file in the pack
@@ -229,20 +223,20 @@ boulder_land_1.ogg	brk: bfh1_rock_falling_01.ogg; kim: impact_soft_heavy_000.ogg
 boulder_land_2.ogg	brk: bfh1_rock_falling_03.ogg; kim: impact_soft_heavy_003.ogg; bou: boulder_drop_0.ogg
 boulder_land_3.ogg	brk: bfh1_rock_falling_05.ogg; kim: impact_soft_heavy_001.ogg; bou: boulder_drop_0.ogg
 boulder_land_4.ogg	brk: bfh1_rock_falling_07.ogg; kim: impact_soft_heavy_004.ogg; bou: boulder_drop_0.ogg
-blast_1.ogg	brk: bfh1_rock_falling_01.ogg; can: cannon_hit_wall_0.ogg; dyn: Dynamite with sensor.wav
-blast_2.ogg	brk: bfh1_rock_falling_04.ogg; can: cannon_hit_wall_0.ogg; dyn: Dynamite with sensor.wav
-blast_3.ogg	brk: bfh1_rock_falling_07.ogg; can: cannon_hit_wall_0.ogg; dyn: Dynamite with sensor.wav
-blast_4.ogg	brk: bfh1_rock_falling_01.ogg; can: cannon_hit_wall_0.ogg; dyn: Dynamite with sensor.wav
+blast_1.ogg	brk: bfh1_rock_falling_01.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_000.ogg; bou: boulder_drop_0.ogg
+blast_2.ogg	brk: bfh1_rock_falling_05.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_003.ogg; bou: boulder_drop_0.ogg
+blast_3.ogg	brk: bfh1_rock_falling_09.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_001.ogg; bou: boulder_drop_0.ogg
+blast_4.ogg	brk: bfh1_rock_falling_04.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_004.ogg; bou: boulder_drop_0.ogg
 bolt_bastion_1.ogg	mew: keys_01.ogg; bel: bell_ding1.wav; tex: Spear Swing.wav
 bolt_bastion_2.ogg	mew: keys_04.ogg; bel: bell_ding2.wav; tex: Spear Swing.wav
 bolt_bastion_3.ogg	mew: keys_07.ogg; bel: bell_ding1.wav; tex: Spear Swing.wav
 bolt_bastion_4.ogg	mew: keys_03.ogg; bel: bell_ding2.wav; tex: Spear Swing.wav
 bolt_bastion_5.ogg	mew: keys_06.ogg; bel: bell_ding1.wav; tex: Spear Swing.wav
-bolt_horde_1.ogg	bon: Deep Break 1.wav; stf: LEGIT_FIR_Fire_Staff 6-Audio.wav
-bolt_horde_2.ogg	bon: Deep Break 2.wav; stf: LEGIT_FIR_Fire_Staff 7-Audio.wav
-bolt_horde_3.ogg	bon: Deep Break 4.wav; stf: LEGIT_FIR_Fire_Staff 8-Audio.wav
-bolt_horde_4.ogg	bon: Deep Break 6.wav; stf: LEGIT_FIR_Fire_Staff 6-Audio.wav
-bolt_horde_5.ogg	bon: Deep Break 8.wav; stf: LEGIT_FIR_Fire_Staff 7-Audio.wav
+bolt_horde_1.ogg	bon: Deep Break 1.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_2.ogg	bon: Deep Break 10.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_3.ogg	bon: Deep Break 2.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_4.ogg	bon: Deep Break 3.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_5.ogg	bon: Deep Break 4.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
 bolt_covenant_1.ogg	kim: impact_glass_light_000.ogg; kim: impact_glass_medium_000.ogg; win: wings_flap_large.flac
 bolt_covenant_2.ogg	kim: impact_glass_light_001.ogg; kim: impact_glass_medium_003.ogg; win: wings_flap_large.flac
 bolt_covenant_3.ogg	kim: impact_glass_light_002.ogg; kim: impact_glass_medium_001.ogg; win: wings_flap_large.flac
@@ -253,11 +247,11 @@ burst_bastion_2.ogg	mew: metal_sheet_04.ogg; kim: impact_bell_heavy_001.ogg; kim
 burst_bastion_3.ogg	mew: metal_sheet_01.ogg; kim: impact_bell_heavy_002.ogg; kim: impact_punch_medium_004.ogg
 burst_bastion_4.ogg	mew: metal_sheet_04.ogg; kim: impact_bell_heavy_003.ogg; kim: impact_punch_medium_001.ogg
 burst_bastion_5.ogg	mew: metal_sheet_01.ogg; kim: impact_bell_heavy_004.ogg; kim: impact_punch_medium_003.ogg
-burst_horde_1.ogg	bon: Deep Break 1.wav; stf: LEGIT_FIR_Fire_Staff 1-Audio.wav; kim: impact_punch_heavy_000.ogg
-burst_horde_2.ogg	bon: Deep Break 3.wav; stf: LEGIT_FIR_Fire_Staff 3-Audio.wav; kim: impact_punch_heavy_002.ogg
-burst_horde_3.ogg	bon: Deep Break 6.wav; stf: LEGIT_FIR_Fire_Staff 1-Audio.wav; kim: impact_punch_heavy_004.ogg
-burst_horde_4.ogg	bon: Deep Break 9.wav; stf: LEGIT_FIR_Fire_Staff 3-Audio.wav; kim: impact_punch_heavy_001.ogg
-burst_horde_5.ogg	bon: Deep Break 2.wav; stf: LEGIT_FIR_Fire_Staff 1-Audio.wav; kim: impact_punch_heavy_003.ogg
+burst_horde_1.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 1.wav; fir: fire.wav; kim: impact_punch_heavy_000.ogg
+burst_horde_2.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 2.wav; fir: fire.wav; kim: impact_punch_heavy_001.ogg
+burst_horde_3.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 4.wav; fir: fire.wav; kim: impact_punch_heavy_002.ogg
+burst_horde_4.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 6.wav; fir: fire.wav; kim: impact_punch_heavy_003.ogg
+burst_horde_5.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 8.wav; fir: fire.wav; kim: impact_punch_heavy_004.ogg
 burst_covenant_1.ogg	ice: LedasLuzta.ogg; kim: impact_glass_medium_000.ogg; kim: impact_soft_medium_000.ogg
 burst_covenant_2.ogg	ice: LedasLuzta33.ogg; kim: impact_glass_medium_001.ogg; kim: impact_soft_medium_003.ogg
 burst_covenant_3.ogg	ice: LedasLuzta5.ogg; kim: impact_glass_medium_002.ogg; kim: impact_soft_medium_001.ogg
@@ -267,10 +261,10 @@ tower_bastion_1.ogg	kim: impact_bell_heavy_000.ogg; kim: impact_wood_heavy_000.o
 tower_bastion_2.ogg	kim: impact_bell_heavy_003.ogg; kim: impact_wood_heavy_002.ogg; tex: Crossbow Shoot.wav
 tower_bastion_3.ogg	kim: impact_bell_heavy_001.ogg; kim: impact_wood_heavy_004.ogg; tex: Crossbow Shoot.wav
 tower_bastion_4.ogg	kim: impact_bell_heavy_004.ogg; kim: impact_wood_heavy_001.ogg; tex: Crossbow Shoot.wav
-tower_horde_1.ogg	stf: LEGIT_FIR_Fire_Staff 6-Audio.wav; dru: horde_war_drums_by_william_hector.wav; krp: creak_1.ogg
-tower_horde_2.ogg	stf: LEGIT_FIR_Fire_Staff 8-Audio.wav; dru: horde_war_drums_by_william_hector.wav; krp: creak_1.ogg
-tower_horde_3.ogg	stf: LEGIT_FIR_Fire_Staff 7-Audio.wav; dru: horde_war_drums_by_william_hector.wav; krp: creak_1.ogg
-tower_horde_4.ogg	stf: LEGIT_FIR_Fire_Staff 6-Audio.wav; dru: horde_war_drums_by_william_hector.wav; krp: creak_1.ogg
+tower_horde_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_000.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
+tower_horde_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_004.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
+tower_horde_3.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_003.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
+tower_horde_4.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_002.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
 tower_covenant_1.ogg	bel: bell_ding3.wav; kim: impact_glass_heavy_000.ogg; win: wings_flap_large.flac
 tower_covenant_2.ogg	bel: bell_ding4.wav; kim: impact_glass_heavy_001.ogg; win: wings_flap_large.flac
 tower_covenant_3.ogg	bel: bell_ding3.wav; kim: impact_glass_heavy_002.ogg; win: wings_flap_large.flac
@@ -383,9 +377,9 @@ fox_bark_1.ogg	bar: dog_barking_mono.wav
 fox_bark_2.ogg	bar: dog_barking_mono.wav
 fox_bark_3.ogg	bar: dog_barking_mono.wav
 fox_bark_4.ogg	bar: dog_barking_mono.wav
-bull_bellow_1.ogg	moo: Moo.ogg; bea: bear_01.ogg
-bull_bellow_2.ogg	moo: Moo.ogg; bea: bear_01.ogg
-bull_bellow_3.ogg	moo: Moo.ogg; bea: bear_01.ogg
+bull_bellow_1.ogg	bea: bear_01.ogg
+bull_bellow_2.ogg	bea: bear_02.ogg
+bull_bellow_3.ogg	bea: bear_01.ogg
 stag_bellow_1.ogg	bea: bear_01.ogg
 stag_bellow_2.ogg	bea: bear_02.ogg
 stag_bellow_3.ogg	bea: bear_01.ogg
@@ -471,11 +465,11 @@ cast_quake_1.ogg	brk: bfh1_rock_breaking_01.ogg; dru: horde_war_drums_by_william
 cast_quake_2.ogg	brk: bfh1_rock_breaking_03.ogg; dru: horde_war_drums_by_william_hector.wav; kim: impact_soft_heavy_003.ogg; bou: boulder_drop_0.ogg
 cast_quake_3.ogg	brk: bfh1_rock_breaking_02.ogg; dru: horde_war_drums_by_william_hector.wav; kim: impact_soft_heavy_001.ogg; bou: boulder_drop_0.ogg
 cast_quake_4.ogg	brk: bfh1_rock_breaking_01.ogg; dru: horde_war_drums_by_william_hector.wav; kim: impact_soft_heavy_004.ogg; bou: boulder_drop_0.ogg
-cast_fire_1.ogg	stf: LEGIT_FIR_Fire_Staff 1-Audio.wav; tex: Spear Swing.wav
-cast_fire_2.ogg	stf: LEGIT_FIR_Fire_Staff 3-Audio.wav; tex: Spear Swing.wav
-cast_fire_3.ogg	stf: LEGIT_FIR_Fire_Staff 6-Audio.wav; tex: Spear Swing.wav
-cast_fire_4.ogg	stf: LEGIT_FIR_Fire_Staff 9-Audio.wav; tex: Spear Swing.wav
-cast_fire_5.ogg	stf: LEGIT_FIR_Fire_Staff 1-Audio.wav; tex: Spear Swing.wav
+cast_fire_1.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_2.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_3.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_4.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_5.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
 cast_blood_1.ogg	bon: Deep Break 1.wav; imp: qubodupImpactMeat01.flac; pai: Painsounds v2 - Track 4 - Arrggh .ogg
 cast_blood_2.ogg	bon: Deep Break 2.wav; imp: qubodupImpactMeat02.flac; pai: Painsounds v2 - Track 5 - Urggh.ogg
 cast_blood_3.ogg	bon: Deep Break 4.wav; imp: qubodupImpactMeat01.flac; pai: Painsounds v2 - Track 4 - Arrggh .ogg
@@ -505,8 +499,8 @@ cast_wind_4.ogg	tin: tube-plastic-whoosh-02.wav; win: wings_flap_large.flac; tex
 cast_beast_1.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
 cast_beast_2.ogg	bea: bear_02.ogg; dog: dog-frieda-grunt-96khz-01.flac
 cast_beast_3.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
-cast_horn_1.ogg	moo: Moo.ogg; dru: horde_war_drums_by_william_hector.wav
-cast_horn_2.ogg	moo: Moo.ogg; dru: horde_war_drums_by_william_hector.wav
+cast_horn_1.ogg	bea: bear_01.ogg; dru: horde_war_drums_by_william_hector.wav
+cast_horn_2.ogg	bea: bear_02.ogg; dru: horde_war_drums_by_william_hector.wav
 cast_throw_1.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
 cast_throw_2.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
 cast_throw_3.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
@@ -561,9 +555,9 @@ spell_slow_4.ogg	ice: LedasLuzta4.ogg
 spell_silence_1.ogg	rus: rustling.ogg; kim: impact_soft_medium_000.ogg
 spell_silence_2.ogg	rus: rustling.ogg; kim: impact_soft_medium_002.ogg
 spell_silence_3.ogg	rus: rustling.ogg; kim: impact_soft_medium_004.ogg
-spell_zone_1.ogg	stf: LEGIT_FIR_Fire_Staff 3-Audio.wav; riv: VistulaShort_0.mp3
-spell_zone_2.ogg	stf: LEGIT_FIR_Fire_Staff 3-Audio.wav; riv: VistulaShort_0.mp3
-spell_zone_3.ogg	stf: LEGIT_FIR_Fire_Staff 3-Audio.wav; riv: VistulaShort_0.mp3
+spell_zone_1.ogg	fir: fire.wav; riv: VistulaShort_0.mp3
+spell_zone_2.ogg	fir: fire.wav; riv: VistulaShort_0.mp3
+spell_zone_3.ogg	fir: fire.wav; riv: VistulaShort_0.mp3
 spell_summon_1.ogg	dru: horde_war_drums_by_william_hector.wav; win: wings_flap_large.flac; bou: move_boulder_0.ogg
 spell_summon_2.ogg	dru: horde_war_drums_by_william_hector.wav; win: wings_flap_large.flac; bou: move_boulder_0.ogg
 spell_summon_3.ogg	dru: horde_war_drums_by_william_hector.wav; win: wings_flap_large.flac; bou: move_boulder_0.ogg
