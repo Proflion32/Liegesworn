@@ -30,6 +30,9 @@ const HOLDS := {
 	"shoulder": [Vector3(0.3, -0.42, 0.42), Vector3(0.12, 0.8, -0.62)],
 	"couched": [Vector3(0.36, -0.55, -0.15), Vector3(-0.08, 0.0, 1.0)],
 	"low": [Vector3(0.28, -0.75, 0.2), Vector3(-0.5, -0.12, 0.85)],
+	"drum": [Vector3(0.7, -0.35, 0.62), Vector3(-0.6, 0.62, 0.5)],
+	"drumhigh": [Vector3(0.6, 0.2, 0.45), Vector3(-0.35, 0.85, 0.35)],
+	"drumhead": [Vector3(0.62, -0.42, 0.72), Vector3(-0.85, -0.1, 0.52)],
 }
 # Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, and the way it faces.
 const COVERS := {
@@ -75,6 +78,8 @@ var two_handed := false
 var cover := ""
 # Extra room kept around the thighs for a skirt.
 var padding := 0.0
+# Extra room kept round the chest and head for furs, helmets and horns.
+var bulk := 0.0
 
 var _root: String
 var _grips := {}
@@ -442,10 +447,10 @@ func _turn_arm(side: String, fix: PackedFloat32Array) -> void:
 func _capsules(side: String) -> Array:
 	var out := []
 	for limb in BODY:
-		out.append([_at(limb[0]), _at(limb[1]), limb[2] + (padding if "UpperLeg" in limb[0] or limb[0] == "Hips" else 0.0)])
+		out.append([_at(limb[0]), _at(limb[1]), limb[2] + (padding if "UpperLeg" in limb[0] or limb[0] == "Hips" else bulk if limb[0] in ["Chest", "Neck"] else 0.0)])
 	var head := _global("Head")
 	var crown := head.origin + head.basis.y * HEAD_RISE
-	out.append([crown, crown, HEAD_RADIUS])
+	out.append([crown, crown, HEAD_RADIUS + bulk])
 	var other := "Left" if side == "Right" else "Right"
 	if not two_handed:
 		out.append([_at(other + "UpperArm"), _at(other + "LowerArm"), ARM_RADIUS])

@@ -13,7 +13,9 @@ const FIGHT_RANGE := 9.0
 const FIGHTERS := [Sim.Kind.LEVY, Sim.Kind.SOLDIER, Sim.Kind.SUMMON]
 const SHOP_TRIP_GOLD := 1500.0
 # From this time on a team gathers in one lane instead of holding all three.
-const GROUP_AT := 720.0
+const GROUP_AT := 600.0
+const GROUP_LANE_TIME := 180.0
+const DEFEND_RANGE := 30.0
 
 
 static func think(sim: Sim, e: Sim.Ent) -> void:
@@ -57,7 +59,8 @@ static func think(sim: Sim, e: Sim.Ent) -> void:
 		e.target_id = creep.id
 		return
 	e.order = "amove"
-	e.order_pos = _front(sim, e)
+	var threat := _threat(sim, e)
+	e.order_pos = threat if threat != Vector2.INF else _front(sim, e)
 
 
 static func _learn(sim: Sim, e: Sim.Ent) -> void:
@@ -278,11 +281,27 @@ static func _mind_tower(sim: Sim, e: Sim.Ent) -> bool:
 	return false
 
 
+# Where an enemy hero or soldier has come close to the keep, if one has.
+static func _threat(sim: Sim, e: Sim.Ent) -> Vector2:
+	var home: Vector2 = Cfg.BASE_POS[e.team]
+	var nearest := DEFEND_RANGE
+	var at := Vector2.INF
+	for o: Sim.Ent in sim.ents.values():
+		if o.team == 1 - e.team and o.alive and (o.kind == Sim.Kind.HERO or o.kind == Sim.Kind.SOLDIER):
+			var d := o.pos.distance_to(home)
+			if d < nearest and sim.sees(e, o):
+				nearest = d
+				at = o.pos
+	return at
+
+
+static func group_lane(sim: Sim) -> String:
+	return Cfg.LANES[int(sim.time / GROUP_LANE_TIME) % Cfg.LANES.size()]
+
+
 # Just behind the leading troops of the hero's lane.
 static func _front(sim: Sim, e: Sim.Ent) -> Vector2:
-	var lane := e.lane
-	if sim.time > GROUP_AT:
-		lane = Cfg.LANES[int(sim.time / 180.0 + e.team) % Cfg.LANES.size()]
+	var lane := e.lane if sim.time < GROUP_AT else group_lane(sim)
 	var wps := sim.map.lane_waypoints_for(lane, e.team)
 	var best := 0
 	for o: Sim.Ent in sim.ents.values():
