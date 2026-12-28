@@ -54,6 +54,7 @@ void fragment() {
 	float daylight = mix(1.0, COLOR.g, planted);
 	col *= mix(vec3(1.0), tint, max(leaf, 0.35)) * mix(vec3(0.62, 0.7, 0.86), vec3(1.0), daylight) * mix(0.7, 1.0, daylight);
 	ALBEDO = col * clouds(ground, TIME);
+	EMISSION = col * hidden * 0.42;
 	AO = daylight;
 	AO_LIGHT_AFFECT = 0.45;
 	BACKLIGHT = col * vec3(0.3, 0.34, 0.12) * leaf;

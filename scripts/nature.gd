@@ -1,5 +1,6 @@
 extends Node3D
 
+const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Models = preload("res://scripts/models.gd")
 const Graphics = preload("res://scripts/graphics.gd")
@@ -28,6 +29,7 @@ const LEAF_TINTS := {
 # How far apart trunks stand, by kind.
 const SPACING := {"oak": 2.15, "pine": 1.55}
 const REVEALED := 24
+const CLEARED := 2.6
 
 var map: MapData
 var terrain_image: Image
@@ -205,9 +207,14 @@ func _plant_spots() -> Dictionary:
 							rng.randf_range(0.7, 1.15) * (0.55 if roll >= 0.9 else 1.0))
 				MapData.T_ROCK:
 					_plant(spots, "rocks" if rng.randf() < 0.6 else "boulder", at, rng, rng.randf_range(0.75, 1.25))
-				MapData.T_BUSH:
+				MapData.T_BUSH when not _in_camp(at):
 					_plant(spots, "bush", at, rng, rng.randf_range(1.0, 1.35))
 	return spots
+
+
+# Nothing grows where a camp's creatures stand.
+func _in_camp(at: Vector3) -> bool:
+	return Cfg.CREEP_CAMPS.any(func(camp: Array) -> bool: return Vector2(at.x, at.z).distance_to(camp[0]) < CLEARED)
 
 
 func _plant(spots: Dictionary, key: String, at: Vector3, rng: RandomNumberGenerator, size: float) -> void:

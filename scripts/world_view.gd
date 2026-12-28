@@ -243,6 +243,7 @@ func _ring(root: Node3D, radius: float, color: Color, strength: float, notches :
 	ring.position.y = 0.05
 	ring.set_instance_shader_parameter("tint", color)
 	ring.set_instance_shader_parameter("strength", strength)
+	ring.set_instance_shader_parameter("radius", radius)
 	ring.set_instance_shader_parameter("notches", notches)
 	root.add_child(ring)
 	return ring
@@ -754,7 +755,7 @@ func _hit_fx(v: Dictionary, amount: int, by: Dictionary, magic: bool, attack: bo
 	var at: Vector3 = v["node"].position + Vector3(0, float(v["height"]) * 0.55, 0)
 	var structure: bool = not v["kind"] in MOBILE
 	effects.hit(at, Color("#d6c7a1") if structure else Color("#c9b0ff") if magic else Color("#ffe2a6"))
-	if int(v["kind"]) == Sim.Kind.HERO or by.get("id", -1) == my_hero_id or selected.has(v["id"]):
+	if v["id"] == my_hero_id or by.get("id", -1) == my_hero_id or selected.has(by.get("id", -1)):
 		struck.emit(v["id"], amount, HURT_NUMBER if v["team"] == my_team else SPELL_NUMBER if magic else BLOW_NUMBER)
 	if structure:
 		return

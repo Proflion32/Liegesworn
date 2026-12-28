@@ -6,7 +6,7 @@ const Ui = preload("res://scripts/ui_theme.gd")
 
 const PIP := Vector2(7, 5)
 const SPOKES := 40
-const FACE := Rect2(0.16, 0.06, 0.68, 0.68)
+const FACE := Rect2(0.2, 0.18, 0.6, 0.6)
 
 # Emitted for clicks with either button.
 signal picked(button: int)

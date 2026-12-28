@@ -195,7 +195,7 @@ func _draw_number(n: Dictionary) -> void:
 	if n["at"] == Vector2.INF:
 		return
 	var t: float = n["t"]
-	var pop := 1.0 + 0.5 * maxf(0.0, 1.0 - t * 9.0)
-	var pixels := int(clampf(15.0 + float(n["amount"]) * 0.05, 15.0, 28.0) * pop)
+	var pop := 1.0 + 0.3 * maxf(0.0, 1.0 - t * 9.0)
+	var pixels := int(clampf(14.0 + sqrt(float(n["amount"])) * 0.4, 14.0, 20.0) * pop)
 	var at: Vector2 = n["at"] + Vector2(0, float(n["slot"]) * NUMBER_GAP - 34.0 * ease(t, 0.4))
 	_label(Ui.BOLD, at, str(n["amount"]), pixels, Color(n["color"], 1.0 - smoothstep(0.6, 1.0, t)))

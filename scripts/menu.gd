@@ -339,12 +339,6 @@ func _build_lobby() -> void:
 	close.pressed.connect(func(): steam_panel.visible = false)
 
 
-func _spacer(h: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, h)
-	return c
-
-
 func _btn(parent: Control, t: String) -> Button:
 	var b := Button.new()
 	b.text = t
