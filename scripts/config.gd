@@ -45,6 +45,8 @@ const TOWER_FRACTIONS := [[0.24, 0.44], [0.76, 0.56]]
 const AUTO_WAVE_FIRST := 12.0
 const AUTO_WAVE_INTERVAL := 28.0
 const AUTO_WAVE_PER_LANE := 5
+# Levies hit buildings for one more time their damage for every so many seconds into the match.
+const LEVY_SIEGE_TIME := 200.0
 
 const FOUNTAIN_RADIUS := 6.5
 const FOUNTAIN_HEAL_FRAC := 0.06
@@ -64,7 +66,7 @@ const UNITS := {
 
 const BUILDINGS := {
 	"keep": {"name": "Keep", "hp": 2000.0, "armor": 3.0, "radius": 2.2, "sight": 9.0},
-	"tower": {"name": "Watchtower", "hp": 2600.0, "armor": 6.0, "dmg": 92.0, "range": 6.8,
+	"tower": {"name": "Watchtower", "hp": 2200.0, "armor": 6.0, "dmg": 92.0, "range": 6.8,
 		"atk_cd": 0.85, "radius": 1.0, "sight": 9.0, "xp": 120.0, "team_bounty": 120.0, "proj_speed": 16.0},
 }
 

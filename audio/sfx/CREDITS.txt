@@ -1,66 +1,642 @@
-All sound effects are CC0 (public domain). Sources: Kenney Impact Sounds and RPG Audio (kenney.nl),
-and CC0 packs from OpenGameArt.org. File, pack, original file:
+Every sound here is cut and layered from recordings dedicated to the public domain (CC0).
 
-swing_1.ogg	80-cc0-rpg-sfx	blade_01.ogg
-swing_2.ogg	80-cc0-rpg-sfx	blade_02.ogg
-swing_3.ogg	80-cc0-rpg-sfx	blade_03.ogg
-hit_melee_1.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_000.ogg
-hit_melee_2.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_001.ogg
-hit_melee_3.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_002.ogg
-hit_melee_4.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_003.ogg
-hit_melee_5.ogg	kenney-impact-sounds-for-godot	impact_punch_medium_004.ogg
-hit_melee_6.ogg	20-sword-sound-effects-attacks-and-clashes	sword.3.ogg
-hit_melee_7.ogg	20-sword-sound-effects-attacks-and-clashes	sword.4.ogg
-hit_melee_8.ogg	20-sword-sound-effects-attacks-and-clashes	sword.6.ogg
-hit_heavy_1.ogg	kenney-impact-sounds-for-godot	impact_punch_heavy_000.ogg
-hit_heavy_2.ogg	kenney-impact-sounds-for-godot	impact_punch_heavy_001.ogg
-hit_heavy_3.ogg	kenney-impact-sounds-for-godot	impact_punch_heavy_002.ogg
-hit_heavy_4.ogg	10-impactshield-blocks	impact.2.ogg
-hit_heavy_5.ogg	10-impactshield-blocks	impact.6.ogg
-bow_shot_1.ogg	air-whoosh	whoosh2_0.wav
-bow_shot_2.ogg	fantasy-sound-effects-tinysized-sfx	tin-whistle-whoosh-01.wav
-bow_shot_3.ogg	fantasy-sound-effects-tinysized-sfx	tin-whistle-whoosh-02.wav
-bow_shot_4.ogg	fantasy-sound-effects-tinysized-sfx	arrow-feathers-01.wav
-arrow_hit_1.ogg	kenney-impact-sounds-for-godot	impact_wood_light_000.ogg
-arrow_hit_2.ogg	kenney-impact-sounds-for-godot	impact_wood_light_001.ogg
-arrow_hit_3.ogg	kenney-impact-sounds-for-godot	impact_wood_light_002.ogg
-magic_cast_1.ogg	magic-spell-sfx	magical_1_0.ogg
-magic_cast_2.ogg	magic-spell-sfx	magical_2.ogg
-magic_cast_3.ogg	magic-spell-sfx	magical_5.ogg
-magic_cast_4.ogg	magic-spell-sfx	magical_6_0.ogg
-magic_hit_1.ogg	80-cc0-rpg-sfx	spell_01.ogg
-magic_hit_2.ogg	80-cc0-rpg-sfx	spell_02.ogg
-magic_hit_3.ogg	150-combat-sound-effects	PowerZap_01_s01.wav
-slam_1.ogg	150-combat-sound-effects	Earth Spell Impact 1_s07.wav
-slam_2.ogg	150-combat-sound-effects	Earth Spell Impact 2_s07.wav
-slam_3.ogg	150-combat-sound-effects	Earth Spell Impact 3_s07.wav
-tower_shot_1.ogg	80-cc0-rpg-sfx	spell_fire_06.ogg
-tower_shot_2.ogg	80-cc0-rpg-sfx	spell_fire_07.ogg
-level_up_1.ogg	power-up-sound-effects	power_up_sound_v1_0.ogg
-level_up_2.ogg	power-up-sound-effects	power_up_sound_v2_0.ogg
-level_up_3.ogg	power-up-sound-effects	power_up_sound_v3_0.ogg
-gold_1.ogg	80-cc0-rpg-sfx	item_coins_01.ogg
-gold_2.ogg	80-cc0-rpg-sfx	item_coins_02.ogg
-gold_3.ogg	80-cc0-rpg-sfx	item_coins_03.ogg
-gold_4.ogg	12-coin-sound-effects	coin.3.ogg
-gold_5.ogg	12-coin-sound-effects	coin.5.ogg
-poof_1.ogg	pop-sounds	pop1.ogg
-poof_2.ogg	pop-sounds	pop10.ogg
-poof_3.ogg	pop-sounds	pop2.ogg
-poof_4.ogg	3-pop-sounds	pop1.ogg
-poof_5.ogg	3-pop-sounds	pop2.ogg
-hero_death_1.ogg	80-cc0-rpg-sfx	creature_die_01.ogg
-hero_death_2.ogg	80-cc0-rpg-sfx	creature_hurt_02.ogg
-crumble_1.ogg	breaking-rock	rock_break_0.ogg
-crumble_2.ogg	75-cc0-breaking-falling-hit-sfx	bfh1_rock_falling_03.ogg
-crumble_3.ogg	75-cc0-breaking-falling-hit-sfx	bfh1_breaking_03.ogg
-respawn_1.ogg	cute-mission-complete	complete_0.wav
-respawn_2.ogg	fantasy-magic-spell	fantasy_magic_button_1.mp3
-ui_click_1.ogg	kenney-interface-sounds	click_004.wav
-ui_click_2.ogg	kenney-interface-sounds	click_002.wav
-order_1.ogg	kenney-interface-sounds	select_001.wav
-order_2.ogg	kenney-interface-sounds	tick_002.wav
-order_attack_1.ogg	kenney-interface-sounds	drop_002.wav
-order_attack_2.ogg	kenney-interface-sounds	pluck_001.wav
-error_1.ogg	kenney-interface-sounds	error_004.wav
-alert_1.ogg	kenney-interface-sounds	bong_001.wav
+kim = Impact Sounds, by Kenney. https://kenney.nl/assets/impact-sounds
+    licence seen: CC0 licence file in the pack; kenney.nl/support puts all its assets under CC0
+krp = RPG Audio, by Kenney. https://kenney.nl/assets/rpg-audio
+    licence seen: CC0 on the page
+med = Medieval sound effects: weapon impacts, by Still North Media, posted by MedicineStorm. https://opengameart.org/content/medieval-sound-effects-weapon-impacts
+    licence seen: CC0 on the page
+tex = Medieval sound effects: weapon textures, by Still North Media, posted by MedicineStorm. https://opengameart.org/content/medieval-sound-effects-weapon-textures
+    licence seen: own page could not be opened; the makers put all their sounds under CC0 on the weapon impacts page
+veh = Fantasy Weapons and Apparel, by Vehicle (Jan Schupke). https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+    licence seen: CC0 on the page and in the pack's readme
+acc = Fantasy Accessory, by Vehicle (Jan Schupke). https://opengameart.org/content/fantasy-accessory-sfx-library
+    licence seen: CC0 on the page and in the pack's readme
+tin = Fantasy Sound Effects (Tinysized), by Vehicle (Jan Schupke). https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+    licence seen: CC0 on the page
+mew = 100 CC0 metal and wood SFX, by rubberduck. https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    licence seen: CC0 on the page
+brk = 75 CC0 breaking / falling / hit SFX, by rubberduck. https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    licence seen: CC0 on the page
+fan = Fantozzi's Footsteps, by Fantozzi, posted by qubodup. https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    licence seen: CC0 on the page
+mst = Metal footsteps on concrete, by Thimras. https://opengameart.org/content/metal-footsteps-on-concrete
+    licence seen: CC0 on the page
+anv = Hammer on anvil, by themightyglider. https://opengameart.org/content/hammer-on-anvil
+    licence seen: CC0 on the page
+smi = Blacksmith's Hammer, by VishwaJai. https://opengameart.org/content/blacksmiths-hammer
+    licence seen: CC0 on the page
+bou = Moving boulder, by themightyglider. https://opengameart.org/content/moving-boulder
+    licence seen: CC0 on the page
+fir = Fireplace Sound Loop, by PagDev. https://opengameart.org/content/fireplace-sound-loop
+    licence seen: CC0 on the page
+man = Man hurt sounds, by Aharabada. https://opengameart.org/content/man-hurt-sounds
+    licence seen: CC0 on the page
+pai = Pain sounds, by EmoPreben. https://opengameart.org/content/pain-sounds-by-emopreben
+    licence seen: CC0 on the page
+fem = Female Hurt Grunts & Groans, by Nocturnal_Vanguard. https://opengameart.org/content/female-hurt-grunts-groans
+    licence seen: CC0 on the page
+bar = Dog barking, by HaelDB. https://opengameart.org/content/dog-barking-mono
+    licence seen: CC0 on the page (offered as OGA-BY 3.0 or CC0; used under CC0)
+dog = Dog grunt, by qubodup. https://opengameart.org/content/dog-grunt
+    licence seen: CC0 on the page
+bea = Bear growls, by U.S. Fish & Wildlife Service, posted by AntumDeluge. https://opengameart.org/content/bear-growls
+    licence seen: CC0 on the page
+cro = Crow caw, by zeroisnotnull. https://opengameart.org/content/crow-caw
+    licence seen: CC0 on the page
+win = Large wings flap, by AntumDeluge. https://opengameart.org/content/large-wings-flap
+    licence seen: CC0 on the page
+xyl = Children's Xylophone, by AntumDeluge. https://opengameart.org/content/childrens-xylophone
+    licence seen: CC0 on the page and licence file in the pack
+sac = Sack of gold, by Amarikah. https://opengameart.org/content/sack-of-gold
+    licence seen: CC0 on the page
+riv = Sea and river wave sounds, by RandomMind. https://opengameart.org/content/sea-and-river-wave-sounds
+    licence seen: CC0 on the page
+bon = Deep Bone Crack/Break, by Zane Little Music. https://opengameart.org/content/deep-bone-crackbreak-sfx
+    licence seen: CC0 on the page
+pan = 33 metal clangs from cast iron pans, by bart. https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
+    licence seen: CC0 on the page
+bir = Forest bird sounds, by pauliuw. https://opengameart.org/content/forest-bird-sounds
+    licence seen: CC0 on the page
+mor = Morning Sounds, by Kresiek The Furry. https://opengameart.org/content/amb-morning-sounds-perfect-loop
+    licence seen: CC0 on the page
+par = Park Ambiences, by Thimras. https://opengameart.org/content/park-ambiences
+    licence seen: CC0 on the page
+isa = Ambient Bird Sounds, by isaiah658. https://opengameart.org/content/ambient-bird-sounds
+    licence seen: CC0 on the page
+bel = Bell dings/chimes, by PWL. https://opengameart.org/content/bell-dingschimes
+    licence seen: CC0 on the page
+ice = Ice breaking/shattering, by IgnasD. https://opengameart.org/content/ice-breakingshattering
+    licence seen: CC0 on the page
+can = Cannon hit wall, by Thimras. https://opengameart.org/content/cannon-hit-wall
+    licence seen: CC0 on the page
+imp = Impact, by qubodup. https://opengameart.org/content/impact
+    licence seen: CC0 on the page
+dru = Horde War Drums, by William Hector. https://opengameart.org/content/horde-war-drums-loop
+    licence seen: CC0 on the page
+thw = Thwack Sounds, by AntumDeluge. https://opengameart.org/content/thwack-sounds
+    licence seen: CC0 on the page and licence file in the pack
+pun = Punch, by qubodup. https://opengameart.org/content/punch
+    licence seen: CC0 on the page
+rus = Fabric rustling, by Iochi Glaucus. https://opengameart.org/content/fabric-rustling
+    licence seen: CC0 on the page
+
+File: the recordings in it
+
+blade_armour_1.ogg	kim: impact_plate_medium_000.ogg; kim: impact_punch_medium_000.ogg; med: Axe Sabre Blade on Blade.wav
+blade_armour_2.ogg	kim: impact_plate_medium_002.ogg; kim: impact_punch_medium_003.ogg; med: Spear Sabre Blade on Blade.wav
+blade_armour_3.ogg	kim: impact_plate_medium_004.ogg; kim: impact_punch_medium_001.ogg; med: Axe Sabre Blade on Blade.wav
+blade_armour_4.ogg	kim: impact_plate_medium_001.ogg; kim: impact_punch_medium_004.ogg; med: Spear Sabre Blade on Blade.wav
+blade_armour_5.ogg	kim: impact_plate_medium_003.ogg; kim: impact_punch_medium_002.ogg; med: Axe Sabre Blade on Blade.wav
+blade_armour_6.ogg	kim: impact_plate_medium_000.ogg; kim: impact_punch_medium_000.ogg; med: Spear Sabre Blade on Blade.wav
+blade_armour_7.ogg	kim: impact_plate_medium_002.ogg; kim: impact_punch_medium_003.ogg; med: Axe Sabre Blade on Blade.wav
+blade_flesh_1.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_medium_000.ogg; krp: knife_slice.ogg
+blade_flesh_2.ogg	imp: qubodupImpactMeat02.flac; kim: impact_punch_medium_002.ogg; krp: knife_slice_2.ogg
+blade_flesh_3.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_medium_004.ogg; krp: knife_slice.ogg
+blade_flesh_4.ogg	imp: qubodupImpactMeat02.flac; kim: impact_punch_medium_001.ogg; krp: knife_slice_2.ogg
+blade_flesh_5.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_medium_003.ogg; krp: knife_slice.ogg
+blade_flesh_6.ogg	imp: qubodupImpactMeat02.flac; kim: impact_punch_medium_000.ogg; krp: knife_slice_2.ogg
+blade_flesh_7.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_medium_002.ogg; krp: knife_slice.ogg
+blade_wood_1.ogg	kim: impact_wood_medium_000.ogg; med: Seax Axe Blade on Haft.wav
+blade_wood_2.ogg	kim: impact_wood_medium_002.ogg; med: Seax Axe Blade on Haft.wav
+blade_wood_3.ogg	kim: impact_wood_medium_004.ogg; med: Seax Axe Blade on Haft.wav
+blade_wood_4.ogg	kim: impact_wood_medium_001.ogg; med: Seax Axe Blade on Haft.wav
+blade_wood_5.ogg	kim: impact_wood_medium_003.ogg; med: Seax Axe Blade on Haft.wav
+blade_wood_6.ogg	kim: impact_wood_medium_000.ogg; med: Seax Axe Blade on Haft.wav
+blade_stone_1.ogg	kim: impact_mining_000.ogg; med: Dagger Norse Sword Blade on Blade.wav
+blade_stone_2.ogg	kim: impact_mining_002.ogg; med: Dagger Norse Sword Blade on Blade.wav
+blade_stone_3.ogg	kim: impact_mining_004.ogg; med: Dagger Norse Sword Blade on Blade.wav
+blade_stone_4.ogg	kim: impact_mining_001.ogg; med: Dagger Norse Sword Blade on Blade.wav
+blade_stone_5.ogg	kim: impact_mining_003.ogg; med: Dagger Norse Sword Blade on Blade.wav
+blade_stone_6.ogg	kim: impact_mining_000.ogg; med: Dagger Norse Sword Blade on Blade.wav
+axe_armour_1.ogg	kim: impact_plate_heavy_000.ogg; kim: impact_punch_heavy_000.ogg; med: Axe Norse Sword Blade on Blade.wav
+axe_armour_2.ogg	kim: impact_plate_heavy_002.ogg; kim: impact_punch_heavy_003.ogg; med: Axe Norse Sword Blade on Blade.wav
+axe_armour_3.ogg	kim: impact_plate_heavy_004.ogg; kim: impact_punch_heavy_001.ogg; med: Axe Norse Sword Blade on Blade.wav
+axe_armour_4.ogg	kim: impact_plate_heavy_001.ogg; kim: impact_punch_heavy_004.ogg; med: Axe Norse Sword Blade on Blade.wav
+axe_armour_5.ogg	kim: impact_plate_heavy_003.ogg; kim: impact_punch_heavy_002.ogg; med: Axe Norse Sword Blade on Blade.wav
+axe_armour_6.ogg	kim: impact_plate_heavy_000.ogg; kim: impact_punch_heavy_000.ogg; med: Axe Norse Sword Blade on Blade.wav
+axe_flesh_1.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_heavy_000.ogg; krp: chop.ogg
+axe_flesh_2.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_heavy_003.ogg; krp: chop.ogg
+axe_flesh_3.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_heavy_001.ogg; krp: chop.ogg
+axe_flesh_4.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_heavy_004.ogg; krp: chop.ogg
+axe_flesh_5.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_heavy_002.ogg; krp: chop.ogg
+axe_flesh_6.ogg	imp: qubodupImpactMeat01.flac; kim: impact_punch_heavy_000.ogg; krp: chop.ogg
+blunt_armour_1.ogg	kim: impact_metal_heavy_000.ogg; kim: impact_punch_heavy_000.ogg; med: Mace Norse Sword Blade.wav
+blunt_armour_2.ogg	kim: impact_metal_heavy_002.ogg; kim: impact_punch_heavy_003.ogg; med: Mace Norse Sword Blade.wav
+blunt_armour_3.ogg	kim: impact_metal_heavy_004.ogg; kim: impact_punch_heavy_001.ogg; med: Mace Norse Sword Blade.wav
+blunt_armour_4.ogg	kim: impact_metal_heavy_001.ogg; kim: impact_punch_heavy_004.ogg; med: Mace Norse Sword Blade.wav
+blunt_armour_5.ogg	kim: impact_metal_heavy_003.ogg; kim: impact_punch_heavy_002.ogg; med: Mace Norse Sword Blade.wav
+blunt_armour_6.ogg	kim: impact_metal_heavy_000.ogg; kim: impact_punch_heavy_000.ogg; med: Mace Norse Sword Blade.wav
+blunt_flesh_1.ogg	bon: Deep Break 1.wav; kim: impact_punch_heavy_000.ogg; kim: impact_soft_heavy_000.ogg
+blunt_flesh_2.ogg	bon: Deep Break 3.wav; kim: impact_punch_heavy_001.ogg; kim: impact_soft_heavy_002.ogg
+blunt_flesh_3.ogg	bon: Deep Break 6.wav; kim: impact_punch_heavy_002.ogg; kim: impact_soft_heavy_004.ogg
+blunt_flesh_4.ogg	bon: Deep Break 9.wav; kim: impact_punch_heavy_003.ogg; kim: impact_soft_heavy_001.ogg
+blunt_flesh_5.ogg	bon: Deep Break 2.wav; kim: impact_punch_heavy_004.ogg; kim: impact_soft_heavy_003.ogg
+blunt_flesh_6.ogg	bon: Deep Break 5.wav; kim: impact_punch_heavy_000.ogg; kim: impact_soft_heavy_000.ogg
+blunt_flesh_7.ogg	bon: Deep Break 8.wav; kim: impact_punch_heavy_001.ogg; kim: impact_soft_heavy_002.ogg
+blunt_wood_1.ogg	brk: bfh1_wood_breaking_01.ogg; kim: impact_plank_medium_000.ogg; kim: impact_wood_heavy_000.ogg
+blunt_wood_2.ogg	brk: bfh1_wood_breaking_04.ogg; kim: impact_plank_medium_002.ogg; kim: impact_wood_heavy_001.ogg
+blunt_wood_3.ogg	brk: bfh1_wood_hit_01.ogg; kim: impact_plank_medium_004.ogg; kim: impact_wood_heavy_002.ogg
+blunt_wood_4.ogg	brk: bfh1_wood_breaking_01.ogg; kim: impact_plank_medium_001.ogg; kim: impact_wood_heavy_003.ogg
+blunt_wood_5.ogg	brk: bfh1_wood_breaking_04.ogg; kim: impact_plank_medium_003.ogg; kim: impact_wood_heavy_004.ogg
+blunt_wood_6.ogg	brk: bfh1_wood_hit_01.ogg; kim: impact_plank_medium_000.ogg; kim: impact_wood_heavy_000.ogg
+blunt_stone_1.ogg	brk: bfh1_rock_hit_01.ogg; kim: impact_mining_000.ogg; kim: impact_soft_heavy_000.ogg
+blunt_stone_2.ogg	brk: bfh1_rock_hit_01.ogg; kim: impact_mining_001.ogg; kim: impact_soft_heavy_003.ogg
+blunt_stone_3.ogg	brk: bfh1_rock_hit_01.ogg; kim: impact_mining_002.ogg; kim: impact_soft_heavy_001.ogg
+blunt_stone_4.ogg	brk: bfh1_rock_hit_01.ogg; kim: impact_mining_003.ogg; kim: impact_soft_heavy_004.ogg
+blunt_stone_5.ogg	brk: bfh1_rock_hit_01.ogg; kim: impact_mining_004.ogg; kim: impact_soft_heavy_002.ogg
+blunt_stone_6.ogg	brk: bfh1_rock_hit_01.ogg; kim: impact_mining_000.ogg; kim: impact_soft_heavy_000.ogg
+pierce_armour_1.ogg	kim: impact_metal_light_000.ogg; kim: impact_punch_medium_000.ogg; med: Spear Norse Sword Blade on Blade.wav
+pierce_armour_2.ogg	kim: impact_metal_light_002.ogg; kim: impact_punch_medium_003.ogg; med: Spear Norse Sword Blade on Blade.wav
+pierce_armour_3.ogg	kim: impact_metal_light_004.ogg; kim: impact_punch_medium_001.ogg; med: Spear Norse Sword Blade on Blade.wav
+pierce_armour_4.ogg	kim: impact_metal_light_001.ogg; kim: impact_punch_medium_004.ogg; med: Spear Norse Sword Blade on Blade.wav
+pierce_armour_5.ogg	kim: impact_metal_light_003.ogg; kim: impact_punch_medium_002.ogg; med: Spear Norse Sword Blade on Blade.wav
+pierce_armour_6.ogg	kim: impact_metal_light_000.ogg; kim: impact_punch_medium_000.ogg; med: Spear Norse Sword Blade on Blade.wav
+pierce_flesh_1.ogg	kim: impact_punch_medium_000.ogg; krp: knife_slice.ogg; thw: thwack-01.wav
+pierce_flesh_2.ogg	kim: impact_punch_medium_001.ogg; krp: knife_slice.ogg; thw: thwack-04.wav
+pierce_flesh_3.ogg	kim: impact_punch_medium_002.ogg; krp: knife_slice.ogg; thw: thwack-07.wav
+pierce_flesh_4.ogg	kim: impact_punch_medium_003.ogg; krp: knife_slice.ogg; thw: thwack-10.wav
+pierce_flesh_5.ogg	kim: impact_punch_medium_004.ogg; krp: knife_slice.ogg; thw: thwack-03.wav
+pierce_flesh_6.ogg	kim: impact_punch_medium_000.ogg; krp: knife_slice.ogg; thw: thwack-06.wav
+pierce_wood_1.ogg	kim: impact_wood_light_000.ogg; med: Spear Spear Blade on Haft.wav
+pierce_wood_2.ogg	kim: impact_wood_light_001.ogg; med: Spear Spear Blade on Haft.wav
+pierce_wood_3.ogg	kim: impact_wood_light_002.ogg; med: Spear Spear Blade on Haft.wav
+pierce_wood_4.ogg	kim: impact_wood_light_003.ogg; med: Spear Spear Blade on Haft.wav
+pierce_wood_5.ogg	kim: impact_wood_light_004.ogg; med: Spear Spear Blade on Haft.wav
+pierce_wood_6.ogg	kim: impact_wood_light_000.ogg; med: Spear Spear Blade on Haft.wav
+pierce_stone_1.ogg	kim: impact_mining_000.ogg; med: Spear Sabre Haft on Blade.wav
+pierce_stone_2.ogg	kim: impact_mining_002.ogg; med: Spear Sabre Haft on Blade.wav
+pierce_stone_3.ogg	kim: impact_mining_004.ogg; med: Spear Sabre Haft on Blade.wav
+pierce_stone_4.ogg	kim: impact_mining_001.ogg; med: Spear Sabre Haft on Blade.wav
+pierce_stone_5.ogg	kim: impact_mining_003.ogg; med: Spear Sabre Haft on Blade.wav
+pierce_stone_6.ogg	kim: impact_mining_000.ogg; med: Spear Sabre Haft on Blade.wav
+shield_block_1.ogg	kim: impact_metal_medium_000.ogg; kim: impact_plank_medium_000.ogg; med: Mace Spear Haft.wav
+shield_block_2.ogg	kim: impact_metal_medium_003.ogg; kim: impact_plank_medium_001.ogg; med: Mace Spear Haft.wav
+shield_block_3.ogg	kim: impact_metal_medium_001.ogg; kim: impact_plank_medium_002.ogg; med: Mace Spear Haft.wav
+shield_block_4.ogg	kim: impact_metal_medium_004.ogg; kim: impact_plank_medium_003.ogg; med: Mace Spear Haft.wav
+shield_block_5.ogg	kim: impact_metal_medium_002.ogg; kim: impact_plank_medium_004.ogg; med: Mace Spear Haft.wav
+shield_block_6.ogg	kim: impact_metal_medium_000.ogg; kim: impact_plank_medium_000.ogg; med: Mace Spear Haft.wav
+shield_block_7.ogg	kim: impact_metal_medium_003.ogg; kim: impact_plank_medium_001.ogg; med: Mace Spear Haft.wav
+fist_1.ogg	kim: impact_punch_medium_000.ogg; pun: qubodupPunch01.flac
+fist_2.ogg	kim: impact_punch_medium_002.ogg; pun: qubodupPunch02.flac
+fist_3.ogg	kim: impact_punch_medium_004.ogg; pun: qubodupPunch03.flac
+fist_4.ogg	kim: impact_punch_medium_001.ogg; pun: qubodupPunch04.flac
+fist_5.ogg	kim: impact_punch_medium_003.ogg; pun: qubodupPunch05.flac
+bite_1.ogg	bar: dog_barking_mono.wav; imp: qubodupImpactMeat01.flac
+bite_2.ogg	bar: dog_barking_mono.wav; imp: qubodupImpactMeat01.flac
+bite_3.ogg	bar: dog_barking_mono.wav; imp: qubodupImpactMeat01.flac
+bite_4.ogg	bar: dog_barking_mono.wav; imp: qubodupImpactMeat01.flac
+swing_light_1.ogg	krp: cloth_1.ogg; tex: Katana Swing.wav; tex: Dagger Swing.wav
+swing_light_2.ogg	krp: cloth_4.ogg; tex: Katana Swing.wav; tex: Dagger Swing.wav
+swing_light_3.ogg	krp: cloth_3.ogg; tex: Katana Swing.wav; tex: Dagger Swing.wav
+swing_light_4.ogg	krp: cloth_2.ogg; tex: Katana Swing.wav; tex: Dagger Swing.wav
+swing_light_5.ogg	krp: cloth_1.ogg; tex: Katana Swing.wav; tex: Dagger Swing.wav
+swing_light_6.ogg	krp: cloth_4.ogg; tex: Katana Swing.wav; tex: Dagger Swing.wav
+swing_heavy_1.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+swing_heavy_2.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+swing_heavy_3.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+swing_heavy_4.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+swing_heavy_5.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+swing_heavy_6.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+throw_1.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+throw_2.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+throw_3.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+throw_4.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+throw_5.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+throw_6.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+sling_1.ogg	tin: tin-whistle-whoosh-01.wav; tin: tube-plastic-whoosh-01.wav; veh: quiver-leather-squeeze-01.wav
+sling_2.ogg	tin: tin-whistle-whoosh-02.wav; tin: tube-plastic-whoosh-01.wav; veh: quiver-leather-squeeze-04.wav
+sling_3.ogg	tin: tin-whistle-whoosh-01.wav; tin: tube-plastic-whoosh-01.wav; veh: quiver-leather-squeeze-07.wav
+sling_4.ogg	tin: tin-whistle-whoosh-02.wav; tin: tube-plastic-whoosh-01.wav; veh: quiver-leather-squeeze-01.wav
+crossbow_draw_1.ogg	veh: quiver-leather-squeeze-01.wav; krp: metal_latch.ogg; tex: Crossbow Lever Trigger.wav
+crossbow_draw_2.ogg	veh: quiver-leather-squeeze-03.wav; krp: metal_latch.ogg; tex: Crossbow Lever Trigger.wav
+crossbow_draw_3.ogg	veh: quiver-leather-squeeze-05.wav; krp: metal_latch.ogg; tex: Crossbow Lever Trigger.wav
+crossbow_draw_4.ogg	veh: quiver-leather-squeeze-07.wav; krp: metal_latch.ogg; tex: Crossbow Lever Trigger.wav
+crossbow_draw_5.ogg	veh: quiver-leather-squeeze-09.wav; krp: metal_latch.ogg; tex: Crossbow Lever Trigger.wav
+crossbow_shoot_1.ogg	kim: impact_wood_light_000.ogg; tex: Crossbow Shoot.wav; tex: Katana Swing.wav
+crossbow_shoot_2.ogg	kim: impact_wood_light_002.ogg; tex: Crossbow Shoot.wav; tex: Katana Swing.wav
+crossbow_shoot_3.ogg	kim: impact_wood_light_004.ogg; tex: Crossbow Shoot.wav; tex: Katana Swing.wav
+crossbow_shoot_4.ogg	kim: impact_wood_light_001.ogg; tex: Crossbow Shoot.wav; tex: Katana Swing.wav
+crossbow_shoot_5.ogg	kim: impact_wood_light_003.ogg; tex: Crossbow Shoot.wav; tex: Katana Swing.wav
+crossbow_shoot_6.ogg	kim: impact_wood_light_000.ogg; tex: Crossbow Shoot.wav; tex: Katana Swing.wav
+boulder_land_1.ogg	brk: bfh1_rock_falling_01.ogg; kim: impact_soft_heavy_000.ogg; bou: boulder_drop_0.ogg
+boulder_land_2.ogg	brk: bfh1_rock_falling_03.ogg; kim: impact_soft_heavy_003.ogg; bou: boulder_drop_0.ogg
+boulder_land_3.ogg	brk: bfh1_rock_falling_05.ogg; kim: impact_soft_heavy_001.ogg; bou: boulder_drop_0.ogg
+boulder_land_4.ogg	brk: bfh1_rock_falling_07.ogg; kim: impact_soft_heavy_004.ogg; bou: boulder_drop_0.ogg
+blast_1.ogg	brk: bfh1_rock_falling_01.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_000.ogg; bou: boulder_drop_0.ogg
+blast_2.ogg	brk: bfh1_rock_falling_05.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_003.ogg; bou: boulder_drop_0.ogg
+blast_3.ogg	brk: bfh1_rock_falling_09.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_001.ogg; bou: boulder_drop_0.ogg
+blast_4.ogg	brk: bfh1_rock_falling_04.ogg; can: cannon_hit_wall_0.ogg; kim: impact_soft_heavy_004.ogg; bou: boulder_drop_0.ogg
+bolt_bastion_1.ogg	mew: keys_01.ogg; bel: bell_ding1.wav; tex: Spear Swing.wav
+bolt_bastion_2.ogg	mew: keys_04.ogg; bel: bell_ding2.wav; tex: Spear Swing.wav
+bolt_bastion_3.ogg	mew: keys_07.ogg; bel: bell_ding1.wav; tex: Spear Swing.wav
+bolt_bastion_4.ogg	mew: keys_03.ogg; bel: bell_ding2.wav; tex: Spear Swing.wav
+bolt_bastion_5.ogg	mew: keys_06.ogg; bel: bell_ding1.wav; tex: Spear Swing.wav
+bolt_horde_1.ogg	bon: Deep Break 1.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_2.ogg	bon: Deep Break 10.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_3.ogg	bon: Deep Break 2.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_4.ogg	bon: Deep Break 3.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_horde_5.ogg	bon: Deep Break 4.wav; krp: drop_leather.ogg; win: wings_flap_large.flac
+bolt_covenant_1.ogg	kim: impact_glass_light_000.ogg; kim: impact_glass_medium_000.ogg; win: wings_flap_large.flac
+bolt_covenant_2.ogg	kim: impact_glass_light_001.ogg; kim: impact_glass_medium_003.ogg; win: wings_flap_large.flac
+bolt_covenant_3.ogg	kim: impact_glass_light_002.ogg; kim: impact_glass_medium_001.ogg; win: wings_flap_large.flac
+bolt_covenant_4.ogg	kim: impact_glass_light_003.ogg; kim: impact_glass_medium_004.ogg; win: wings_flap_large.flac
+bolt_covenant_5.ogg	kim: impact_glass_light_004.ogg; kim: impact_glass_medium_002.ogg; win: wings_flap_large.flac
+burst_bastion_1.ogg	mew: metal_sheet_01.ogg; kim: impact_bell_heavy_000.ogg; kim: impact_punch_medium_000.ogg
+burst_bastion_2.ogg	mew: metal_sheet_04.ogg; kim: impact_bell_heavy_001.ogg; kim: impact_punch_medium_002.ogg
+burst_bastion_3.ogg	mew: metal_sheet_01.ogg; kim: impact_bell_heavy_002.ogg; kim: impact_punch_medium_004.ogg
+burst_bastion_4.ogg	mew: metal_sheet_04.ogg; kim: impact_bell_heavy_003.ogg; kim: impact_punch_medium_001.ogg
+burst_bastion_5.ogg	mew: metal_sheet_01.ogg; kim: impact_bell_heavy_004.ogg; kim: impact_punch_medium_003.ogg
+burst_horde_1.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 1.wav; fir: fire.wav; kim: impact_punch_heavy_000.ogg
+burst_horde_2.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 2.wav; fir: fire.wav; kim: impact_punch_heavy_001.ogg
+burst_horde_3.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 4.wav; fir: fire.wav; kim: impact_punch_heavy_002.ogg
+burst_horde_4.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 6.wav; fir: fire.wav; kim: impact_punch_heavy_003.ogg
+burst_horde_5.ogg	brk: bfh1_breaking_01.ogg; bon: Deep Break 8.wav; fir: fire.wav; kim: impact_punch_heavy_004.ogg
+burst_covenant_1.ogg	ice: LedasLuzta.ogg; kim: impact_glass_medium_000.ogg; kim: impact_soft_medium_000.ogg
+burst_covenant_2.ogg	ice: LedasLuzta33.ogg; kim: impact_glass_medium_001.ogg; kim: impact_soft_medium_003.ogg
+burst_covenant_3.ogg	ice: LedasLuzta5.ogg; kim: impact_glass_medium_002.ogg; kim: impact_soft_medium_001.ogg
+burst_covenant_4.ogg	ice: LedasLuzta2.ogg; kim: impact_glass_medium_003.ogg; kim: impact_soft_medium_004.ogg
+burst_covenant_5.ogg	ice: LedasLuzta4.ogg; kim: impact_glass_medium_004.ogg; kim: impact_soft_medium_002.ogg
+tower_bastion_1.ogg	kim: impact_bell_heavy_000.ogg; kim: impact_wood_heavy_000.ogg; tex: Crossbow Shoot.wav
+tower_bastion_2.ogg	kim: impact_bell_heavy_003.ogg; kim: impact_wood_heavy_002.ogg; tex: Crossbow Shoot.wav
+tower_bastion_3.ogg	kim: impact_bell_heavy_001.ogg; kim: impact_wood_heavy_004.ogg; tex: Crossbow Shoot.wav
+tower_bastion_4.ogg	kim: impact_bell_heavy_004.ogg; kim: impact_wood_heavy_001.ogg; tex: Crossbow Shoot.wav
+tower_horde_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_000.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
+tower_horde_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_004.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
+tower_horde_3.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_003.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
+tower_horde_4.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_wood_heavy_002.ogg; krp: creak_1.ogg; tex: Spear Swing.wav
+tower_covenant_1.ogg	bel: bell_ding3.wav; kim: impact_glass_heavy_000.ogg; win: wings_flap_large.flac
+tower_covenant_2.ogg	bel: bell_ding4.wav; kim: impact_glass_heavy_001.ogg; win: wings_flap_large.flac
+tower_covenant_3.ogg	bel: bell_ding3.wav; kim: impact_glass_heavy_002.ogg; win: wings_flap_large.flac
+tower_covenant_4.ogg	bel: bell_ding4.wav; kim: impact_glass_heavy_003.ogg; win: wings_flap_large.flac
+step_grass_1.ogg	fan: Fantozzi-SandL1.flac; kim: footstep_grass_000.ogg
+step_grass_2.ogg	fan: Fantozzi-SandL3.flac; kim: footstep_grass_001.ogg
+step_grass_3.ogg	fan: Fantozzi-SandR2.flac; kim: footstep_grass_002.ogg
+step_grass_4.ogg	fan: Fantozzi-SandL1.flac; kim: footstep_grass_003.ogg
+step_grass_5.ogg	fan: Fantozzi-SandL3.flac; kim: footstep_grass_004.ogg
+step_grass_6.ogg	fan: Fantozzi-SandR2.flac; kim: footstep_grass_000.ogg
+step_grass_7.ogg	fan: Fantozzi-SandL1.flac; kim: footstep_grass_001.ogg
+step_grass_8.ogg	fan: Fantozzi-SandL3.flac; kim: footstep_grass_002.ogg
+step_dirt_1.ogg	fan: Fantozzi-SandL1.flac; krp: footstep_0.ogg
+step_dirt_2.ogg	fan: Fantozzi-SandL2.flac; krp: footstep_0.ogg
+step_dirt_3.ogg	fan: Fantozzi-SandL3.flac; krp: footstep_0.ogg
+step_dirt_4.ogg	fan: Fantozzi-SandR1.flac; krp: footstep_0.ogg
+step_dirt_5.ogg	fan: Fantozzi-SandR2.flac; krp: footstep_0.ogg
+step_dirt_6.ogg	fan: Fantozzi-SandR3.flac; krp: footstep_0.ogg
+step_dirt_7.ogg	fan: Fantozzi-SandL1.flac; krp: footstep_0.ogg
+step_dirt_8.ogg	fan: Fantozzi-SandL2.flac; krp: footstep_0.ogg
+step_stone_1.ogg	fan: Fantozzi-StoneL1.flac; kim: footstep_concrete_000.ogg
+step_stone_2.ogg	fan: Fantozzi-StoneL2.flac; kim: footstep_concrete_002.ogg
+step_stone_3.ogg	fan: Fantozzi-StoneL3.flac; kim: footstep_concrete_004.ogg
+step_stone_4.ogg	fan: Fantozzi-StoneR1.flac; kim: footstep_concrete_001.ogg
+step_stone_5.ogg	fan: Fantozzi-StoneR2.flac; kim: footstep_concrete_003.ogg
+step_stone_6.ogg	fan: Fantozzi-StoneR3.flac; kim: footstep_concrete_000.ogg
+step_stone_7.ogg	fan: Fantozzi-StoneL1.flac; kim: footstep_concrete_002.ogg
+step_stone_8.ogg	fan: Fantozzi-StoneL2.flac; kim: footstep_concrete_004.ogg
+step_paw_1.ogg	kim: footstep_carpet_000.ogg; kim: footstep_grass_000.ogg
+step_paw_2.ogg	kim: footstep_carpet_001.ogg; kim: footstep_grass_002.ogg
+step_paw_3.ogg	kim: footstep_carpet_002.ogg; kim: footstep_grass_004.ogg
+step_paw_4.ogg	kim: footstep_carpet_003.ogg; kim: footstep_grass_001.ogg
+step_paw_5.ogg	kim: footstep_carpet_004.ogg; kim: footstep_grass_003.ogg
+step_hoof_1.ogg	kim: footstep_grass_000.ogg; kim: impact_soft_medium_000.ogg; kim: impact_wood_light_000.ogg
+step_hoof_2.ogg	kim: footstep_grass_003.ogg; kim: impact_soft_medium_001.ogg; kim: impact_wood_light_002.ogg
+step_hoof_3.ogg	kim: footstep_grass_001.ogg; kim: impact_soft_medium_002.ogg; kim: impact_wood_light_004.ogg
+step_hoof_4.ogg	kim: footstep_grass_004.ogg; kim: impact_soft_medium_003.ogg; kim: impact_wood_light_001.ogg
+step_hoof_5.ogg	kim: footstep_grass_002.ogg; kim: impact_soft_medium_004.ogg; kim: impact_wood_light_003.ogg
+wear_plate_1.ogg	mew: keys_01.ogg; kim: impact_plate_light_000.ogg; mst: metal_steps_01.wav
+wear_plate_2.ogg	mew: keys_04.ogg; kim: impact_plate_light_002.ogg; mst: metal_steps_02.wav
+wear_plate_3.ogg	mew: keys_03.ogg; kim: impact_plate_light_004.ogg; mst: metal_steps_03.wav
+wear_plate_4.ogg	mew: keys_02.ogg; kim: impact_plate_light_001.ogg; mst: metal_steps_04.wav
+wear_plate_5.ogg	mew: keys_01.ogg; kim: impact_plate_light_003.ogg; mst: metal_steps_05.wav
+wear_plate_6.ogg	mew: keys_04.ogg; kim: impact_plate_light_000.ogg; mst: metal_steps_06.wav
+wear_plate_7.ogg	mew: keys_03.ogg; kim: impact_plate_light_002.ogg; mst: metal_steps_07.wav
+wear_leather_1.ogg	veh: belt-buckle-01.wav; veh: quiver-leather-squeeze-01.wav
+wear_leather_2.ogg	veh: belt-buckle-03.wav; veh: quiver-leather-squeeze-02.wav
+wear_leather_3.ogg	veh: belt-buckle-05.wav; veh: quiver-leather-squeeze-03.wav
+wear_leather_4.ogg	veh: belt-buckle-01.wav; veh: quiver-leather-squeeze-04.wav
+wear_leather_5.ogg	veh: belt-buckle-03.wav; veh: quiver-leather-squeeze-05.wav
+wear_leather_6.ogg	veh: belt-buckle-05.wav; veh: quiver-leather-squeeze-06.wav
+wear_leather_7.ogg	veh: belt-buckle-01.wav; veh: quiver-leather-squeeze-07.wav
+wear_cloth_1.ogg	krp: cloth_1.ogg
+wear_cloth_2.ogg	krp: cloth_2.ogg
+wear_cloth_3.ogg	krp: cloth_3.ogg
+wear_cloth_4.ogg	krp: cloth_4.ogg
+wear_cloth_5.ogg	krp: cloth_1.ogg
+wear_cloth_6.ogg	krp: cloth_2.ogg
+fall_plate_1.ogg	mew: metal_falling_01.ogg; kim: impact_plate_medium_000.ogg; kim: impact_soft_heavy_000.ogg; krp: cloth_1.ogg
+fall_plate_2.ogg	mew: metal_falling_02.ogg; kim: impact_plate_medium_002.ogg; kim: impact_soft_heavy_001.ogg; krp: cloth_1.ogg
+fall_plate_3.ogg	mew: metal_falling_01.ogg; kim: impact_plate_medium_004.ogg; kim: impact_soft_heavy_002.ogg; krp: cloth_1.ogg
+fall_plate_4.ogg	mew: metal_falling_02.ogg; kim: impact_plate_medium_001.ogg; kim: impact_soft_heavy_003.ogg; krp: cloth_1.ogg
+fall_plate_5.ogg	mew: metal_falling_01.ogg; kim: impact_plate_medium_003.ogg; kim: impact_soft_heavy_004.ogg; krp: cloth_1.ogg
+fall_soft_1.ogg	kim: impact_soft_heavy_000.ogg; krp: cloth_1.ogg; krp: drop_leather.ogg
+fall_soft_2.ogg	kim: impact_soft_heavy_001.ogg; krp: cloth_3.ogg; krp: drop_leather.ogg
+fall_soft_3.ogg	kim: impact_soft_heavy_002.ogg; krp: cloth_1.ogg; krp: drop_leather.ogg
+fall_soft_4.ogg	kim: impact_soft_heavy_003.ogg; krp: cloth_3.ogg; krp: drop_leather.ogg
+fall_soft_5.ogg	kim: impact_soft_heavy_004.ogg; krp: cloth_1.ogg; krp: drop_leather.ogg
+fall_soft_6.ogg	kim: impact_soft_heavy_000.ogg; krp: cloth_3.ogg; krp: drop_leather.ogg
+cry_bastion_1.ogg	man: ManHurt.ogg
+cry_bastion_2.ogg	man: ManHurt.ogg
+cry_bastion_3.ogg	man: ManHurt.ogg
+cry_bastion_4.ogg	man: ManHurt.ogg
+cry_bastion_5.ogg	man: ManHurt.ogg
+cry_horde_1.ogg	pai: Painsounds v2 - Track 1 - Arrrch.ogg
+cry_horde_2.ogg	pai: Painsounds v2 - Track 2 - Hurgh.ogg
+cry_horde_3.ogg	pai: Painsounds v2 - Track 3 - Huuurh.ogg
+cry_horde_4.ogg	pai: Painsounds v2 - Track 4 - Arrggh .ogg
+cry_horde_5.ogg	pai: Painsounds v2 - Track 5 - Urggh.ogg
+cry_horde_6.ogg	pai: Painsounds v2 - Track 6 - hyyrdhh.ogg
+cry_covenant_1.ogg	fem: female_hurt_grunts_groans_1.ogg
+cry_covenant_2.ogg	fem: female_hurt_grunts_groans_1.ogg
+cry_covenant_3.ogg	fem: female_hurt_grunts_groans_1.ogg
+cry_covenant_4.ogg	fem: female_hurt_grunts_groans_1.ogg
+cry_covenant_5.ogg	fem: female_hurt_grunts_groans_1.ogg
+cry_covenant_6.ogg	fem: female_hurt_grunts_groans_1.ogg
+cry_covenant_7.ogg	fem: female_hurt_grunts_groans_1.ogg
+effort_bastion_1.ogg	man: ManHurt.ogg
+effort_bastion_2.ogg	man: ManHurt.ogg
+effort_bastion_3.ogg	man: ManHurt.ogg
+effort_horde_1.ogg	pai: Painsounds v2 - Track 1 - Arrrch.ogg
+effort_horde_2.ogg	pai: Painsounds v2 - Track 2 - Hurgh.ogg
+effort_horde_3.ogg	pai: Painsounds v2 - Track 3 - Huuurh.ogg
+effort_horde_4.ogg	pai: Painsounds v2 - Track 4 - Arrggh .ogg
+effort_horde_5.ogg	pai: Painsounds v2 - Track 5 - Urggh.ogg
+effort_covenant_1.ogg	fem: female_hurt_grunts_groans_1.ogg
+effort_covenant_2.ogg	fem: female_hurt_grunts_groans_1.ogg
+effort_covenant_3.ogg	fem: female_hurt_grunts_groans_1.ogg
+effort_covenant_4.ogg	fem: female_hurt_grunts_groans_1.ogg
+effort_covenant_5.ogg	fem: female_hurt_grunts_groans_1.ogg
+wolf_growl_1.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+wolf_growl_2.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+wolf_growl_3.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+wolf_growl_4.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+wolf_bark_1.ogg	bar: dog_barking_mono.wav
+wolf_bark_2.ogg	bar: dog_barking_mono.wav
+wolf_bark_3.ogg	bar: dog_barking_mono.wav
+wolf_bark_4.ogg	bar: dog_barking_mono.wav
+fox_bark_1.ogg	bar: dog_barking_mono.wav
+fox_bark_2.ogg	bar: dog_barking_mono.wav
+fox_bark_3.ogg	bar: dog_barking_mono.wav
+fox_bark_4.ogg	bar: dog_barking_mono.wav
+bull_bellow_1.ogg	bea: bear_01.ogg
+bull_bellow_2.ogg	bea: bear_02.ogg
+bull_bellow_3.ogg	bea: bear_01.ogg
+stag_bellow_1.ogg	bea: bear_01.ogg
+stag_bellow_2.ogg	bea: bear_02.ogg
+stag_bellow_3.ogg	bea: bear_01.ogg
+beast_cry_1.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+beast_cry_2.ogg	bea: bear_02.ogg; dog: dog-frieda-grunt-96khz-01.flac
+beast_cry_3.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+beast_cry_4.ogg	bea: bear_02.ogg; dog: dog-frieda-grunt-96khz-01.flac
+mine_pick_1.ogg	brk: bfh1_rock_falling_01.ogg; kim: impact_mining_000.ogg; med: Spear Katana Blade on Blade.wav
+mine_pick_2.ogg	brk: bfh1_rock_falling_04.ogg; kim: impact_mining_001.ogg; med: Spear Katana Blade on Blade.wav
+mine_pick_3.ogg	brk: bfh1_rock_falling_07.ogg; kim: impact_mining_002.ogg; med: Spear Katana Blade on Blade.wav
+mine_pick_4.ogg	brk: bfh1_rock_falling_01.ogg; kim: impact_mining_003.ogg; med: Spear Katana Blade on Blade.wav
+mine_pick_5.ogg	brk: bfh1_rock_falling_04.ogg; kim: impact_mining_004.ogg; med: Spear Katana Blade on Blade.wav
+mine_pick_6.ogg	brk: bfh1_rock_falling_07.ogg; kim: impact_mining_000.ogg; med: Spear Katana Blade on Blade.wav
+build_hammer_1.ogg	mew: hammer_01.ogg; kim: impact_plank_medium_000.ogg
+build_hammer_2.ogg	mew: hammer_02.ogg; kim: impact_plank_medium_002.ogg
+build_hammer_3.ogg	mew: hammer_03.ogg; kim: impact_plank_medium_004.ogg
+build_hammer_4.ogg	mew: hammer_04.ogg; kim: impact_plank_medium_001.ogg
+build_hammer_5.ogg	mew: hammer_01.ogg; kim: impact_plank_medium_003.ogg
+build_hammer_6.ogg	mew: hammer_02.ogg; kim: impact_plank_medium_000.ogg
+build_hammer_7.ogg	mew: hammer_03.ogg; kim: impact_plank_medium_002.ogg
+build_place_1.ogg	kim: impact_plank_medium_000.ogg; krp: creak_1.ogg; bou: boulder_drop_0.ogg
+build_place_2.ogg	kim: impact_plank_medium_002.ogg; krp: creak_1.ogg; bou: boulder_drop_0.ogg
+build_place_3.ogg	kim: impact_plank_medium_004.ogg; krp: creak_1.ogg; bou: boulder_drop_0.ogg
+built_bastion_1.ogg	smi: blacksmithhammer.wav; kim: impact_bell_heavy_000.ogg
+built_bastion_2.ogg	smi: blacksmithhammer.wav; kim: impact_bell_heavy_001.ogg; kim: impact_bell_heavy_002.ogg
+built_horde_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_metal_heavy_000.ogg
+built_horde_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_metal_heavy_004.ogg
+built_covenant_1.ogg	bel: bell_ding1.wav; bel: bell_ding3.wav; kim: impact_glass_light_000.ogg
+built_covenant_2.ogg	bel: bell_ding2.wav; bel: bell_ding4.wav; kim: impact_glass_light_002.ogg
+collapse_1.ogg	brk: bfh1_breaking_01.ogg; brk: bfh1_rock_breaking_01.ogg; brk: bfh1_rock_falling_01.ogg; brk: bfh1_rock_falling_05.ogg; can: cannon_hit_wall_0.ogg; bou: boulder_drop_0.ogg
+collapse_2.ogg	brk: bfh1_breaking_01.ogg; brk: bfh1_rock_breaking_01.ogg; brk: bfh1_rock_falling_03.ogg; brk: bfh1_rock_falling_05.ogg; can: cannon_hit_wall_0.ogg; bou: boulder_drop_0.ogg
+collapse_3.ogg	brk: bfh1_breaking_01.ogg; brk: bfh1_rock_breaking_01.ogg; brk: bfh1_rock_falling_05.ogg; can: cannon_hit_wall_0.ogg; bou: boulder_drop_0.ogg
+collapse_wood_1.ogg	brk: bfh1_breaking_01.ogg; kim: impact_plank_medium_000.ogg; kim: impact_wood_heavy_000.ogg; krp: creak_1.ogg; bou: boulder_drop_0.ogg
+collapse_wood_2.ogg	brk: bfh1_breaking_02.ogg; kim: impact_plank_medium_003.ogg; kim: impact_wood_heavy_000.ogg; krp: creak_3.ogg; bou: boulder_drop_0.ogg
+collapse_wood_3.ogg	brk: bfh1_breaking_03.ogg; kim: impact_plank_medium_001.ogg; kim: impact_wood_heavy_000.ogg; krp: creak_2.ogg; bou: boulder_drop_0.ogg
+coins_1.ogg	veh: belt-buckle-01.wav; krp: handle_coins.ogg
+coins_2.ogg	veh: belt-buckle-03.wav; krp: handle_coins_2.ogg
+coins_3.ogg	veh: belt-buckle-05.wav; krp: handle_coins.ogg
+coins_4.ogg	veh: belt-buckle-01.wav; krp: handle_coins_2.ogg
+coins_5.ogg	veh: belt-buckle-03.wav; krp: handle_coins.ogg
+coins_6.ogg	veh: belt-buckle-05.wav; krp: handle_coins_2.ogg
+coins_big_1.ogg	acc: coins-shake-01.wav; sac: gold_sack.wav
+coins_big_2.ogg	acc: coins-shake-03.wav; sac: gold_sack.wav
+coins_big_3.ogg	acc: coins-shake-05.wav; sac: gold_sack.wav
+level_up_1.ogg	bel: bell_ding1.wav; kim: impact_bell_heavy_000.ogg
+level_up_2.ogg	bel: bell_ding1.wav; kim: impact_bell_heavy_001.ogg; kim: impact_bell_heavy_002.ogg; kim: impact_bell_heavy_003.ogg
+level_up_3.ogg	bel: bell_ding1.wav; kim: impact_bell_heavy_001.ogg; kim: impact_bell_heavy_002.ogg; kim: impact_bell_heavy_004.ogg
+respawn_1.ogg	bel: bell_ding1.wav; dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+respawn_2.ogg	bel: bell_ding2.wav; dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_002.ogg
+learn_1.ogg	bel: bell_ding1.wav; krp: book_flip_1.ogg
+learn_2.ogg	bel: bell_ding1.wav; krp: book_flip_2.ogg
+learn_3.ogg	bel: bell_ding1.wav; krp: book_flip_3.ogg
+recall_1.ogg	bel: bell_ding1.wav; bel: bell_ding3.wav; win: wings_flap_large.flac
+recall_2.ogg	bel: bell_ding2.wav; bel: bell_ding4.wav; win: wings_flap_large.flac
+cast_steel_1.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
+cast_steel_2.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
+cast_steel_3.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
+cast_steel_4.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
+cast_steel_5.ogg	tex: Sabre Draw Fast.wav; tex: Spear Swing.wav
+cast_bell_1.ogg	kim: impact_bell_heavy_000.ogg; tex: Spear Swing.wav
+cast_bell_2.ogg	kim: impact_bell_heavy_001.ogg; tex: Spear Swing.wav
+cast_bell_3.ogg	kim: impact_bell_heavy_002.ogg; tex: Spear Swing.wav
+cast_bell_4.ogg	kim: impact_bell_heavy_003.ogg; tex: Spear Swing.wav
+cast_holy_1.ogg	bel: bell_ding1.wav; kim: impact_bell_heavy_000.ogg
+cast_holy_2.ogg	bel: bell_ding2.wav; kim: impact_bell_heavy_002.ogg
+cast_holy_3.ogg	bel: bell_ding1.wav; kim: impact_bell_heavy_004.ogg
+cast_holy_4.ogg	bel: bell_ding2.wav; kim: impact_bell_heavy_001.ogg
+cast_shield_1.ogg	kim: impact_bell_heavy_000.ogg; kim: impact_plank_medium_000.ogg; kim: impact_plate_heavy_000.ogg
+cast_shield_2.ogg	kim: impact_bell_heavy_003.ogg; kim: impact_plank_medium_002.ogg; kim: impact_plate_heavy_001.ogg
+cast_shield_3.ogg	kim: impact_bell_heavy_001.ogg; kim: impact_plank_medium_004.ogg; kim: impact_plate_heavy_002.ogg
+cast_shield_4.ogg	kim: impact_bell_heavy_004.ogg; kim: impact_plank_medium_001.ogg; kim: impact_plate_heavy_003.ogg
+cast_shield_5.ogg	kim: impact_bell_heavy_002.ogg; kim: impact_plank_medium_003.ogg; kim: impact_plate_heavy_004.ogg
+cast_drum_1.ogg	dru: horde_war_drums_by_william_hector.wav; krp: cloth_1.ogg
+cast_drum_2.ogg	dru: horde_war_drums_by_william_hector.wav; krp: cloth_4.ogg
+cast_drum_3.ogg	dru: horde_war_drums_by_william_hector.wav; krp: cloth_3.ogg
+cast_drum_4.ogg	dru: horde_war_drums_by_william_hector.wav; krp: cloth_2.ogg
+cast_drum_5.ogg	dru: horde_war_drums_by_william_hector.wav; krp: cloth_1.ogg
+cast_roar_1.ogg	bea: bear_01.ogg; dru: horde_war_drums_by_william_hector.wav; pai: Painsounds v2 - Track 2 - Hurgh.ogg
+cast_roar_2.ogg	bea: bear_01.ogg; dru: horde_war_drums_by_william_hector.wav; pai: Painsounds v2 - Track 3 - Huuurh.ogg
+cast_roar_3.ogg	bea: bear_01.ogg; dru: horde_war_drums_by_william_hector.wav; pai: Painsounds v2 - Track 4 - Arrggh .ogg
+cast_roar_4.ogg	bea: bear_01.ogg; dru: horde_war_drums_by_william_hector.wav; pai: Painsounds v2 - Track 6 - hyyrdhh.ogg
+cast_quake_1.ogg	brk: bfh1_rock_breaking_01.ogg; dru: horde_war_drums_by_william_hector.wav; kim: impact_soft_heavy_000.ogg; bou: boulder_drop_0.ogg
+cast_quake_2.ogg	brk: bfh1_rock_breaking_03.ogg; dru: horde_war_drums_by_william_hector.wav; kim: impact_soft_heavy_003.ogg; bou: boulder_drop_0.ogg
+cast_quake_3.ogg	brk: bfh1_rock_breaking_02.ogg; dru: horde_war_drums_by_william_hector.wav; kim: impact_soft_heavy_001.ogg; bou: boulder_drop_0.ogg
+cast_quake_4.ogg	brk: bfh1_rock_breaking_01.ogg; dru: horde_war_drums_by_william_hector.wav; kim: impact_soft_heavy_004.ogg; bou: boulder_drop_0.ogg
+cast_fire_1.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_2.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_3.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_4.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_fire_5.ogg	rus: rustling.ogg; fir: fire.wav; win: wings_flap_large.flac
+cast_blood_1.ogg	bon: Deep Break 1.wav; imp: qubodupImpactMeat01.flac; pai: Painsounds v2 - Track 4 - Arrggh .ogg
+cast_blood_2.ogg	bon: Deep Break 2.wav; imp: qubodupImpactMeat02.flac; pai: Painsounds v2 - Track 5 - Urggh.ogg
+cast_blood_3.ogg	bon: Deep Break 4.wav; imp: qubodupImpactMeat01.flac; pai: Painsounds v2 - Track 4 - Arrggh .ogg
+cast_blood_4.ogg	bon: Deep Break 6.wav; imp: qubodupImpactMeat02.flac; pai: Painsounds v2 - Track 5 - Urggh.ogg
+cast_chime_1.ogg	bel: bell_ding3.wav; kim: impact_glass_light_000.ogg; kim: impact_glass_medium_000.ogg
+cast_chime_2.ogg	bel: bell_ding3.wav; kim: impact_glass_light_001.ogg; kim: impact_glass_medium_003.ogg
+cast_chime_3.ogg	bel: bell_ding3.wav; kim: impact_glass_light_002.ogg; kim: impact_glass_medium_001.ogg
+cast_chime_4.ogg	bel: bell_ding3.wav; kim: impact_glass_light_003.ogg; kim: impact_glass_medium_004.ogg
+cast_chime_5.ogg	bel: bell_ding3.wav; kim: impact_glass_light_004.ogg; kim: impact_glass_medium_002.ogg
+cast_whisper_1.ogg	bel: bell_ding3.wav; rus: rustling.ogg; win: wings_flap_large.flac
+cast_whisper_2.ogg	bel: bell_ding4.wav; rus: rustling.ogg; win: wings_flap_large.flac
+cast_whisper_3.ogg	bel: bell_ding3.wav; rus: rustling.ogg; win: wings_flap_large.flac
+cast_whisper_4.ogg	bel: bell_ding4.wav; rus: rustling.ogg; win: wings_flap_large.flac
+cast_glass_1.ogg	ice: LedasLuzta.ogg; kim: impact_glass_heavy_000.ogg
+cast_glass_2.ogg	ice: LedasLuzta33.ogg; kim: impact_glass_heavy_001.ogg
+cast_glass_3.ogg	ice: LedasLuzta5.ogg; kim: impact_glass_heavy_002.ogg
+cast_glass_4.ogg	ice: LedasLuzta2.ogg; kim: impact_glass_heavy_003.ogg
+cast_glass_5.ogg	ice: LedasLuzta4.ogg; kim: impact_glass_heavy_004.ogg
+cast_shadow_1.ogg	rus: rustling.ogg; kim: impact_glass_heavy_000.ogg; win: wings_flap_large.flac
+cast_shadow_2.ogg	rus: rustling.ogg; kim: impact_glass_heavy_003.ogg; win: wings_flap_large.flac
+cast_shadow_3.ogg	rus: rustling.ogg; kim: impact_glass_heavy_001.ogg; win: wings_flap_large.flac
+cast_shadow_4.ogg	rus: rustling.ogg; kim: impact_glass_heavy_004.ogg; win: wings_flap_large.flac
+cast_wind_1.ogg	tin: tube-plastic-whoosh-01.wav; win: wings_flap_large.flac; tex: Spear Swing.wav
+cast_wind_2.ogg	tin: tube-plastic-whoosh-02.wav; win: wings_flap_large.flac; tex: Spear Swing.wav
+cast_wind_3.ogg	tin: tube-plastic-whoosh-01.wav; win: wings_flap_large.flac; tex: Spear Swing.wav
+cast_wind_4.ogg	tin: tube-plastic-whoosh-02.wav; win: wings_flap_large.flac; tex: Spear Swing.wav
+cast_beast_1.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+cast_beast_2.ogg	bea: bear_02.ogg; dog: dog-frieda-grunt-96khz-01.flac
+cast_beast_3.ogg	bea: bear_01.ogg; dog: dog-frieda-grunt-96khz-01.flac
+cast_horn_1.ogg	bea: bear_01.ogg; dru: horde_war_drums_by_william_hector.wav
+cast_horn_2.ogg	bea: bear_02.ogg; dru: horde_war_drums_by_william_hector.wav
+cast_throw_1.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+cast_throw_2.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+cast_throw_3.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+cast_throw_4.ogg	krp: cloth_3.ogg; tex: Spear Swing.wav
+cast_throw_5.ogg	krp: cloth_1.ogg; tex: Spear Swing.wav
+cast_leap_1.ogg	kim: footstep_grass_000.ogg; krp: cloth_1.ogg; tex: Spear Swing.wav
+cast_leap_2.ogg	kim: footstep_grass_003.ogg; krp: cloth_3.ogg; tex: Spear Swing.wav
+cast_leap_3.ogg	kim: footstep_grass_001.ogg; krp: cloth_1.ogg; tex: Spear Swing.wav
+cast_leap_4.ogg	kim: footstep_grass_004.ogg; krp: cloth_3.ogg; tex: Spear Swing.wav
+cast_drink_1.ogg	acc: bottle-clay-uncork-01.wav; acc: bottle-coffee-shake-01.wav; acc: vials-glass-rattle-01.wav
+cast_drink_2.ogg	acc: bottle-clay-uncork-02.wav; acc: bottle-coffee-shake-04.wav; acc: vials-glass-rattle-03.wav
+cast_drink_3.ogg	acc: bottle-clay-uncork-03.wav; acc: bottle-coffee-shake-01.wav; acc: vials-glass-rattle-05.wav
+cast_drink_4.ogg	acc: bottle-clay-uncork-01.wav; acc: bottle-coffee-shake-04.wav; acc: vials-glass-rattle-01.wav
+spell_dash_1.ogg	krp: cloth_1.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav
+spell_dash_2.ogg	krp: cloth_4.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav
+spell_dash_3.ogg	krp: cloth_3.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav
+spell_dash_4.ogg	krp: cloth_2.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav
+spell_dash_5.ogg	krp: cloth_1.ogg; tex: Axe Swing.wav; tex: Spear Swing.wav
+spell_blink_out_1.ogg	kim: impact_glass_light_000.ogg; win: wings_flap_large.flac
+spell_blink_out_2.ogg	kim: impact_glass_light_002.ogg; win: wings_flap_large.flac
+spell_blink_out_3.ogg	kim: impact_glass_light_004.ogg; win: wings_flap_large.flac
+spell_blink_out_4.ogg	kim: impact_glass_light_001.ogg; win: wings_flap_large.flac
+spell_blink_in_1.ogg	kim: impact_glass_medium_000.ogg; kim: impact_soft_medium_000.ogg; krp: cloth_1.ogg
+spell_blink_in_2.ogg	kim: impact_glass_medium_001.ogg; kim: impact_soft_medium_003.ogg; krp: cloth_3.ogg
+spell_blink_in_3.ogg	kim: impact_glass_medium_002.ogg; kim: impact_soft_medium_001.ogg; krp: cloth_1.ogg
+spell_blink_in_4.ogg	kim: impact_glass_medium_003.ogg; kim: impact_soft_medium_004.ogg; krp: cloth_3.ogg
+spell_ground_1.ogg	brk: bfh1_rock_breaking_01.ogg; kim: impact_soft_heavy_000.ogg; bou: boulder_drop_0.ogg
+spell_ground_2.ogg	brk: bfh1_rock_breaking_03.ogg; kim: impact_soft_heavy_001.ogg; bou: boulder_drop_0.ogg
+spell_ground_3.ogg	brk: bfh1_rock_breaking_02.ogg; kim: impact_soft_heavy_002.ogg; bou: boulder_drop_0.ogg
+spell_ground_4.ogg	brk: bfh1_rock_breaking_01.ogg; kim: impact_soft_heavy_003.ogg; bou: boulder_drop_0.ogg
+spell_ground_5.ogg	brk: bfh1_rock_breaking_03.ogg; kim: impact_soft_heavy_004.ogg; bou: boulder_drop_0.ogg
+spell_heal_1.ogg	bel: bell_ding1.wav; xyl: child's_xylophone-1.wav
+spell_heal_2.ogg	bel: bell_ding1.wav; xyl: child's_xylophone-1.wav
+spell_heal_3.ogg	bel: bell_ding1.wav; xyl: child's_xylophone-1.wav
+spell_heal_4.ogg	bel: bell_ding1.wav; xyl: child's_xylophone-1.wav
+spell_shield_1.ogg	kim: impact_bell_heavy_000.ogg; kim: impact_plate_medium_000.ogg
+spell_shield_2.ogg	kim: impact_bell_heavy_002.ogg; kim: impact_plate_medium_001.ogg
+spell_shield_3.ogg	kim: impact_bell_heavy_004.ogg; kim: impact_plate_medium_002.ogg
+spell_shield_4.ogg	kim: impact_bell_heavy_001.ogg; kim: impact_plate_medium_003.ogg
+spell_stun_1.ogg	pan: cast iron clangs - Marker #10.wav; kim: impact_punch_heavy_000.ogg
+spell_stun_2.ogg	pan: cast iron clangs - Marker #11.wav; kim: impact_punch_heavy_002.ogg
+spell_stun_3.ogg	pan: cast iron clangs - Marker #12.wav; kim: impact_punch_heavy_004.ogg
+spell_stun_4.ogg	pan: cast iron clangs - Marker #13.wav; kim: impact_punch_heavy_001.ogg
+spell_root_1.ogg	veh: quiver-leather-squeeze-10.wav; kim: impact_wood_medium_000.ogg; krp: creak_1.ogg
+spell_root_2.ogg	veh: quiver-leather-squeeze-13.wav; kim: impact_wood_medium_002.ogg; krp: creak_2.ogg
+spell_root_3.ogg	veh: quiver-leather-squeeze-10.wav; kim: impact_wood_medium_004.ogg; krp: creak_3.ogg
+spell_root_4.ogg	veh: quiver-leather-squeeze-13.wav; kim: impact_wood_medium_001.ogg; krp: creak_1.ogg
+spell_slow_1.ogg	ice: LedasLuzta.ogg
+spell_slow_2.ogg	ice: LedasLuzta2.ogg
+spell_slow_3.ogg	ice: LedasLuzta33.ogg
+spell_slow_4.ogg	ice: LedasLuzta4.ogg
+spell_silence_1.ogg	rus: rustling.ogg; kim: impact_soft_medium_000.ogg
+spell_silence_2.ogg	rus: rustling.ogg; kim: impact_soft_medium_002.ogg
+spell_silence_3.ogg	rus: rustling.ogg; kim: impact_soft_medium_004.ogg
+spell_zone_1.ogg	fir: fire.wav; riv: VistulaShort_0.mp3
+spell_zone_2.ogg	fir: fire.wav; riv: VistulaShort_0.mp3
+spell_zone_3.ogg	fir: fire.wav; riv: VistulaShort_0.mp3
+spell_summon_1.ogg	dru: horde_war_drums_by_william_hector.wav; win: wings_flap_large.flac; bou: move_boulder_0.ogg
+spell_summon_2.ogg	dru: horde_war_drums_by_william_hector.wav; win: wings_flap_large.flac; bou: move_boulder_0.ogg
+spell_summon_3.ogg	dru: horde_war_drums_by_william_hector.wav; win: wings_flap_large.flac; bou: move_boulder_0.ogg
+warning_1.ogg	bel: bell_ding3.wav
+warning_2.ogg	bel: bell_ding4.wav
+warning_3.ogg	bel: bell_ding3.wav
+sting_kill_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_plate_heavy_000.ogg; med: Norse Sword Katana Blade on Blade.wav
+sting_kill_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_plate_heavy_004.ogg; med: Norse Sword Katana Blade on Blade.wav
+sting_kill_3.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_plate_heavy_003.ogg; med: Norse Sword Katana Blade on Blade.wav
+sting_streak_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+sting_streak_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+sting_streak_3.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+sting_fallen_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+sting_fallen_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_002.ogg
+sting_tower_won_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+sting_tower_won_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_003.ogg; kim: impact_bell_heavy_004.ogg
+sting_tower_lost_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+sting_tower_lost_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_001.ogg; kim: impact_bell_heavy_002.ogg
+sting_start_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+alarm_base_1.ogg	kim: impact_bell_heavy_000.ogg
+alarm_base_2.ogg	kim: impact_bell_heavy_001.ogg; kim: impact_bell_heavy_002.ogg; kim: impact_bell_heavy_003.ogg
+alarm_army_1.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_000.ogg
+alarm_army_2.ogg	dru: horde_war_drums_by_william_hector.wav; kim: impact_bell_heavy_003.ogg
+ui_hover_1.ogg	acc: wood-bowl-put-wood-01.wav
+ui_hover_2.ogg	acc: wood-bowl-put-wood-02.wav
+ui_hover_3.ogg	acc: wood-bowl-put-wood-03.wav
+ui_hover_4.ogg	acc: wood-bowl-put-wood-04.wav
+ui_click_1.ogg	acc: wood-bowl-put-wood-01.wav; kim: impact_wood_light_000.ogg
+ui_click_2.ogg	acc: wood-bowl-put-wood-02.wav; kim: impact_wood_light_002.ogg
+ui_click_3.ogg	acc: wood-bowl-put-wood-03.wav; kim: impact_wood_light_004.ogg
+ui_click_4.ogg	acc: wood-bowl-put-wood-04.wav; kim: impact_wood_light_001.ogg
+ui_click_5.ogg	acc: wood-bowl-put-wood-05.wav; kim: impact_wood_light_003.ogg
+ui_confirm_1.ogg	bel: bell_ding1.wav; kim: impact_plate_light_000.ogg; krp: metal_latch.ogg
+ui_confirm_2.ogg	bel: bell_ding2.wav; kim: impact_plate_light_002.ogg; krp: metal_latch.ogg
+ui_confirm_3.ogg	bel: bell_ding1.wav; kim: impact_plate_light_004.ogg; krp: metal_latch.ogg
+ui_back_1.ogg	acc: wood-bowl-put-wood-01.wav; krp: handle_small_leather.ogg
+ui_back_2.ogg	acc: wood-bowl-put-wood-03.wav; krp: handle_small_leather_2.ogg
+ui_back_3.ogg	acc: wood-bowl-put-wood-05.wav; krp: handle_small_leather.ogg
+ui_deny_1.ogg	kim: impact_wood_heavy_000.ogg
+ui_deny_2.ogg	kim: impact_wood_heavy_001.ogg; kim: impact_wood_heavy_002.ogg
+ui_deny_3.ogg	kim: impact_wood_heavy_002.ogg; kim: impact_wood_heavy_004.ogg
+ui_open_1.ogg	krp: book_open.ogg; krp: cloth_belt.ogg
+ui_open_2.ogg	krp: book_open.ogg; krp: cloth_belt.ogg
+ui_open_3.ogg	krp: book_open.ogg; krp: cloth_belt.ogg
+ui_close_1.ogg	krp: book_close.ogg; krp: book_place_1.ogg
+ui_close_2.ogg	krp: book_close.ogg; krp: book_place_3.ogg
+ui_close_3.ogg	krp: book_close.ogg; krp: book_place_2.ogg
+order_move_1.ogg	acc: wood-bowl-put-wood-01.wav; veh: boots-leather-step-01.wav
+order_move_2.ogg	acc: wood-bowl-put-wood-03.wav; veh: boots-leather-step-02.wav
+order_move_3.ogg	acc: wood-bowl-put-wood-05.wav; veh: boots-leather-step-03.wav
+order_move_4.ogg	acc: wood-bowl-put-wood-07.wav; veh: boots-leather-step-04.wav
+order_attack_1.ogg	veh: knife-unsheathe-01.wav; veh: sword-knife-clash-01.wav
+order_attack_2.ogg	veh: knife-unsheathe-02.wav; veh: sword-knife-clash-03.wav
+order_attack_3.ogg	veh: knife-unsheathe-03.wav; veh: sword-knife-clash-05.wav
+order_attack_4.ogg	veh: knife-unsheathe-04.wav; veh: sword-knife-clash-07.wav
+order_ping_1.ogg	bel: bell_ding1.wav; kim: impact_wood_light_000.ogg
+order_ping_2.ogg	bel: bell_ding2.wav; kim: impact_wood_light_002.ogg
+buy_1.ogg	kim: impact_metal_light_000.ogg; krp: drop_leather.ogg; krp: handle_coins.ogg
+buy_2.ogg	kim: impact_metal_light_003.ogg; krp: drop_leather.ogg; krp: handle_coins_2.ogg
+buy_3.ogg	kim: impact_metal_light_001.ogg; krp: drop_leather.ogg; krp: handle_coins.ogg
+buy_4.ogg	kim: impact_metal_light_004.ogg; krp: drop_leather.ogg; krp: handle_coins_2.ogg
+sell_1.ogg	acc: coins-shake-01.wav; krp: drop_leather.ogg; krp: handle_coins.ogg
+sell_2.ogg	acc: coins-shake-04.wav; krp: drop_leather.ogg; krp: handle_coins.ogg
+sell_3.ogg	acc: coins-shake-07.wav; krp: drop_leather.ogg; krp: handle_coins.ogg
+train_1.ogg	veh: belt-buckle-01.wav; kim: impact_plate_light_000.ogg; krp: drop_leather.ogg
+train_2.ogg	veh: belt-buckle-02.wav; kim: impact_plate_light_002.ogg; krp: drop_leather.ogg
+train_3.ogg	veh: belt-buckle-03.wav; kim: impact_plate_light_004.ogg; krp: drop_leather.ogg
+research_1.ogg	smi: blacksmithhammer.wav; anv: forger_0.ogg
+research_2.ogg	smi: blacksmithhammer.wav; anv: forger_0.ogg
+bird_1.ogg	isa: birds-isaiah658_0.ogg
+bird_2.ogg	isa: birds-isaiah658_0.ogg
+bird_3.ogg	isa: birds-isaiah658_0.ogg
+bird_4.ogg	isa: birds-isaiah658_0.ogg
+bird_5.ogg	isa: birds-isaiah658_0.ogg
+bird_6.ogg	isa: birds-isaiah658_0.ogg
+bird_7.ogg	isa: birds-isaiah658_0.ogg
+bird_8.ogg	isa: birds-isaiah658_0.ogg
+bird_9.ogg	isa: birds-isaiah658_0.ogg
+bird_10.ogg	isa: birds-isaiah658_0.ogg
+crow_1.ogg	cro: crow_caw.wav
+crow_2.ogg	cro: crow_caw.wav
+crow_3.ogg	cro: crow_caw.wav

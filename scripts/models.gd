@@ -11,8 +11,8 @@ const HEROES := {
 }
 const HERO_HEIGHT := {
 	"bastion/warden": 2.25, "bastion/captain": 2.0, "bastion/archer": 1.8, "bastion/knight": 2.45,
-	"bastion/lightcaller": 1.95, "horde/grunt": 2.35, "horde/warchief": 2.3, "horde/slinger": 1.85,
-	"horde/bruiser": 2.5, "horde/bonemender": 1.9, "covenant/footsoldier": 2.0, "covenant/commander": 2.05,
+	"bastion/lightcaller": 1.95, "horde/grunt": 2.55, "horde/warchief": 2.35, "horde/slinger": 1.85,
+	"horde/bruiser": 2.75, "horde/bonemender": 1.9, "covenant/footsoldier": 2.0, "covenant/commander": 2.05,
 	"covenant/archer": 1.8, "covenant/golem": 2.7, "covenant/healer": 1.85,
 }
 const LEVY_HEIGHT := {"bastion": 1.2, "horde": 1.3, "covenant": 1.25}

@@ -8,17 +8,15 @@ const CameraRig = preload("res://scripts/camera_rig.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Commander = preload("res://scripts/commander.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
+const MatchMusic = preload("res://scripts/match_music.gd")
 const Items = preload("res://scripts/items.gd")
 
-const INTRO_SECONDS := 45.0
 const MOVE_COLOR := Color("#4ade80")
 const ATTACK_COLOR := Color("#f87171")
 const ALERT_AREA := 16.0
 # Seconds between updates while the match is held, to show the others their host is there.
 const HELD_SNAPSHOT := 0.5
 const ALERT_COOLDOWN := 20.0
-const COMMANDED := [Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.KEEP]
-const FIGHTERS := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.SOLDIER]
 
 const ABILITY_ACTIONS := ["ability_q", "ability_w", "ability_e", "ability_r"]
 const ITEM_ACTIONS := ["item_1", "item_2", "item_3", "item_4", "item_5", "item_6"]
@@ -44,8 +42,7 @@ var last_snap := {}
 # How far a finished ranked match moved the player's rating.
 var rank_change := 0.0
 var factions: Array = Cfg.DEFAULT_FACTIONS
-var _fight_at := -100.0
-var _intro_over := false
+var _music: MatchMusic
 
 
 func setup(params: Dictionary) -> void:
@@ -65,6 +62,8 @@ func setup(params: Dictionary) -> void:
 		map = sim.map
 	world = WorldView.new()
 	world.my_team = my_team
+	world.commanding = commander != null
+	_music = MatchMusic.new(my_team, factions[my_team], commander != null)
 	world.factions = factions
 	add_child(world)
 	world.build(map)
@@ -134,6 +133,7 @@ func on_peer_left(peer: int) -> void:
 func _process(_delta: float) -> void:
 	if world == null:
 		return
+	world.sfx.listen(rig.focus, rig.zoom)
 	var vp := get_viewport()
 	var mouse := vp.get_mouse_position()
 	if vp.gui_get_hovered_control() != null:
@@ -193,7 +193,7 @@ func _on_snapshot(snap: Dictionary) -> void:
 	if commander != null:
 		commander.prune()
 	hud.refresh(snap)
-	_update_music(snap)
+	_music.follow(snap, my_hero_id, world.map)
 
 
 func _commander_keys() -> Array:
@@ -206,67 +206,12 @@ func _commander_keys() -> Array:
 
 func ping(at: Vector3, col: Color) -> void:
 	world.order_marker(at, col)
-	UiSound.play("order_attack" if col == ATTACK_COLOR else "order")
+	UiSound.play("order_attack" if col == ATTACK_COLOR else "order_move")
 
 
 func flash(id: int, col: Color) -> void:
 	world.flash_unit(id, col)
-	UiSound.play("order_attack" if col == ATTACK_COLOR else "order")
-
-
-func _update_music(snap: Dictionary) -> void:
-	var winner := int(snap["winner"])
-	if winner >= 0:
-		Music.play("victory" if winner == my_team else "defeat")
-		return
-	var ents: PackedFloat32Array = snap["ents"]
-	var towers := 0
-	var mine := []
-	var enemies := []
-	for i in range(0, ents.size(), Sim.ENT_STRIDE):
-		if ents[i + 8] < 0.5:
-			continue
-		var kind := int(ents[i + 1])
-		var team := int(ents[i + 2])
-		if kind == Sim.Kind.TOWER:
-			towers += 1
-		var at := Vector2(ents[i + 3], ents[i + 4])
-		if team == my_team:
-			if int(ents[i]) == my_hero_id or (commander != null and kind in COMMANDED):
-				mine.append(at)
-		elif team in [0, 1] and kind in FIGHTERS:
-			enemies.append(at)
-	var now := float(snap["time"])
-	var near_enemy := false
-	for e: Vector2 in enemies:
-		for m: Vector2 in mine:
-			if e.distance_to(m) < 14.0:
-				near_enemy = true
-				break
-		if near_enemy:
-			break
-	if near_enemy:
-		_intro_over = true
-		_fight_at = now
-	var calm := now - _fight_at > 8.0
-	if commander != null:
-		if calm:
-			Music.play(_theme() if now < INTRO_SECONDS else "commander")
-		else:
-			Music.play("battle_intense" if now > 900.0 else "commander_war")
-		return
-	var me: Vector2 = mine[0] if not mine.is_empty() else Vector2.INF
-	var off_lane := me != Vector2.INF and not world.map.tile_at(int(me.x), int(me.y)) in [MapData.T_PATH, MapData.T_PLAZA]
-	if now < INTRO_SECONDS and not _intro_over:
-		Music.play(_theme())
-	elif calm and off_lane:
-		Music.play("jungle")
-	else:
-		Music.play("battle_intense" if towers < 10 or now > 900.0 else "battle")
-
-
-func _theme() -> String:
-	return Cfg.FACTIONS[factions[my_team]]["theme"]
+	UiSound.play("order_attack" if col == ATTACK_COLOR else "order_move")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -381,7 +326,7 @@ func _on_hurt(id: int) -> void:
 		return
 	_alerted[area] = now
 	var base := int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.TOWER, Sim.Kind.WORKER]
-	hud.notice("Your base is under attack" if base else "Your army is under attack")
+	hud.notice("Your base is under attack" if base else "Your army is under attack", "alarm_base" if base else "alarm_army")
 	hud.minimap.ping(Vector2(at.x, at.z))
 
 

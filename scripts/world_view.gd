@@ -10,6 +10,8 @@ const Missiles = preload("res://scripts/missiles.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Nature = preload("res://scripts/nature.gd")
 const Camps = preload("res://scripts/camps.gd")
+const BattleSound = preload("res://scripts/battle_sound.gd")
+const Ambience = preload("res://scripts/ambience.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
 const RING := preload("res://shaders/ring.gdshader")
@@ -53,9 +55,12 @@ var _marker_mat: ShaderMaterial
 var _hover: MeshInstance3D
 var _hover_id := -1
 var sfx: Sfx
-var _my_gold := -1.0
 var _reveal_in := 0.0
+var sound: BattleSound
+var ambience: Ambience
 var my_team := 0
+# The player leads the army rather than a hero.
+var commanding := false
 var factions: Array = Cfg.DEFAULT_FACTIONS
 var selected := {}
 
@@ -64,6 +69,10 @@ func build(m: MapData) -> void:
 	map = m
 	sfx = Sfx.new()
 	add_child(sfx)
+	sound = BattleSound.new(self, sfx)
+	add_child(sound)
+	ambience = Ambience.new(sfx, m)
+	add_child(ambience)
 	_make_materials()
 	effects = Effects.new()
 	add_child(effects)
@@ -171,6 +180,7 @@ func _build_base_decor() -> void:
 				brazier.position = Vector3(bpos.x, 0, bpos.y)
 				add_child(brazier)
 				effects.fire(brazier.position + Vector3(0, 1.05, 0), 1.0)
+				ambience.add_fire(brazier.position)
 
 
 # A plain shape for a model that has not been fetched.
@@ -349,6 +359,7 @@ func set_selection(ids: Array) -> void:
 
 
 func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
+	sound.hear(snap, hero_info)
 	var seen := {}
 	var arr: PackedFloat32Array = snap["ents"]
 	var stride := Sim.ENT_STRIDE
@@ -376,10 +387,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		if was_alive and not v["alive"]:
 			v["death_t"] = 0.0
 			v["dust"] = 0
-			_death_sound(v)
+			_death_fx(v)
 		if not was_alive and v["alive"]:
-			if id == my_hero_id:
-				sfx.play("respawn", v["target"])
 			v["node"].position = v["target"]
 			v["node"].visible = true
 			v["node"].get_node("Body").position = Vector3.ZERO
@@ -395,21 +404,16 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 				rig.combo += 1
 			visuals[ev[1]]["lunge"] = 1.0
 			visuals[ev[1]]["fight_t"] = Time.get_ticks_msec() / 1000.0
-			_attack_sound(visuals[ev[1]], visuals.get(ev[2], {}))
+			_attack_fx(visuals[ev[1]], visuals.get(ev[2], {}))
 			if rig != null:
 				effects.swing(rig)
 		elif ev[0] == "cast" and visuals.has(ev[1]):
 			_cast_fx(visuals[ev[1]], Cfg.ability(ev[2]))
-			sfx.play("magic_cast", visuals[ev[1]]["target"])
 		elif ev[0] == "lvl" and visuals.has(ev[1]):
 			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), 3.4, 0.8)
 			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#ffd65a"), 26, 0.6, 1.3)
-			if ev[1] == my_hero_id:
-				sfx.play("level_up", visuals[ev[1]]["target"])
 		elif ev[0] == "built" and visuals.has(ev[1]):
 			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]] * 2.2, 0.9)
-			if visuals[ev[1]]["team"] == my_team:
-				sfx.play("level_up", visuals[ev[1]]["target"])
 		elif ev[0] == "hit" and visuals.has(ev[1]):
 			_hit_fx(visuals[ev[1]], int(ev[2]))
 			if visuals[ev[1]]["team"] == my_team:
@@ -417,24 +421,19 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		elif ev[0] == "splash":
 			var at := Vector3(ev[1], 0.0, ev[2])
 			_blast(at, float(ev[3]), ev[4])
-			sfx.play("magic_hit" if ev[4] else "slam", at, -6.0)
 		elif ev[0] == "heal" and visuals.has(ev[1]):
 			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#8df5a8"), 14, 0.45)
 			effects.shockwave(visuals[ev[1]]["target"], Color("#8df5a8"), 2.0, 0.5)
-	var me: Array = hero_info.get(my_hero_id, [])
-	if me.size() > 8:
-		if _my_gold >= 0.0 and float(me[8]) - _my_gold >= 10.0 and visuals.has(my_hero_id):
-			sfx.play("gold", visuals[my_hero_id]["target"])
-		_my_gold = float(me[8])
 	missiles.update(snap["projs"], visuals)
 
 
-func _missile_landed(at: Vector3, magic: bool, tint: Color) -> void:
-	if magic:
+func _missile_landed(at: Vector3, missile: Dictionary) -> void:
+	sound.landed(at, missile)
+	if missile["magic"]:
+		var tint: Color = missile["tint"]
 		effects.sparks(at, tint, 12, 4.0)
 		effects.light(at, tint, 3.0, 4.0, 0.25)
 		return
-	sfx.play("arrow_hit", at, -6.0)
 	effects.sparks(at, Color("#ffd9a0"), 5, 3.0, 0.25)
 
 
@@ -449,40 +448,19 @@ func _blast(at: Vector3, reach: float, magic: bool) -> void:
 	shook.emit(at, 0.35)
 
 
-func _attack_sound(v: Dictionary, target: Dictionary) -> void:
-	var at: Vector3 = target.get("target", v["target"])
-	match v["kind"]:
-		Sim.Kind.TOWER, Sim.Kind.STRUCT:
-			sfx.play("tower_shot", v["target"])
-		Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.CREEP:
-			sfx.play("hit_melee", at, -6.0)
-		Sim.Kind.SOLDIER:
-			if Cfg.SOLDIERS[v["sub"]].get("ranged", false):
-				sfx.play("magic_hit" if v["sub"] == "support" else "bow_shot", v["target"], -3.0)
-			else:
-				sfx.play("swing", v["target"], -3.0)
-				sfx.play("hit_heavy" if v["sub"] == "tank" else "hit_melee", at, -3.0)
-		Sim.Kind.HERO:
-			var cls: String = v.get("cls", "melee")
-			if Cfg.HERO_CLASSES[cls]["ranged"]:
-				sfx.play("magic_hit" if cls == "mage" else "bow_shot", v["target"])
-			else:
-				sfx.play("swing", v["target"])
-				sfx.play("hit_heavy" if cls in ["tank", "bruiser"] else "hit_melee", at)
-				effects.sparks(at + Vector3(0, 1.0, 0), Color("#ffd27a"), 9, 5.0)
+func _attack_fx(v: Dictionary, target: Dictionary) -> void:
+	if v["kind"] == Sim.Kind.HERO and not Cfg.HERO_CLASSES[v.get("cls", "melee")]["ranged"]:
+		effects.sparks(target.get("target", v["target"]) + Vector3(0, 1.0, 0), Color("#ffd27a"), 9, 5.0)
 
 
-func _death_sound(v: Dictionary) -> void:
+func _death_fx(v: Dictionary) -> void:
 	match v["kind"]:
 		Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP:
-			sfx.play("poof", v["target"])
 			effects.dust(v["target"] + Vector3(0, 0.5, 0), Color("#cfc4ae"), 7, 1.4, 0.3, 0.8)
 		Sim.Kind.HERO:
-			sfx.play("hero_death", v["target"])
 			effects.motes(v["target"] + Vector3(0, 0.6, 0), Color("#dfe8ff"), 30, 0.5, 1.6)
 			effects.dust(v["target"] + Vector3(0, 0.5, 0), Color("#cfc4ae"), 10, 1.8, 0.4, 1.0)
 		_:
-			sfx.play("crumble", v["target"], 3.0)
 			effects.dust(v["target"] + Vector3(0, 1.0, 0), Color("#8d857a"), 40, 4.5, 1.1, 2.6)
 			effects.sparks(v["target"] + Vector3(0, 1.5, 0), Color("#ffb060"), 30, 8.0, 0.8)
 			shook.emit(v["target"], 0.8)

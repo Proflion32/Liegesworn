@@ -20,7 +20,7 @@ const BOLT_TINT := Color("#a987ff")
 const CATCH_UP := 14.0
 const LANDING := 0.25
 
-signal landed(at: Vector3, magic: bool, tint: Color)
+signal landed(at: Vector3, missile: Dictionary)
 
 var mats: Dictionary
 var _flying := {}
@@ -77,7 +77,7 @@ func _launch(ground: Vector3, kind: String, team: int, shooter: Dictionary, targ
 	if goal != ground:
 		node.quaternion = Quaternion(Vector3.UP, (goal - ground).normalized())
 	_stretch(node.get_node_or_null("Streak"), 0.0)
-	return {"node": node, "from": from, "start": ground, "ground": ground, "to": ground, "target": target, "goal": goal,
+	return {"node": node, "from": from, "start": ground, "shooter": shooter, "ground": ground, "to": ground, "target": target, "goal": goal,
 		"span": maxf(ground.distance_to(goal), 0.5), "arc": ARC.get(weapon, 0.0), "tumbles": weapon in TUMBLING, "landing": -1.0,
 		"magic": kind in ["tower", "bolt"], "tint": BOLT_TINT if kind == "bolt" else Cfg.TEAM_COLORS[team]}
 
@@ -149,6 +149,6 @@ func _process(delta: float) -> void:
 			node.quaternion = Quaternion(Vector3.UP, way.normalized())
 			_stretch(node.get_node_or_null("Streak"), at.distance_to(from))
 		if m["landing"] > LANDING:
-			landed.emit(at, m["magic"], m["tint"])
+			landed.emit(at, m)
 			node.queue_free()
 			_flying.erase(id)

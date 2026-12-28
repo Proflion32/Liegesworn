@@ -16,6 +16,8 @@ enum Hero { ID, SLOT, PEER, NAME, CLS, LEVEL, XP, XP_NEXT, GOLD, MANA, MAX_MANA,
 	ITEMS, ITEM_CDS, STATUS, ASSISTS, CASTING, DMG, ARMOR, POWER, CAN_SHOP, DAMAGE_DONE }
 
 const UNIT_KINDS := [Kind.WORKER, Kind.SOLDIER]
+const FIXED_KINDS := [Kind.TOWER, Kind.KEEP, Kind.STRUCT, Kind.MINE]
+const PASSING_KINDS := [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT, Kind.CREEP, Kind.SUMMON]
 static var SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine",
 	"elite", "siege"] + Cfg.CREEPS.keys() + Cfg.summon_keys()
 
@@ -538,7 +540,7 @@ func step() -> void:
 
 	for id in ents.keys():
 		var e: Ent = ents[id]
-		if not e.alive and e.kind in [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT, Kind.CREEP, Kind.SUMMON]:
+		if not e.alive and e.kind in PASSING_KINDS:
 			ents.erase(id)
 
 
@@ -553,6 +555,7 @@ func _spawn_waves() -> void:
 				e.max_hp = u["hp"]; e.hp = e.max_hp; e.dmg = u["dmg"]; e.atk_range = u["range"]
 				e.atk_cd = u["atk_cd"]; e.speed = u["speed"]; e.armor = u["armor"]; e.sight = u["sight"]
 				e.bounty = u["bounty"]; e.xp_reward = u["xp"]; e.radius = u["radius"]
+				e.vs_struct = 1.0 + time / Cfg.LEVY_SIEGE_TIME
 				e.lane = lane
 				e.wp = wps
 				e.wp_i = 1
@@ -801,7 +804,7 @@ func _creep_ai(e: Ent, dt: float) -> void:
 	var t := _valid_target(e)
 	if t == null and e.last_hitter >= 0 and ents.has(e.last_hitter):
 		t = ents[e.last_hitter]
-	if t == null:
+	if t == null and _looks(e):
 		for o: Ent in ents.values():
 			if o.kind == Kind.CREEP and o.camp == e.camp and o.alive and o.target_id >= 0 and ents.has(o.target_id):
 				t = ents[o.target_id]
@@ -1094,18 +1097,15 @@ func _move_toward(e: Ent, goal: Vector2, dt: float, _exact: bool) -> void:
 # Pushes apart units that overlap, and out of buildings. Units are sorted into strips so that each is only held against its neighbours.
 func _separate() -> void:
 	var strips := {}
-	var statics := []
+	var statics := {}
 	for e: Ent in ents.values():
-		if not e.alive:
+		if not e.alive or e.kind == Kind.CREEP or not e.motion.is_empty():
 			continue
-		if e.kind in [Kind.LEVY, Kind.HERO, Kind.WORKER, Kind.SOLDIER, Kind.SUMMON]:
-			if e.motion.is_empty():
-				var x := int(e.pos.x / STRIP)
-				if not strips.has(x):
-					strips[x] = []
-				strips[x].append(e)
-		elif e.kind != Kind.CREEP:
-			statics.append(e)
+		if e.kind in FIXED_KINDS:
+			for x in range(int((e.pos.x - e.radius - 1.0) / STRIP), int((e.pos.x + e.radius + 1.0) / STRIP) + 1):
+				statics.get_or_add(x, []).append(e)
+		else:
+			strips.get_or_add(int(e.pos.x / STRIP), []).append(e)
 	for x in strips:
 		var here: Array = strips[x]
 		var near: Array = here + strips.get(x + 1, [])
@@ -1124,7 +1124,7 @@ func _separate() -> void:
 						a.pos -= push
 					if map.is_walkable(b.pos + push):
 						b.pos += push
-			for s: Ent in statics:
+			for s: Ent in statics.get(x, []):
 				var d := a.pos - s.pos
 				var min_d := a.radius + s.radius
 				if absf(d.x) < min_d and absf(d.y) < min_d:

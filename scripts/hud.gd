@@ -201,12 +201,12 @@ func _ready() -> void:
 
 
 func alert(text: String) -> void:
-	UiSound.play("error")
+	UiSound.play("ui_deny")
 	_show_alert(text)
 
 
-func notice(text: String) -> void:
-	UiSound.play("alert")
+func notice(text: String, sound := "alarm_army") -> void:
+	UiSound.play(sound)
 	_show_alert(text)
 
 
@@ -254,7 +254,7 @@ func _leave_text() -> String:
 
 func show_waiting(roll: Dictionary) -> void:
 	if _waiting == null:
-		UiSound.play("alert")
+		UiSound.play("order_ping")
 		_waiting = WaitingScreen.new(_leave_text())
 		_waiting.continue_pressed.connect(Net.succession.ready_up)
 		_waiting.leave_pressed.connect(func(): leave_pressed.emit())

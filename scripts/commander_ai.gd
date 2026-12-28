@@ -132,5 +132,7 @@ func _command_army(soldiers: Array, keep) -> void:
 	if idle.size() >= ATTACK_ARMY:
 		var lane: String = Cfg.LANES[attack_lane]
 		attack_lane = (attack_lane + 1) % Cfg.LANES.size()
+		if sim.time > sim.HeroAI.GROUP_AT:
+			lane = sim.HeroAI.group_lane(sim)
 		var wps: PackedVector2Array = sim.map.lane_waypoints_for(lane, team)
 		sim._order_units(team, idle, "amove", wps[wps.size() - 1], -1)

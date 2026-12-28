@@ -6,6 +6,7 @@ Every part shares the skeleton of the Universal Animation Library, so the clips 
 humans.json pick the parts, colours, hair and headgear of each unit.
 """
 import argparse
+import importlib
 import io
 import json
 import os
@@ -104,6 +105,7 @@ class Library:
 class Human:
     def __init__(self, lib, spec):
         self.lib, self.spec = lib, spec
+        self.kit = spec.get("kit")
         self.sex = spec.get("sex", "Male")
         self.base = f"Superhero_{self.sex}_FullBody"
         self.skeleton = self.base if spec.get("bare") else f"{self.sex}_Peasant"
@@ -113,6 +115,10 @@ class Human:
         self.rest = np.linalg.inv(lib.binds(self.skeleton))
         self.pieces = []
         self.cloth = []
+        # A matrix for each bone that reshapes the flesh round it, and a function that moves points of the finished body.
+        self.warp = None
+        self.sheet = 2048
+        self.mould = None
 
     def bone(self, name):
         return self.names.index(name)
@@ -134,13 +140,16 @@ class Human:
 
     def add(self, source, only=None, keep=None):
         binds = self.lib.binds(source)
-        move = self.rest[:len(binds)] @ binds
+        move = self.rest[:len(binds)] @ binds if self.warp is None else self.warp @ binds
         for p in self.lib.pieces(source, only):
             if keep:
                 p.keep(keep(p.pos))
             m = np.einsum("vk,vkij->vij", p.weights, move[p.joints])
+            turn = m[:, :3, :3] if self.warp is None else np.linalg.inv(m[:, :3, :3]).transpose(0, 2, 1)
             p.pos = np.einsum("vij,vj->vi", m[:, :3, :3], p.pos) + m[:, :3, 3]
-            p.nrm = np.einsum("vij,vj->vi", m[:, :3, :3], p.nrm)
+            p.nrm = np.einsum("vij,vj->vi", turn, p.nrm)
+            if self.mould:
+                p.pos = self.mould(p.pos)
             self.pieces.append(p)
 
     def surface(self, rings, swatch, weigh, closed=True):
@@ -313,6 +322,8 @@ def under_robe(h, length):
 
 def assemble(lib, spec):
     h = Human(lib, spec)
+    if hasattr(h.kit, "shape"):
+        h.kit.shape(h)
     sex, bare = h.sex, spec.get("bare")
     parts = spec["parts"]
     if bare:
@@ -354,6 +365,8 @@ def assemble(lib, spec):
         robe(h, spec["robe"])
     if spec.get("cape"):
         cape(h, spec["cape"])
+    if hasattr(h.kit, "dress"):
+        h.kit.dress(h)
     return h
 
 
@@ -437,14 +450,15 @@ def swatch(name, spec, side):
     return Image.fromarray((img * 255).astype(np.uint8)), Image.new("RGB", (side, side), (128, 128, 255)), Image.new("RGB", (side, side), pbr)
 
 
-def pack(lib, spec, tiles):
+def pack(h, tiles):
     """One atlas for the whole unit: outfits full size, everything seen small at half size or less."""
     size = {t: 1024 if t in ("ranger", "peasant") or t.startswith("body") else 512 if not t.startswith("eyes") else 256 for t in tiles}
     flat = [t for t in tiles if t not in TEXTURES]
     size.update({t: 256 if t in ("cloth", "cape") else 64 for t in flat})
+    size.update({t: n for t, n in getattr(h.kit, "SIZES", {}).items() if t in tiles})
     order = sorted(tiles, key=lambda t: -size[t])
-    side = 2048
-    sheets = [Image.new("RGB", (side, side), c) for c in ((90, 90, 90), (128, 128, 255), (255, 200, 0))]
+    side = h.sheet
+    sheets = [Image.new("RGB", (side, side), c) for c in ((90, 90, 90), (128, 128, 255), (255, 200, 0), (0, 0, 0))]
     boxes, free = {}, [(0, 0, side)]
     for t in order:
         s = size[t]
@@ -454,28 +468,80 @@ def pack(lib, spec, tiles):
         while n > s:
             n //= 2
             free += [(x + n, y, n), (x, y + n, n), (x + n, y + n, n)]
-        images = paint(lib, t, spec) if t in TEXTURES else swatch(t, spec, s)
+        images = own_swatch(h, t, s) or (paint(h.lib, t, h.spec) if t in TEXTURES else swatch(t, h.spec, s))
+        if t in TEXTURES and hasattr(h.kit, "paint"):
+            images = h.kit.paint(h, t, *images)
         for sheet, im in zip(sheets, images):
             sheet.paste(im.resize((s, s), Image.LANCZOS), (x, y))
         boxes[t] = np.array([x, y, s]) / side
     return sheets, boxes
 
 
-def write(h, path):
-    tiles = sorted({p.tile for p in h.pieces})
-    sheets, boxes = pack(h.lib, h.spec, tiles)
-    cols, count = {k: [] for k in ("pos", "nrm", "uv", "joints", "weights", "tris")}, 0
-    for p in h.pieces:
+def own_swatch(h, name, side):
+    return h.kit.swatch(name, h.spec, side) if hasattr(h.kit, "swatch") else None
+
+
+def baked_light(h, rays=48, cells=192):
+    """How much sky each point sees, with a brighter top, as painters shade miniatures. One array per piece."""
+    pos = np.concatenate([p.pos for p in h.pieces])
+    tris = np.concatenate([p.tris + n for p, n in zip(h.pieces, np.cumsum([0] + [len(p.pos) for p in h.pieces[:-1]]))])
+    nrm = np.concatenate([p.nrm for p in h.pieces])
+    nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+    corners = pos[tris]
+    area = np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1)
+    rng = np.random.default_rng(1)
+    picked = rng.choice(len(tris), 400000, p=area / area.sum())
+    a, b = rng.random((2, len(picked), 1))
+    flip = a + b > 1
+    a, b = np.where(flip, 1 - a, a), np.where(flip, 1 - b, b)
+    cloud = corners[picked, 0] + a * (corners[picked, 1] - corners[picked, 0]) + b * (corners[picked, 2] - corners[picked, 0])
+    low, reach = pos.min(0), np.ptp(pos, axis=0).max() * 1.5
+    seen, total = np.zeros(len(pos)), np.zeros(len(pos))
+    k = np.arange(rays) + 0.5
+    rise, turn = 1 - 1.35 * k / rays, np.pi * (1 + 5 ** 0.5) * k
+    for d in np.stack([np.cos(turn) * np.sqrt(1 - rise ** 2), rise, np.sin(turn) * np.sqrt(1 - rise ** 2)], 1):
+        side = np.cross(d, [0.0, 0.0, 1.0] if abs(d[2]) < 0.9 else [1.0, 0.0, 0.0])
+        side /= np.linalg.norm(side)
+        frame = np.stack([side, np.cross(d, side)], 1)
+        spot = lambda at: tuple(((at - low) @ frame / reach * cells + cells * 0.7).astype(int).clip(0, cells * 2 - 1).T)
+        nearest = np.full((cells * 2, cells * 2), -np.inf)
+        np.maximum.at(nearest, spot(cloud), cloud @ d)
+        facing = np.maximum(nrm @ d, 0)
+        lit = nearest[spot(pos + nrm * 0.012)] < (pos + nrm * 0.012) @ d + 0.02
+        seen += facing * lit
+        total += facing
+    sky = np.where(total > 0.5, seen / np.maximum(total, 1e-6), 0.4)
+    light = (0.55 + 0.45 * sky ** 0.8) * (0.86 + 0.2 * nrm[:, 1])
+    height = (pos[:, 1] - low[1]) / np.ptp(pos[:, 1])
+    light *= 0.84 + 0.2 * np.clip(height * 1.3, 0, 1)
+    warm = np.stack([light ** 0.94, light, light ** 1.08], 1)
+    return np.split(np.clip(warm, 0, 1), np.cumsum([len(p.pos) for p in h.pieces])[:-1])
+
+
+def gather(h):
+    """The figure's pieces joined into one mesh on one atlas."""
+    tiles = sorted({p.tile for p in h.pieces if p.tile})
+    sheets, boxes = pack(h, tiles)
+    glowing = np.asarray(sheets[3]).any()
+    light = baked_light(h) if h.spec.get("baked") else [np.zeros((len(p.pos), 3)) for p in h.pieces]
+    cols, count = {k: [] for k in ("pos", "nrm", "uv", "joints", "weights", "tris", "light")}, 0
+    for p, shade in zip(h.pieces, light):
         used, inverse = np.unique(p.tris, return_inverse=True)
-        x, y, s = boxes[p.tile]
+        x, y, s = boxes.get(p.tile, (0, 0, 1))
         cols["pos"].append(p.pos[used])
         cols["nrm"].append(p.nrm[used] / np.maximum(np.linalg.norm(p.nrm[used], axis=1, keepdims=True), 1e-9))
         cols["uv"].append(np.clip(p.uv[used], 0.002, 0.998) * s + [x, y])
         cols["joints"].append(p.joints[used])
         cols["weights"].append(p.weights[used] / p.weights[used].sum(1, keepdims=True))
+        cols["light"].append(shade[used])
         cols["tris"].append(inverse.reshape(-1, 3) + count)
         count += len(used)
     data = {k: np.concatenate(v) for k, v in cols.items()}
+    return data, sheets if glowing else sheets[:3]
+
+
+def write(h, path):
+    data, sheets = gather(h)
     blob, views, accessors = bytearray(), [], []
 
     def store(raw):
@@ -504,6 +570,11 @@ def write(h, path):
         nodes.append(n)
     armature = next(i for i, n in enumerate(nodes) if n["name"] == "Armature")
     skin = [new[j] for j in h.joints]
+    if h.warp is not None:
+        for i, n in enumerate(skin):
+            for child in nodes[n].get("children", []):
+                if child in skin:
+                    nodes[child]["translation"] = (np.linalg.inv(h.rest[i]) @ h.rest[skin.index(child)])[:3, 3].tolist()
     for name, above in h.cloth:
         local = np.linalg.inv(h.rest[above]) @ h.rest[len(skin)]
         nodes.append({"name": name, "translation": local[:3, 3].tolist(), "rotation": Rotation.from_matrix(local[:3, :3]).as_quat().tolist()})
@@ -516,9 +587,11 @@ def write(h, path):
         "TEXCOORD_0": accessor(data["uv"], np.float32, 5126, "VEC2"), "JOINTS_0": accessor(data["joints"], np.uint8, 5121, "VEC4"),
         "WEIGHTS_0": accessor(data["weights"], np.float32, 5126, "VEC4")},
         "indices": accessor(data["tris"].reshape(-1), np.uint32, 5125, "SCALAR"), "material": 0}
+    if h.spec.get("baked"):
+        prim["attributes"]["COLOR_0"] = accessor(data["light"], np.float32, 5126, "VEC3")
     binds = accessor(np.linalg.inv(h.rest).transpose(0, 2, 1).reshape(-1, 16), np.float32, 5126, "MAT4")
     images = []
-    for sheet, side in zip(sheets, (2048, 1024, 1024)):
+    for sheet, side in zip(sheets, (2048, 1024, 1024, 1024)):
         out = io.BytesIO()
         sheet.resize((side, side), Image.LANCZOS).save(out, "JPEG", quality=90, subsampling=0)
         images.append({"bufferView": store(out.getvalue()), "mimeType": "image/jpeg"})
@@ -527,8 +600,10 @@ def write(h, path):
             "skins": [{"joints": skin, "inverseBindMatrices": binds}],
             "materials": [{"name": "Human", "normalTexture": {"index": 1}, "occlusionTexture": {"index": 2},
                            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}],
-            "textures": [{"source": i} for i in range(3)], "images": images, "accessors": accessors, "bufferViews": views,
+            "textures": [{"source": i} for i in range(len(images))], "images": images, "accessors": accessors, "bufferViews": views,
             "buffers": [{"byteLength": len(blob) + -len(blob) % 4}]}
+    if len(sheets) > 3:
+        gltf["materials"][0].update(emissiveTexture={"index": 3}, emissiveFactor=[1, 1, 1])
     text = json.dumps(gltf, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
     blob.extend(b"\0" * (-len(blob) % 4))
@@ -550,7 +625,10 @@ def main():
     recipes = json.load(open(os.path.join(HERE, "humans.json")))
     for key in a.units or recipes["units"]:
         spec = dict(recipes["units"][key])
-        spec["colours"] = {**recipes["palettes"][key.split("/")[0]], **spec.get("colours", {})}
+        faction = key.split("/")[0]
+        spec["colours"] = {**recipes["palettes"][faction], **spec.get("colours", {})}
+        if os.path.exists(os.path.join(HERE, faction + ".py")):
+            spec.update(kit=importlib.import_module(faction), unit=key)
         print(key, write(assemble(lib, spec), os.path.join(a.out, key + ".glb")), "triangles")
 
 
