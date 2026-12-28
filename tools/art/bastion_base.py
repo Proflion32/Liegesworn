@@ -245,16 +245,16 @@ def well(m):
 
 
 def shingles(c):
-    rows = max(2, round(c.length / 0.24))
+    rows = max(2, round(c.length / 0.36))
     along = forge.unit(np.cross(UP, c.nrm))
     r = c.t * rows
     row = np.floor(r)
-    x = (c.pos * along).sum(-1) / 0.17 + 0.5 * (row % 2)
-    down, across = (r - row) * c.length / rows, np.abs(x - np.round(x)) * 0.17
+    x = (c.pos * along).sum(-1) / 0.3 + 0.5 * (row % 2)
+    down, across = (r - row) * c.length / rows, np.abs(x - np.round(x)) * 0.3
     c.value = c.value + 0.09 * np.sin(np.round(x) * 7.3 + row * 3.1) + 0.06 * c.noise(0.02, 0.05)
     c.value = c.value - 0.4 * np.exp(-(down / 0.02) ** 2) - 0.3 * np.exp(-(across / 0.007) ** 2) + 0.24 * np.exp(-((c.length / rows - down - 0.012) / 0.01) ** 2)
     c.height = c.height + 0.02 * (r - row)
-    c.fill("blue")
+    c.fill("blue", value=-0.07)
 
 
 DRESS = {f.__name__: f for f in (wall, gatepost, standard, brazier, fence, stores, dummy, rack, stall, hay, well)}
