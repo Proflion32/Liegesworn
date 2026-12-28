@@ -9,6 +9,7 @@ const Rules = preload("res://scripts/match_rules.gd")
 const EFFECTS := ["damage", "heal", "shield", "mana", "cooldown", "stun", "root", "silence", "taunt", "slow", "knock", "pull", "status", "eat", "cleanse"]
 const AIMS := ["none", "point", "dir", "enemy", "ally"]
 const BOT_TAGS := ["damage", "engage", "escape", "heal", "buff", "ult", "sip", "panic"]
+const LONGEST_STAY := 45
 const TRIGGERS := ["attack", "hurt", "cast", "kill", "spell", "tick"]
 
 var failures := 0
@@ -62,7 +63,7 @@ func _init() -> void:
 	var tower_hits := false
 	var deaths := 0
 	var casts := 0
-	var stuck_check := {}
+	var stayed := {}
 	for i in Cfg.TICK_RATE * 480:
 		sim.step()
 		if i % 20 == 0:
@@ -79,10 +80,14 @@ func _init() -> void:
 				if e.kind == Sim.Kind.TOWER and e.hp < e.max_hp:
 					tower_hits = true
 			max_levies = maxi(max_levies, lv)
-		if i == Cfg.TICK_RATE * 120:
+		if i % Cfg.TICK_RATE == 0:
 			for e in sim.ents.values():
 				if e.kind == Sim.Kind.HERO and e.peer == 0:
-					stuck_check[e.id] = e.pos
+					var at: Array = stayed.get_or_add(e.id, [e.pos, 0, 0])
+					at[1] = at[1] + 1 if e.alive and e.pos.distance_to(at[0]) < 1.0 else 0
+					if at[1] == 0:
+						at[0] = e.pos
+					at[2] = maxi(at[2], at[1])
 		if sim.winner >= 0:
 			break
 	var ms := Time.get_ticks_msec() - t0
@@ -101,12 +106,11 @@ func _init() -> void:
 			total_gold += e.gold
 	check(max_lvl >= 3, "heroes levelled up (max level %d)" % max_lvl)
 	check(total_gold > 2000.0, "heroes earned gold (%.0f total)" % total_gold)
-	var moved := 0
-	for id in stuck_check:
-		var e: Sim.Ent = sim.ents[id]
-		if e.pos.distance_to(stuck_check[id]) > 2.0 or not e.alive:
-			moved += 1
-	check(moved >= stuck_check.size() - 2, "bot heroes keep moving after minute 2 (%d/%d)" % [moved, stuck_check.size()])
+	for id in stayed:
+		if stayed[id][2] > LONGEST_STAY:
+			var e: Sim.Ent = sim.ents[id]
+			print("        %s %s stood at %s for %d s" % [e.faction, e.cls, str(stayed[id][0]), stayed[id][2]])
+	check(stayed.values().all(func(at: Array) -> bool: return at[2] <= LONGEST_STAY), "no bot hero stands still for more than %d seconds" % LONGEST_STAY)
 	var keeps := []
 	for e in sim.ents.values():
 		if e.kind == Sim.Kind.KEEP:
