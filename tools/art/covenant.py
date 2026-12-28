@@ -346,7 +346,7 @@ def around(h, ang, d, flare, waist=1.0, out=0.0):
     return np.stack([rx * np.sin(ang), np.maximum(hips[1] + 0.1 - d, 0.03), rz * np.cos(ang) + hips[2] + 0.025], -1)
 
 
-def skirt(h, length=0.85, flare=0.14, waist=1.0, split=0.0, hem="plain", points=12, cut=0.07, folds=9, tile="robe", train=0.0, swing=None):
+def skirt(h, length=0.85, flare=0.14, waist=1.0, split=0.0, hem="plain", points=12, cut=0.07, folds=9, tile="robe", train=0.0, swing=None, out=0.0):
     """A layer of robe. `split` opens it at the front and `train` lengthens the back."""
     weigh = pleats(h, swing or length)
     ang = np.linspace(split, 2 * np.pi - split, 73) if split else np.linspace(0, 2 * np.pi, 72, endpoint=False)
@@ -354,11 +354,15 @@ def skirt(h, length=0.85, flare=0.14, waist=1.0, split=0.0, hem="plain", points=
     rows = []
     for t in np.linspace(0, 1, 19):
         d = length * t + cut * hem_cut(ang, hem, points) * t ** 4 + train * behind * t ** 2
-        rows.append(around(h, ang, d, flare, waist, 0.009 * t ** 0.6 * np.cos(ang * folds) + 0.4 * train * behind * t ** 3))
+        rows.append(around(h, ang, d, flare, waist, out + 0.009 * t ** 0.6 * np.cos(ang * folds) + 0.4 * train * behind * t ** 3))
     if length > 0.6 and not split:
-        hem_at = h.at("pelvis")[1] + 0.1 - length
+        hips = h.at("pelvis")[1]
         for p in h.flesh:
-            p.keep((p.pos[:, 1] < hem_at + 0.1) | (p.pos[:, 1] > hem_at + length - 0.04))
+            for side in "lr":
+                bone = h.at("calf_" + side)
+                leg = (p.pos[:, 0] * bone[0] > 0) & (p.pos[:, 1] < hips) & (np.abs(p.pos[:, 0]) < 0.4)
+                slim = 0.4 * np.clip((p.pos[:, 1] - hips - 0.1 + length) / 0.12, 0, 1) * leg
+                p.pos[:, [0, 2]] -= (p.pos[:, [0, 2]] - bone[[0, 2]]) * slim[:, None]
     sheet(h, rows, tile, weigh, not split)
 
 
