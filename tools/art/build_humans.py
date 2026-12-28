@@ -117,6 +117,10 @@ class Human:
         self.cloth = []
         # A matrix for each bone that reshapes the flesh round it, and a function that moves points of the finished body.
         self.warp = None
+<<<<<<< HEAD
+=======
+        self.sheet = 2048
+>>>>>>> main
         self.mould = None
 
     def bone(self, name):
@@ -456,7 +460,11 @@ def pack(h, tiles):
     size.update({t: 256 if t in ("cloth", "cape") else 64 for t in flat})
     size.update({t: n for t, n in getattr(h.kit, "SIZES", {}).items() if t in tiles})
     order = sorted(tiles, key=lambda t: -size[t])
+<<<<<<< HEAD
     side = 2048
+=======
+    side = h.sheet
+>>>>>>> main
     sheets = [Image.new("RGB", (side, side), c) for c in ((90, 90, 90), (128, 128, 255), (255, 200, 0), (0, 0, 0))]
     boxes, free = {}, [(0, 0, side)]
     for t in order:
@@ -510,22 +518,32 @@ def baked_light(h, rays=48, cells=192):
         seen += facing * lit
         total += facing
     sky = np.where(total > 0.5, seen / np.maximum(total, 1e-6), 0.4)
+<<<<<<< HEAD
     light = (0.42 + 0.58 * sky ** 0.8) * (0.86 + 0.2 * nrm[:, 1])
+=======
+    light = (0.55 + 0.45 * sky ** 0.8) * (0.86 + 0.2 * nrm[:, 1])
+>>>>>>> main
     height = (pos[:, 1] - low[1]) / np.ptp(pos[:, 1])
     light *= 0.84 + 0.2 * np.clip(height * 1.3, 0, 1)
     warm = np.stack([light ** 0.94, light, light ** 1.08], 1)
     return np.split(np.clip(warm, 0, 1), np.cumsum([len(p.pos) for p in h.pieces])[:-1])
 
 
+<<<<<<< HEAD
 def write(h, path):
     tiles = sorted({p.tile for p in h.pieces})
+=======
+def gather(h):
+    """The figure's pieces joined into one mesh on one atlas."""
+    tiles = sorted({p.tile for p in h.pieces if p.tile})
+>>>>>>> main
     sheets, boxes = pack(h, tiles)
     glowing = np.asarray(sheets[3]).any()
     light = baked_light(h) if h.spec.get("baked") else [np.zeros((len(p.pos), 3)) for p in h.pieces]
     cols, count = {k: [] for k in ("pos", "nrm", "uv", "joints", "weights", "tris", "light")}, 0
     for p, shade in zip(h.pieces, light):
         used, inverse = np.unique(p.tris, return_inverse=True)
-        x, y, s = boxes[p.tile]
+        x, y, s = boxes.get(p.tile, (0, 0, 1))
         cols["pos"].append(p.pos[used])
         cols["nrm"].append(p.nrm[used] / np.maximum(np.linalg.norm(p.nrm[used], axis=1, keepdims=True), 1e-9))
         cols["uv"].append(np.clip(p.uv[used], 0.002, 0.998) * s + [x, y])
@@ -535,6 +553,11 @@ def write(h, path):
         cols["tris"].append(inverse.reshape(-1, 3) + count)
         count += len(used)
     data = {k: np.concatenate(v) for k, v in cols.items()}
+    return data, sheets if glowing else sheets[:3]
+
+
+def write(h, path):
+    data, sheets = gather(h)
     blob, views, accessors = bytearray(), [], []
 
     def store(raw):
@@ -584,7 +607,11 @@ def write(h, path):
         prim["attributes"]["COLOR_0"] = accessor(data["light"], np.float32, 5126, "VEC3")
     binds = accessor(np.linalg.inv(h.rest).transpose(0, 2, 1).reshape(-1, 16), np.float32, 5126, "MAT4")
     images = []
+<<<<<<< HEAD
     for sheet, side in zip(sheets if glowing else sheets[:3], (2048, 1024, 1024, 1024)):
+=======
+    for sheet, side in zip(sheets, (2048, 1024, 1024, 1024)):
+>>>>>>> main
         out = io.BytesIO()
         sheet.resize((side, side), Image.LANCZOS).save(out, "JPEG", quality=90, subsampling=0)
         images.append({"bufferView": store(out.getvalue()), "mimeType": "image/jpeg"})
@@ -595,7 +622,11 @@ def write(h, path):
                            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}],
             "textures": [{"source": i} for i in range(len(images))], "images": images, "accessors": accessors, "bufferViews": views,
             "buffers": [{"byteLength": len(blob) + -len(blob) % 4}]}
+<<<<<<< HEAD
     if glowing:
+=======
+    if len(sheets) > 3:
+>>>>>>> main
         gltf["materials"][0].update(emissiveTexture={"index": 3}, emissiveFactor=[1, 1, 1])
     text = json.dumps(gltf, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
@@ -621,7 +652,11 @@ def main():
         faction = key.split("/")[0]
         spec["colours"] = {**recipes["palettes"][faction], **spec.get("colours", {})}
         if os.path.exists(os.path.join(HERE, faction + ".py")):
+<<<<<<< HEAD
             spec["kit"] = importlib.import_module(faction)
+=======
+            spec.update(kit=importlib.import_module(faction), unit=key)
+>>>>>>> main
         print(key, write(assemble(lib, spec), os.path.join(a.out, key + ".glb")), "triangles")
 
 

@@ -327,6 +327,7 @@ class Suit(Shapes):
         x = np.linspace(-1, 1, 9) * s
         self.shell(self.torso(), self.height(top * k), self.height((top - drop + 0.05 * x ** 4) * k), turns, paint,
                    lambda t, a: lift + 0.035 * t, 9, 0.016, twin="tasset", bone=bone)
+        self.lay(Sheet(self.sheets[-1].grid[2:-2, 2:-2][:, ::-1], "iron", scale=0.4, twin="tasset back"), bone=bone)
 
     def drape(self, name, parent, rows, paint, columns, links, closed=False, lining=None):
         """A sheet of cloth hung on spring bones; `name` is the kind that cloth.gd knows it by."""
@@ -572,7 +573,7 @@ def captain(m):
         m.tasset(s, gilt(0.014, lames=2))
     m.pauldron("r", gilt(low=True), (0.16, 0.145, 0.155), 3, metal("steel"), wing=0.06)
     m.pauldron("l", gilt(low=True), (0.128, 0.118, 0.13), 2, metal("steel"))
-    m.cape(cloth("blue", "gold", 0.034, folds=5), 0.98, (-0.05, 0.27), 0.12)
+    m.cape(cloth("blue", "gold", 0.034, folds=5), 1.02, (-0.19, 0.27), 0.14, columns=5)
     face = lambda v: 0.0 if v > 0.035 else 0.62 if v > -0.03 else 0.7
     m.dome([(0.004, 0.172), (0.05, 0.163), (0.09, 0.135), (0.116, 0.09), (0.126, 0.045), (0.127, 0.0), (0.125, -0.05), (0.12, -0.09), (0.116, -0.125)],
            gilt(0.012), face)
@@ -591,7 +592,7 @@ def warden(m):
     m.belt(leather("leather", buckle=True), 1.08, 0.075, 0.036)
     m.mantle(gilt(0.02), 0.085, 0.215, 0.03, 0.075, thick=0.018)
     for s in "lr":
-        m.pauldron(s, metal("steel", "gold", 0.024, rivets=0.075, low=True), (0.2, 0.17, 0.19), 3, metal("steel"), drop=0.062)
+        m.pauldron(s, metal("blue", "gold", 0.028, rivets=0.075, low=True), (0.2, 0.17, 0.19), 3, metal("steel"), drop=0.062)
         m.tasset(s, metal("steel", "gold", 0.016, lames=3), drop=0.27, wide=0.85, lift=0.075)
     face = lambda v: 0.0 if v > 0.03 else 0.66
     m.dome([(0.004, 0.165), (0.06, 0.155), (0.1, 0.125), (0.122, 0.08), (0.13, 0.035), (0.132, 0.0), (0.132, -0.05), (0.136, -0.09), (0.146, -0.13)], metal("steel", "gold", 0.012), face)
@@ -627,8 +628,8 @@ def knight(m):
 def archer(m):
     blue = cloth("blue", "cream", 0.02, hem_only=False)
     m.tunic(cloth("blue", "cream", 0.02), hem=0.93, flare=0.02)
-    m.skirt(cloth("blue", "gold", 0.03, folds=3), 0.62, 1.02, (0.15, 0.135), (0.09, 0.14), 7, 4, 4, span=(0.95, np.pi - 0.06))
-    m.skirt(cloth("blue", "gold", 0.03, folds=3), 0.62, 1.02, (0.15, 0.135), (0.09, 0.14), 7, 4, 4, span=(np.pi + 0.06, 2 * np.pi - 0.95))
+    m.skirt(cloth("blue", "gold", 0.03, folds=3), 0.62, 1.02, (0.15, 0.135), (0.09, 0.14), 7, 4, 4, span=(0.95, np.pi - 0.06), kind="Skirt")
+    m.skirt(cloth("blue", "gold", 0.03, folds=3), 0.62, 1.02, (0.15, 0.135), (0.09, 0.14), 7, 4, 4, span=(np.pi + 0.06, 2 * np.pi - 0.95), kind="Skirt")
     m.belt(leather("leather", stitch=0.02, straps=2), 1.1, 0.12, 0.018, bone="spine_01")
     m.belt(leather("tan", buckle=True), 1.03, 0.045, 0.026)
     m.pouch(leather("tan", stitch=0.016), 1.0, 0.98)
@@ -644,10 +645,10 @@ def archer(m):
 
 
 def lightcaller(m):
-    m.bare_legs_hidden(0.2)
+    m.bare_legs_hidden(0.46)
     m.tunic(cloth("cream"), hem=0.95, flare=0.0, lift=0.008)
     m.skirt(cloth("cream", "gold", 0.045, folds=9), 0.98, 1.05, (0.145, 0.13), (0.17, 0.18), 9, 5, 12, lining="linen", back=0.05)
-    m.skirt(cloth("blue", "gold", 0.024, hem_only=False), 0.84, 1.07, (0.16, 0.15), (0.14, 0.16), 0, 5, 2, span=(-0.36, 0.36))
+    m.skirt(cloth("blue", "gold", 0.024, hem_only=False), 0.84, 1.07, (0.175, 0.165), (0.155, 0.19), 0, 5, 3, span=(-0.36, 0.36))
     m.belt(metal("gold"), 1.09, 0.045, 0.02, "spine_01")
     for s in "lr":
         m.on_arm(s, cloth("cream", "gold", 0.03), top=0.0, hem=1.06, lift=0.008, flare=0.085, rows=10, thick=0.008, lining="linen")
@@ -739,7 +740,7 @@ def shieldbearer(m):
 
 
 def cleric(m):
-    m.bare_legs_hidden(0.2)
+    m.bare_legs_hidden(0.46)
     m.tunic(cloth("cream"), hem=0.95, flare=0.0, lift=0.008)
     m.skirt(cloth("cream", "blue", 0.03, folds=9), 0.95, 1.05, (0.145, 0.13), (0.12, 0.13), 9, 5, 12, lining="linen")
     for middle in (0.0, np.pi):
