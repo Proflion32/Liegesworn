@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Plays a stretch of a real match in real time and reports what was heard:
-#   godot --headless --audio-driver Dummy -s tests/sound.gd -- [--secs=90] [--from=150] [--role=commander] [--watch=me] [--faction=horde] [--wav=/tmp/mix]
+#   godot --headless --audio-driver Dummy -s tests/sound.gd -- [--secs=90] [--from=150] [--role=commander] [--watch=me|beasts] [--faction=horde] [--wav=/tmp/mix]
 
 const Bank = preload("res://scripts/sound_bank.gd")
 const Settings = preload("res://scripts/sound_settings.gd")
@@ -54,6 +54,9 @@ func _init() -> void:
 		if opts["watch"] == "fights" and at > next_look:
 			next_look = at + LOOK_EVERY
 			_watch_the_fight(game)
+		elif opts["watch"] == "beasts" and at > next_look:
+			next_look = at + LOOK_EVERY
+			_watch_a_camp(game)
 		_measure(game, at)
 	for bus: String in recorders:
 		recorders[bus].set_recording_active(false)
@@ -73,6 +76,15 @@ func _watch_the_fight(game) -> void:
 			best = foes
 			game.rig.follow = false
 			game.rig.center_on(v["target"])
+
+
+func _watch_a_camp(game) -> void:
+	var beasts: Array = game.world.visuals.values().filter(func(v: Dictionary) -> bool: return v["alive"] and v["kind"] == game.Sim.Kind.CREEP)
+	beasts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["hp"] / a["max_hp"] < b["hp"] / b["max_hp"])
+	if not beasts.is_empty():
+		var hurt: bool = beasts[0]["hp"] < beasts[0]["max_hp"]
+		game.rig.follow = false
+		game.rig.center_on((beasts[0] if hurt else beasts.pick_random())["target"])
 
 
 func _count(sound: String, outcome: String) -> void:
@@ -96,7 +108,7 @@ func _check_bank() -> void:
 	for sound: String in files:
 		if Bank.mix(sound).most == 1 and Bank.mix(sound).worth == 0:
 			_fail("no place in the mix for " + sound)
-	var words := RegEx.create_from_string("\"((?:blade|axe|blunt|pierce|swing|cast|spell|sting|alarm|ui|step|wear|fall|build|built|mine|wolf|fox|bull|stag|beast)_[a-z_]*[a-z])\"")
+	var words := RegEx.create_from_string("\"((?:blade|axe|blunt|pierce|swing|cast|spell|sting|alarm|ui|step|wear|fall|build|built|mine|wolf|fox|bull|stag|deer|horse)_[a-z_]*[a-z])\"")
 	for script in ResourceLoader.list_directory("res://scripts/"):
 		if not script.ends_with(".gd") or script == "sound_bank.gd":
 			continue
