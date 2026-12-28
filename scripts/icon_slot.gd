@@ -95,7 +95,8 @@ func _draw() -> void:
 	if rank >= 0:
 		_draw_ranks()
 	if can_learn:
-		var plus := Rect2(inner.position, Vector2(inner.size.x, size.y * 0.25))
+		var side := 20.0 if hotkey != "" else 0.0
+		var plus := Rect2(inner.position + Vector2(side, 0), Vector2(inner.size.x - side, size.y * 0.25))
 		draw_rect(plus, Color(0.75, 0.5, 0.12, 0.92))
 		draw_string(Ui.BOLD, plus.position + Vector2(0, plus.size.y * 0.86), "+", HORIZONTAL_ALIGNMENT_CENTER, plus.size.x, int(plus.size.y * 1.15), Color("#fff4d0"))
 
