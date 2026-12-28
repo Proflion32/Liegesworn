@@ -294,10 +294,14 @@ func _hear_purse(me: Array) -> void:
 	_my_gold = gold
 
 
-# A foot lands twice in every run cycle.
+# Two feet land in every cycle of a walk or run, or four.
 func _walk(v: Dictionary) -> void:
 	var rig = v["rig"]
-	var step := int(v["ran"] / rig.stride * 2.0)
+	var clip: String = rig.player.current_animation
+	if not rig.strides.has(clip):
+		return
+	var beast := _beast(v)
+	var step := int(v["ran"] / float(rig.strides[clip]) * (4.0 if beast != "" else 2.0))
 	if step == _feet.get(v["id"], step):
 		_feet[v["id"]] = step
 		return
@@ -307,7 +311,6 @@ func _walk(v: Dictionary) -> void:
 	var own: bool = v["id"] == world.my_hero_id
 	var hero: bool = v["kind"] == Sim.Kind.HERO
 	var at: Vector3 = v["node"].position
-	var beast := _beast(v)
 	var gain := 0.0 if hero else -5.0
 	if beast != "":
 		sfx.play(BEAST_SOUNDS[beast]["step"], at, gain)
