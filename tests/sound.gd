@@ -96,7 +96,7 @@ func _check_bank() -> void:
 	for sound: String in files:
 		if Bank.mix(sound).most == 1 and Bank.mix(sound).worth == 0:
 			_fail("no place in the mix for " + sound)
-	var words := RegEx.create_from_string("\"((?:blade|axe|blunt|pierce|swing|cast|spell|sting|alarm|ui|step|wear|fall|build|built|mine|wolf|fox|bull|stag|beast)_[a-z_]*[a-z])\"")
+	var words := RegEx.create_from_string("\"((?:blade|axe|blunt|pierce|swing|cast|spell|sting|alarm|ui|step|wear|fall|build|built|mine|wolf|fox|bull|stag|deer|horse)_[a-z_]*[a-z])\"")
 	for script in ResourceLoader.list_directory("res://scripts/"):
 		if not script.ends_with(".gd") or script == "sound_bank.gd":
 			continue

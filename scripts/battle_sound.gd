@@ -21,9 +21,21 @@ const WOODEN := {"bastion": ["supply"], "horde": ["supply", "barracks", "worksho
 const HEAVY := ["tank", "bruiser", "elite"]
 const FACTION_VOICE := {"bastion": "cast_bell", "horde": "cast_drum", "covenant": "cast_chime"}
 const AFFLICTIONS := {Sim.Flag.STUN: "spell_stun", Sim.Flag.ROOT: "spell_root", Sim.Flag.SILENCE: "spell_silence", Sim.Flag.SLOW: "spell_slow"}
-const BEASTS := {"wolf": ["wolf_bark", "wolf_growl"], "fox": ["fox_bark", "fox_bark"], "stag": ["bite", "stag_bellow"], "bull": ["bite", "bull_bellow"],
-	"boar": ["bite", "beast_cry"], "bear": ["bite", "beast_cry"], "horse": ["bite", "beast_cry"], "raven": ["crow", "crow"]}
-const HOOFED := ["stag", "bull", "boar", "horse"]
+const BEASTS := {"bramblefox": "fox", "mosshound": "wolf", "briar-wolf": "wolf", "grimfang": "alpha", "moonhind": "deer", "elderwood": "stag",
+	"stonehide": "bull", "thunderhorn": "bull", "kelpie": "horse"}
+# How a beast fights, gives voice, dies and treads.
+const BEAST_SOUNDS := {
+	"fox": {"blow": "bite", "voice": "fox_bark", "death": "fox_cry", "step": "step_paw"},
+	"wolf": {"blow": "bite", "voice": "wolf_growl", "death": "wolf_cry", "step": "step_paw"},
+	"alpha": {"blow": "bite", "voice": "wolf_alpha", "death": "wolf_cry", "step": "step_paw"},
+	"deer": {"blow": "kick", "voice": "deer_call", "death": "deer_cry", "step": "step_hoof"},
+	"stag": {"blow": "gore", "voice": "stag_bellow", "death": "stag_cry", "step": "step_hoof"},
+	"bull": {"blow": "gore", "voice": "bull_snort", "death": "bull_bellow", "step": "step_hoof"},
+	"horse": {"blow": "kick", "voice": "horse_snort", "death": "horse_whinny", "step": "step_hoof"},
+}
+const BEAST_SPEAKS := 0.4
+# Seconds between calls from the beasts in view that nobody is fighting.
+const IDLE_CALL := [6.0, 14.0]
 const SHIELD_CATCHES := 0.45
 const TELEGRAPHED := 0.35
 const HEAL_HEARD := 15
@@ -46,6 +58,7 @@ var _my_gold := -1.0
 var _streak := 0
 var _streak_at := -100.0
 var _started := false
+var _call_in := 3.0
 
 
 func _init(view: Node, player: Sfx) -> void:
@@ -126,6 +139,10 @@ func landed(at: Vector3, missile: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	_call_in -= delta
+	if _call_in <= 0.0:
+		_call_in = randf_range(IDLE_CALL[0], IDLE_CALL[1])
+		_idle_call()
 	for v: Dictionary in world.visuals.values():
 		if not v["alive"] or sfx.distance(v["target"]) > 1.0:
 			continue
@@ -146,8 +163,10 @@ func _attack(v: Dictionary, target: Dictionary) -> void:
 		return
 	var beast := _beast(v)
 	if beast != "":
-		if randf() < 0.5:
-			sfx.play(BEASTS[beast][0], v["target"], 0.0, own)
+		if randf() < BEAST_SPEAKS:
+			sfx.play(BEAST_SOUNDS[beast]["voice"], v["target"], 0.0, own)
+		if _shoots(v):
+			_later(Cfg.ATTACK_POINT, func() -> void: sfx.play("bolt_covenant", v["target"], 0.0, own))
 		return
 	if v["kind"] == Sim.Kind.HERO and randf() < 0.3:
 		sfx.play("effort_" + _faction(v), v["target"], 0.0, own)
@@ -177,8 +196,9 @@ func _strike(striker: Dictionary, target: Dictionary, at: Vector3) -> void:
 	if target.is_empty():
 		return
 	var own := _involves_me(striker, target)
-	var strike: String = "bite" if _beast(striker) != "" else STRIKE.get(_weapon(striker), "blunt")
-	if strike in ["bite", "boulder_land", "blast"]:
+	var beast := _beast(striker)
+	var strike: String = BEAST_SOUNDS[beast]["blow"] if beast != "" else STRIKE.get(_weapon(striker), "blunt")
+	if beast != "" or strike in ["boulder_land", "blast"]:
 		sfx.play(strike, at, 0.0, own)
 		return
 	var surface := _surface(target)
@@ -202,7 +222,7 @@ func _die(v: Dictionary) -> void:
 	var beast := _beast(v)
 	var hero: bool = v["kind"] == Sim.Kind.HERO
 	if beast != "":
-		sfx.play(BEASTS[beast][1], at)
+		sfx.play(BEAST_SOUNDS[beast]["death"], at)
 	elif hero or randf() < 0.4:
 		sfx.play("cry_" + _faction(v), at, 4.0 if hero else -3.0, v["id"] == world.my_hero_id)
 	_later(0.55, func() -> void: sfx.play("fall_plate" if _surface(v) == "armour" else "fall_soft", at, 2.0 if hero else 0.0))
@@ -290,11 +310,19 @@ func _walk(v: Dictionary) -> void:
 	var beast := _beast(v)
 	var gain := 0.0 if hero else -5.0
 	if beast != "":
-		sfx.play("step_hoof" if beast in HOOFED else "step_paw", at, gain)
+		sfx.play(BEAST_SOUNDS[beast]["step"], at, gain)
 		return
 	sfx.play(_ground(at), at, gain + (2.5 if _role(v) in HEAVY else 0.0), own)
 	if hero or _role(v) in HEAVY:
 		sfx.play("wear_plate" if _surface(v) == "armour" else "wear_cloth" if _role(v) in CLOTHED else "wear_leather", at, gain, own)
+
+
+func _idle_call() -> void:
+	var resting: Array = world.visuals.values().filter(func(v: Dictionary) -> bool:
+		return v["alive"] and v["kind"] == Sim.Kind.CREEP and _beast(v) != "" and v["hp"] >= v["max_hp"] and sfx.distance(v["target"]) < 1.3)
+	if not resting.is_empty():
+		var v: Dictionary = resting.pick_random()
+		sfx.play(BEAST_SOUNDS[_beast(v)]["voice"], v["target"], -8.0)
 
 
 func _ground(at: Vector3) -> String:
@@ -365,7 +393,7 @@ func _involves_me(a: Dictionary, b: Dictionary) -> bool:
 
 func _faction(v: Dictionary) -> String:
 	var team: int = v.get("team", -1)
-	return world.factions[team] if team in [0, 1] else "horde"
+	return world.factions[team] if team in [0, 1] else "covenant"
 
 
 func _role(v: Dictionary) -> String:
@@ -395,11 +423,11 @@ func _weapon(v: Dictionary) -> String:
 
 
 func _beast(v: Dictionary) -> String:
-	if v.is_empty() or v["rig"] == null or v["rig"].weapon != "":
-		return ""
-	for beast: String in BEASTS:
-		if String(v["sub"]).contains(beast):
-			return beast
+	match v.get("kind", -1):
+		Sim.Kind.CREEP:
+			return BEASTS.get(v["sub"], "")
+		Sim.Kind.SUMMON:
+			return BEASTS.get(String(Cfg.summon(v["sub"])["model"]).get_file().get_basename(), "")
 	return ""
 
 
