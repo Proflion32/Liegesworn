@@ -2,11 +2,15 @@ extends RefCounted
 
 const Cloth = preload("res://scripts/cloth.gd")
 
-# Plays a unit's own baked moves (tools/bake_moves.gd) and hangs its cloth.
+# Plays a unit's moves. People have theirs baked beside the model (tools/bake_moves.gd) and wear cloth; creatures bring
+# theirs along (tools/art/build_creatures.py) and trot before they gallop.
 
 const MOVES := "res://anim/units/%s.res"
 const FADE := 0.15
 const ATTACK_FADE := 0.06
+# The share of its galloping pace above which a creature breaks into a gallop.
+const BREAK_INTO := 0.55
+const LOOPS := ["Idle", "Ready", "Walk", "Run"]
 # How deep into the palm a handle sits, in metres.
 const PALM := 0.03
 
@@ -20,8 +24,8 @@ var attacks := 0
 var attack_time := 0.5
 # The file of the weapon in its right hand.
 var weapon := ""
-# Heights travelled per run cycle.
-var stride := 1.0
+# Heights travelled per cycle, by clip.
+var strides := {}
 var _swung := -1
 
 
@@ -29,17 +33,32 @@ func _init(key: String, fit: Node3D, skel: Skeleton3D) -> void:
 	skeleton = skel
 	faction = key.get_slice("/", 0)
 	body = skel.find_children("*", "MeshInstance3D", false, false)[0]
-	player = AnimationPlayer.new()
-	fit.get_child(0).add_child(player)
-	player.root_node = NodePath("..")
-	var moves: AnimationLibrary = load(MOVES % key)
-	player.add_animation_library("", moves)
-	while moves.has_animation("Attack%d" % attacks):
+	var own := fit.find_children("*", "AnimationPlayer", true, false)
+	if own.is_empty():
+		_add_baked_moves(key, fit.get_child(0))
+	else:
+		_use_own_moves(own[0], fit.get_child(0))
+	while player.has_animation("Attack%d" % attacks):
 		attacks += 1
-	stride = moves.get_animation("Run").get_meta("stride")
 	player.play("Idle")
 	player.seek(randf() * player.current_animation_length, true)
 	Cloth.dress(skeleton)
+
+
+func _add_baked_moves(key: String, model: Node) -> void:
+	player = AnimationPlayer.new()
+	model.add_child(player)
+	player.root_node = NodePath("..")
+	player.add_animation_library("", load(MOVES % key))
+	strides = {"Run": player.get_animation("Run").get_meta("stride")}
+
+
+func _use_own_moves(theirs: AnimationPlayer, model: Node) -> void:
+	player = theirs
+	for clip: String in LOOPS:
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	var marked := [model] + model.find_children("*", "Node3D", true, false)
+	strides = marked.filter(func(n: Node) -> bool: return n.has_meta("extras"))[0].get_meta("extras")["strides"]
 
 
 func _loop(clip: String) -> void:
@@ -55,10 +74,13 @@ func pose_ready() -> void:
 	_loop("Ready")
 
 
-# `travelled` is the distance run in body heights, so the feet keep pace with the ground.
-func pose_run(travelled: float) -> void:
-	_loop("Run")
-	player.seek(fposmod(travelled / stride, 1.0) * player.current_animation_length)
+# `travelled` is the distance run in body heights and `pace` the speed in heights a second, so the feet keep up with the ground.
+func pose_run(travelled: float, pace := INF) -> void:
+	var clip := "Run"
+	if strides.has("Walk") and pace < BREAK_INTO * float(strides["Run"]) / player.get_animation("Run").length:
+		clip = "Walk"
+	_loop(clip)
+	player.seek(fposmod(travelled / float(strides[clip]), 1.0) * player.current_animation_length)
 
 
 # Starts the next attack of the combo and sets attack_time to how long it takes.
@@ -76,8 +98,10 @@ func pose_dead() -> void:
 		player.play("Death", ATTACK_FADE)
 
 
-# Where the right hand is, for missiles to leave from.
+# Where missiles leave from: the right hand, or a creature's brow.
 func hand() -> Vector3:
+	if not skeleton.has_node("RightHeld"):
+		return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head")).origin
 	return (skeleton.get_node("RightHeld") as Node3D).global_position
 
 

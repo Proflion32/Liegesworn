@@ -2,13 +2,12 @@ extends Node3D
 
 const Models = preload("res://scripts/models.gd")
 
-# Everything that flashes, flies or drifts: bursts of sparks and dust, shockwaves, weapon trails, lights, damage numbers
+# Everything that flashes, flies or drifts: bursts of sparks and dust, shockwaves, weapon trails, lights
 # and the motes in the air.
 
 const SHOCKWAVE := preload("res://shaders/shockwave.gdshader")
 const TRAIL := preload("res://shaders/trail.gdshader")
 const SPARKS := 48
-const NUMBERS := 32
 const LIGHTS := 8
 # How long a swing leaves a trail, and how long one point of it lasts.
 const SWING := 0.34
@@ -17,7 +16,7 @@ const TRAIL_STEPS := 6
 # Where the ribbon starts, as a share of the way from grip to tip.
 const TRAIL_ROOT := 0.4
 const TRAILING := ["sword", "dagger", "axe", "hammer", "maul", "club", "scythe", "spear", "pike", "lance", "pickaxe"]
-const TRAIL_TINT := {"bastion": Color("#cfe3ff"), "horde": Color("#ffc48a"), "covenant": Color("#cdb0ff"), "monsters": Color("#e8dfc8")}
+const TRAIL_TINT := {"bastion": Color("#cfe3ff"), "horde": Color("#ffc48a"), "covenant": Color("#cdb0ff")}
 const FLASH_TIME := 0.09
 
 var _soft: Texture2D
@@ -31,11 +30,9 @@ var _waves := []
 var _trails := []
 var _flashes := []
 var _glints := []
-var _numbers := []
 var _lights := []
 var _fires := []
 var _glint_i := 0
-var _number_i := 0
 var _light_i := 0
 var _motes: CPUParticles3D
 
@@ -257,30 +254,19 @@ func fire(at: Vector3, size: float) -> void:
 	_fires.append(glow)
 
 
-# The flash and glint of a blow, and its damage when `number` is above zero.
-func hit(at: Vector3, tint: Color, number: int, number_tint: Color) -> void:
+# The glint of a blow.
+func hit(at: Vector3, tint: Color) -> void:
 	if _glints.is_empty():
-		_build_pools()
+		_build_glints()
 	var glint: Dictionary = _glints[_glint_i]
 	_glint_i = (_glint_i + 1) % SPARKS
 	glint["t"] = 0.0
 	glint["node"].position = at + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
 	glint["node"].visible = true
 	glint["mat"].albedo_color = tint
-	if number <= 0:
-		return
-	var num: Dictionary = _numbers[_number_i]
-	_number_i = (_number_i + 1) % NUMBERS
-	num["t"] = 0.0
-	num["base"] = at + Vector3(randf_range(-0.3, 0.3), 0.5, 0)
-	var l: Label3D = num["node"]
-	l.text = str(number)
-	l.modulate = number_tint
-	l.outline_modulate = Color(0, 0, 0, 0.9)
-	l.visible = true
 
 
-func _build_pools() -> void:
+func _build_glints() -> void:
 	for i in SPARKS:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _quad(Vector2(0.7, 0.7))
@@ -291,17 +277,6 @@ func _build_pools() -> void:
 		mi.visible = false
 		add_child(mi)
 		_glints.append({"node": mi, "mat": m, "t": 1.0})
-	for i in NUMBERS:
-		var l := Label3D.new()
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.no_depth_test = true
-		l.font = preload("res://ui/fonts/AlegreyaSans-Bold.ttf")
-		l.font_size = 64
-		l.pixel_size = 0.006
-		l.outline_size = 14
-		l.visible = false
-		add_child(l)
-		_numbers.append({"node": l, "t": 1.0, "base": Vector3.ZERO})
 
 
 # Lights a unit up for a moment as it is struck.
@@ -375,15 +350,6 @@ func _process(delta: float) -> void:
 			g["node"].scale = Vector3.ONE * (0.5 + float(g["t"]))
 			g["mat"].albedo_color.a = 1.0 - float(g["t"])
 			g["node"].visible = g["t"] < 1.0
-	for num in _numbers:
-		if num["t"] < 1.0:
-			num["t"] = minf(1.0, num["t"] + delta / 0.9)
-			var k: float = num["t"]
-			var l: Label3D = num["node"]
-			l.position = num["base"] + Vector3(0, k * 0.9, 0)
-			l.modulate.a = 1.0 - k * k
-			l.outline_modulate.a = l.modulate.a * 0.9
-			l.visible = k < 1.0
 
 
 func _update_trails(delta: float) -> void:

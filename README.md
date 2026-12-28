@@ -40,7 +40,7 @@ Models live on the `assets` branch, not here. Fetch them once (and again after n
 
 ```
 git clone --depth 1 --filter=blob:none --sparse -b assets https://github.com/Proflion32/Liegesworn ../assets-src
-git -C ../assets-src sparse-checkout set final/rigged final/bastion final/horde final/covenant final/monsters final/env final/lod final/projectiles textures/terrain anim
+git -C ../assets-src sparse-checkout set final/rigged final/bastion final/horde final/covenant final/creatures final/env final/lod final/projectiles textures/terrain anim
 python tools/sync_assets.py ../assets-src
 ```
 
@@ -82,9 +82,13 @@ The bake turns weapons out of the body frame by frame and prints how much still 
 `tools/art/` generates concept art through GitHub Actions; `tools/asset-factory/` holds the Colab/Kaggle notebooks for 3D models, rigging and music
 (see `tools/asset-factory/SETUP.md`).
 
-Music plays from `audio/music/` (generated with the music factory, looped with a crossfade): `menu`; your faction's
-theme as the match intro; `battle`, then `battle_intense` late in the match; `jungle` while your hero is off the lanes
-with no enemies near; `victory` and `defeat`.
-Missing tracks are skipped. Sound effects in `audio/sfx/` are CC0 sounds from Kenney and OpenGameArt (see `audio/sfx/CREDITS.txt`);
-`scripts/sfx.gd` plays a random variant of each positionally from game events.
+Music plays from `audio/music/` (generated with the music factory). `scripts/match_music.gd` reads the match around the player
+and picks calm (your faction's theme, `jungle` or `commander`, with rests in between), laning, fight or siege; `scripts/music.gd`
+fades between tracks at matched loudness and steps back under big moments.
+
+Sound effects and ambience are cut and layered from CC0 recordings, listed file by file in `audio/sfx/CREDITS.txt` and
+`audio/ambience/CREDITS.txt`. `tools/audio/sfx.json` is the recipe: `python tools/audio/build_sfx.py <recordings> audio [sound ...]`
+builds them, `python tools/audio/measure.py audio/sfx` checks length, peaks and loudness. In the game `scripts/battle_sound.gd` decides what
+is heard, `scripts/sound_bank.gd` sets the mix, `scripts/sfx.gd` shares out the voices, and `tests/sound.gd` plays a stretch of a
+match and reports what sounded, what was dropped and the peaks.
 The notebooks clone this repo and load their code from `src/`.

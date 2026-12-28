@@ -13,7 +13,7 @@ const FULL := [["idle", 0.8], ["ready", 0.5], ["attack", 1.0], ["attack", 1.0], 
 const ATTACKS := [["idle", 0.3], ["ready", 0.4], ["attack", 1.0], ["attack", 1.0], ["attack", 1.0], ["ready", 0.5]]
 
 var units := ["bastion/pikeman", "horde/brawler", "covenant/owlarcher", "covenant/mothmage", "horde/hurler",
-	"horde/ravager", "bastion/lancer", "covenant/shadowblade", "monsters/pond-toad"]
+	"horde/ravager", "bastion/lancer", "covenant/shadowblade", "creatures/kelpie"]
 var cols := 3
 const RUN_SPEED := 2.6
 

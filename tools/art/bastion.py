@@ -645,10 +645,10 @@ def archer(m):
 
 
 def lightcaller(m):
-    m.bare_legs_hidden(0.7)
+    m.bare_legs_hidden(0.5)
     m.tunic(cloth("cream"), hem=0.95, flare=0.0, lift=0.008)
-    m.skirt(cloth("cream", "gold", 0.045, folds=9), 0.98, 1.05, (0.145, 0.13), (0.17, 0.18), 9, 5, 12, lining="linen", back=0.05)
-    m.skirt(cloth("blue", "gold", 0.024, hem_only=False), 0.84, 1.07, (0.175, 0.165), (0.155, 0.19), 0, 5, 3, span=(-0.36, 0.36))
+    m.skirt(cloth("cream", "gold", 0.045, folds=9), 0.98, 1.05, (0.145, 0.13), (0.17, 0.18), 9, 5, 12, lining="linen", back=0.05, kind="RobeLong")
+    m.skirt(cloth("blue", "gold", 0.024, hem_only=False), 0.84, 1.07, (0.175, 0.165), (0.155, 0.19), 0, 5, 3, span=(-0.36, 0.36), kind="RobeLong")
     m.belt(metal("gold"), 1.09, 0.045, 0.02, "spine_01")
     for s in "lr":
         m.on_arm(s, cloth("cream", "gold", 0.03), top=0.0, hem=1.06, lift=0.008, flare=0.085, rows=10, thick=0.008, lining="linen")
@@ -740,11 +740,11 @@ def shieldbearer(m):
 
 
 def cleric(m):
-    m.bare_legs_hidden(0.7)
+    m.bare_legs_hidden(0.5)
     m.tunic(cloth("cream"), hem=0.95, flare=0.0, lift=0.008)
-    m.skirt(cloth("cream", "blue", 0.03, folds=9), 0.95, 1.05, (0.145, 0.13), (0.12, 0.13), 9, 5, 12, lining="linen")
+    m.skirt(cloth("cream", "blue", 0.03, folds=9), 0.95, 1.05, (0.145, 0.13), (0.12, 0.13), 9, 5, 12, lining="linen", kind="RobeLong")
     for middle in (0.0, np.pi):
-        m.skirt(cloth("blue", "cream", 0.02), 0.72, 1.08, (0.16, 0.148), (0.1, 0.115), 0, 4, 3, span=(middle - 0.5, middle + 0.5))
+        m.skirt(cloth("blue", "cream", 0.02), 0.72, 1.08, (0.16, 0.148), (0.1, 0.115), 0, 4, 3, span=(middle - 0.5, middle + 0.5), kind="RobeLong")
     m.tunic(cloth("blue"), 1.45, 1.04, 0.018, 0.1, 0.0)
     m.belt(leather("leather"), 1.08, 0.04, 0.022, "spine_01")
     m.pouch(leather("tan", trim="bronze"), 1.25, 0.99, (0.13, 0.16, 0.05))

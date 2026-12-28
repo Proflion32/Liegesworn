@@ -6,6 +6,7 @@ const Keybinds = preload("res://scripts/keybinds.gd")
 const CommandCard = preload("res://scripts/command_card.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
 const WaitingScreen = preload("res://scripts/waiting_screen.gd")
+const UnitBars = preload("res://scripts/unit_bars.gd")
 const ControlsMenu = preload("res://scripts/controls_menu.gd")
 
 signal ability_pressed
@@ -16,7 +17,7 @@ var game
 var commander
 var card: CommandCard
 var hero_panel: PanelContainer
-var bars: Control
+var bars: UnitBars
 var minimap: Control
 var lbl_clock: Label
 var lbl_wave: Label
@@ -35,61 +36,6 @@ var _alert: Label
 var _waiting: WaitingScreen
 var _alert_t := 0.0
 var lbl_end: Label
-
-
-class Bars extends Control:
-	var hud
-
-	func _draw() -> void:
-		var game = hud.game
-		if game == null or game.world == null:
-			return
-		var cam: Camera3D = game.rig.cam
-		var font := ThemeDB.fallback_font
-		for v in game.world.visuals.values():
-			if not v["alive"]:
-				continue
-			var node: Node3D = v["node"]
-			var top: Vector3 = node.position + Vector3(0, v["height"], 0)
-			if cam.is_position_behind(top):
-				continue
-			var sp := cam.unproject_position(top)
-			if sp.x < -50 or sp.y < -50 or sp.x > size.x + 50 or sp.y > size.y + 50:
-				continue
-			var kind: int = v["kind"]
-			if kind == Sim.Kind.MINE:
-				continue
-			var w := 34.0
-			var h := 4.0
-			if kind == Sim.Kind.HERO:
-				w = 64.0
-				h = 7.0
-			elif kind in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]:
-				w = 90.0 if kind != Sim.Kind.STRUCT else 70.0
-				h = 7.0
-			var frac := clampf(float(v["hp"]) / maxf(1.0, float(v["max_hp"])), 0.0, 1.0)
-			if kind in [Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.STRUCT, Sim.Kind.CREEP] and frac >= 0.999 and (kind != Sim.Kind.STRUCT or v["progress"] >= 1.0) and not game.world.selected.has(v["id"]):
-				continue
-			var mine: bool = v["team"] == game.my_team
-			var col := Color("#4ade80") if mine else (Color("#f59e0b") if kind == Sim.Kind.CREEP else Color("#f87171"))
-			if v["id"] == game.my_hero_id:
-				col = Color("#facc15")
-			var r := Rect2(sp - Vector2(w / 2, 0), Vector2(w, h))
-			draw_rect(r.grow(1), Color(0, 0, 0, 0.75))
-			draw_rect(Rect2(r.position, Vector2(w * frac, h)), col)
-			if kind == Sim.Kind.HERO:
-				var info: Array = game.hero_info.get(v["id"], [])
-				if info.size() > 5:
-					var txt := "%s  %d" % [info[3], info[5]]
-					draw_string(font, sp + Vector2(-w / 2, -4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.92))
-			if kind == Sim.Kind.STRUCT and v["progress"] < 1.0:
-				var pr := Rect2(r.position + Vector2(0, h + 3), Vector2(w, 4))
-				draw_rect(pr.grow(1), Color(0, 0, 0, 0.75))
-				draw_rect(Rect2(pr.position, Vector2(w * v["progress"], 4)), Color("#facc15"))
-		if hud.commander != null and hud.commander.drag_rect.size.length() > 6.0:
-			var dr: Rect2 = hud.commander.drag_rect.abs()
-			draw_rect(dr, Color(0.53, 0.94, 0.67, 0.12))
-			draw_rect(dr, Color(0.53, 0.94, 0.67, 0.9), false, 1.5)
 
 
 class Minimap extends Control:
@@ -114,8 +60,8 @@ class Minimap extends Control:
 		var game = hud.game
 		if game == null or game.world == null:
 			return
-		if tex == null and game.world.terrain_image != null:
-			tex = ImageTexture.create_from_image(game.world.terrain_image)
+		if tex == null and game.world.nature.terrain_image != null:
+			tex = ImageTexture.create_from_image(game.world.nature.terrain_image)
 		draw_rect(Rect2(Vector2.ZERO, size).grow(2), Color(0, 0, 0, 0.8))
 		if tex:
 			draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
@@ -157,12 +103,10 @@ class Minimap extends Control:
 
 func _ready() -> void:
 	layer = 10
-	bars = Bars.new()
-	bars.hud = self
-	bars.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bars = UnitBars.new(game, commander)
 	add_child(bars)
 
+	game.world.struck.connect(bars.struck)
 	_build_match_bar()
 
 	hero_panel = PanelContainer.new()
@@ -257,12 +201,12 @@ func _ready() -> void:
 
 
 func alert(text: String) -> void:
-	UiSound.play("error")
+	UiSound.play("ui_deny")
 	_show_alert(text)
 
 
-func notice(text: String) -> void:
-	UiSound.play("alert")
+func notice(text: String, sound := "alarm_army") -> void:
+	UiSound.play(sound)
 	_show_alert(text)
 
 
@@ -310,7 +254,7 @@ func _leave_text() -> String:
 
 func show_waiting(roll: Dictionary) -> void:
 	if _waiting == null:
-		UiSound.play("alert")
+		UiSound.play("order_ping")
 		_waiting = WaitingScreen.new(_leave_text())
 		_waiting.continue_pressed.connect(Net.succession.ready_up)
 		_waiting.leave_pressed.connect(func(): leave_pressed.emit())
@@ -436,7 +380,6 @@ func refresh(snap: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	bars.queue_redraw()
 	if _alert_t > 0.0:
 		_alert_t -= delta
 		_alert.modulate.a = clampf(_alert_t / 0.6, 0.0, 1.0)
