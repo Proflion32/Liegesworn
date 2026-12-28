@@ -245,10 +245,11 @@ def well(m):
 
 
 def shingles(c):
-    rows = 4
+    rows = max(2, round(c.length / 0.24))
+    along = forge.unit(np.cross(UP, c.nrm))
     r = c.t * rows
     row = np.floor(r)
-    x = c.u / 0.17 + 0.5 * (row % 2)
+    x = (c.pos * along).sum(-1) / 0.17 + 0.5 * (row % 2)
     down, across = (r - row) * c.length / rows, np.abs(x - np.round(x)) * 0.17
     c.value = c.value + 0.09 * np.sin(np.round(x) * 7.3 + row * 3.1) + 0.06 * c.noise(0.02, 0.05)
     c.value = c.value - 0.4 * np.exp(-(down / 0.02) ** 2) - 0.3 * np.exp(-(across / 0.007) ** 2) + 0.24 * np.exp(-((c.length / rows - down - 0.012) / 0.01) ** 2)

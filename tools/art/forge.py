@@ -20,7 +20,7 @@ RAMPS = {
     "black": ("#101018", "#2c2d38", "#555866", "#a4a9b8"), "green": ("#17301f", "#3b6b3c", "#69a052", "#bfe08c"),
     "rust": ("#4a2012", "#a5532a", "#d98748", "#ffd09a"), "mail": ("#262d3d", "#5b677c", "#97a5b8", "#e6eef6"),
     "straw": ("#6b4a1c", "#c39a48", "#ecca78", "#fff2c0"), "linen": ("#6c5f50", "#b8a88c", "#e0d3b6", "#fffaea"),
-    "red": ("#4a1016", "#a32a2a", "#dc5a48", "#ffb49a"), "stone": ("#3e4252", "#7d8494", "#b3bac6", "#eef2f6"),
+    "red": ("#4a1016", "#a32a2a", "#dc5a48", "#ffb49a"), "stone": ("#3b3d44", "#787c82", "#abafaf", "#e4e5df"),
     "glow": ("#ffb03a", "#ffd970", "#fff0b0", "#ffffff"), "ember": ("#b8300c", "#ff7a1e", "#ffc04a", "#fff2b0"),
     "bone": ("#6e6250", "#c2b394", "#e8ddc0", "#ffffff"), "leaf": ("#24401c", "#4f7d2e", "#86b548", "#d6ee90"),
 }
