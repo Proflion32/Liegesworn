@@ -214,16 +214,18 @@ func _init() -> void:
 		fresh.step()
 	check(not prey.alive, "a soldier can kill a creep")
 	check(fresh.gold[0] >= prey.bounty, "creep bounty goes to the commander (%d)" % fresh.gold[0])
-	var runner: Sim.Ent = fresh._spawn_soldier(0, "melee", Cfg.BASE_POS[0])
-	var first: Vector2 = Cfg.BASE_POS[0] + Vector2(4, 0)
-	var second: Vector2 = Cfg.BASE_POS[0] + Vector2(4, -4)
-	fresh._order_units(0, [runner], "move", first, -1)
-	fresh._order_units(0, [runner], "move", second, -1, true)
+	var quiet: Sim = _duel(20.0)[0]
+	var runner: Sim.Ent = quiet._spawn_soldier(0, "melee", Vector2(49, 55))
+	var first := Vector2(53, 55)
+	var second := Vector2(53, 51)
+	quiet._order_units(0, [runner], "move", first, -1)
+	quiet._order_units(0, [runner], "move", second, -1, true)
 	var touched_first := false
 	for i in int(10 * Cfg.TICK_RATE):
-		fresh.step()
+		quiet.step()
 		touched_first = touched_first or runner.pos.distance_to(first) < 0.8
-	check(touched_first and runner.pos.distance_to(second) < 0.8, "shift-queued orders run in turn")
+	check(touched_first and runner.pos.distance_to(second) < 0.8, "shift-queued orders run in turn (ended %.1f away, order %s)" % [
+		runner.pos.distance_to(second), runner.order])
 	var csnap := cs.snapshot()
 	check(csnap["ents"].size() % Sim.ENT_STRIDE == 0 and csnap["cmd"].size() == 2, "commander snapshot layout")
 
