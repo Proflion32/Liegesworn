@@ -1267,7 +1267,7 @@ UNITS = {
         "paint": [("#ece2cc", "mask"), ("#241815", "sockets"), ("#241815", "teeth"), ("#9c2a1c", "dipped", 0.42), ("#ece2cc", "arm_rings", 1, 3), ("#ece2cc", "arm_rings", -1, 3)]},
     "horde/levy": {
         "dress": levy, "build": {"chest": (1.08, 1, 1.05), "shoulder": (1.1, 1, 1), "upperarm": (1, 1.12, 1.12), "forearm": (1, 1.2, 1.2), "hand": (1.15, 1.15, 1.15), "foot": (1.2, 1.05, 1.1)},
-        "paint": [("#a5301f", "cheek_bars", 0.04, 0.006)]},
+        "paint": [("#a5301f", "cheek_bars", 0.04, 0.006), ("#b3301f", "chest_spiral", (0.0, 0.05), 0.13, 1.8, False, True), ("#b3301f", "arm_rings", 1, 2, 0.03), ("#b3301f", "arm_rings", -1, 2, 0.03)]},
     "horde/worker": {
         "dress": worker, "build": {"hips": (1.12, 1, 1.1), "belly": (1.12, 1, 1.12), "forearm": (1, 1.25, 1.25), "hand": (1.2, 1.2, 1.2), "calf": (1.15, 0.95, 1.15), "thigh": (1.12, 0.95, 1.12), "foot": (1.25, 1.1, 1.12)}},
     "horde/brawler": {

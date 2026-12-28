@@ -33,9 +33,9 @@ const HOLDS := {
 	"drum": [Vector3(0.7, -0.35, 0.62), Vector3(-0.6, 0.62, 0.5)],
 	"drumhigh": [Vector3(0.6, 0.2, 0.45), Vector3(-0.35, 0.85, 0.35)],
 	"maulhigh": [Vector3(0.12, 0.42, 0.25), Vector3(0.15, 0.55, -0.8)],
-	"mauldown": [Vector3(0.05, -0.62, 0.62), Vector3(0.0, -0.4, 0.92)],
+	"mauldown": [Vector3(0.14, -0.56, 0.22), Vector3(-0.12, -0.38, 0.92)],
 	"maulright": [Vector3(0.5, -0.3, 0.25), Vector3(0.9, 0.25, -0.3)],
-	"maulleft": [Vector3(-0.1, -0.5, 0.6), Vector3(-0.75, -0.15, 0.65)],
+	"maulleft": [Vector3(-0.05, -0.5, 0.45), Vector3(-0.75, -0.15, 0.65)],
 	"drumhead": [Vector3(0.62, -0.42, 0.72), Vector3(-0.85, -0.1, 0.52)],
 }
 # Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, and the way it faces.
@@ -94,8 +94,10 @@ var fists := false
 var _root: String
 var _grips := {}
 var _bones := []
-# The bones a robe hangs from, each with the way it faces out from the hips.
+# The bones a robe or skirt hangs from, each with the way it faces out from the hips.
 var _pleats := {}
+# Strapped plates that make part of a limb's turn: each bone with the limb it follows and its share.
+var _follows := {}
 var _tally := []
 
 
@@ -110,9 +112,12 @@ func _init(skel: Skeleton3D, weapons: Array) -> void:
 			_bones.append(bone)
 	for b in skeleton.get_bone_count():
 		var bone := skeleton.get_bone_name(b)
-		if bone.begins_with("Robe") and bone.ends_with("_0"):
+		if (bone.begins_with("Robe") or bone.begins_with("Skirt")) and bone.ends_with("_0"):
 			var out := skeleton.get_bone_rest(b).origin
 			_pleats[bone] = Vector3(out.x, 0, out.z).normalized()
+		elif bone.begins_with("Follow"):
+			var leader := bone.trim_prefix("Follow").trim_suffix("_0")
+			_follows[bone] = [skeleton.find_bone(leader.left(-2)), float(leader.right(2)) / 100.0]
 	for w in weapons:
 		held.append([w[0], _spread_points(w[1], w[0]), _box(w[1])])
 	held.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -242,6 +247,10 @@ func solve(name: String, frames: Array, fps: float, looping: bool) -> Animation:
 			if not tracks.has(bone):
 				tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
 			anim.rotation_track_insert_key(tracks[bone], f / fps, _pleat(bone))
+		for bone in _follows:
+			if not tracks.has(bone):
+				tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
+			anim.rotation_track_insert_key(tracks[bone], f / fps, _follow(bone))
 		if not tracks.has("hips"):
 			tracks["hips"] = _track(anim, Animation.TYPE_POSITION_3D, "Hips")
 		anim.position_track_insert_key(tracks["hips"], f / fps, frames[f]["hips"] / skeleton.motion_scale)
@@ -584,6 +593,16 @@ func _pleat(bone: String) -> Quaternion:
 			lift = maxf(lift, atan2(leg.dot(out), maxf(-leg.y, 0.05)) * near + LONG_ROBE_EASE)
 	var rest := skeleton.get_bone_rest(skeleton.find_bone(bone)).basis.get_rotation_quaternion()
 	return Quaternion(Vector3.DOWN.cross(out).normalized(), lift) * rest
+
+
+func _follow(bone: String) -> Quaternion:
+	var b := skeleton.find_bone(bone)
+	var parent := skeleton.get_bone_parent(b)
+	var limb: int = _follows[bone][0]
+	var now := skeleton.get_bone_global_pose(parent).affine_inverse() * skeleton.get_bone_global_pose(limb)
+	var at_rest := skeleton.get_bone_global_rest(parent).affine_inverse() * skeleton.get_bone_global_rest(limb)
+	var swing := now.basis.get_rotation_quaternion() * at_rest.basis.get_rotation_quaternion().inverse()
+	return Quaternion.IDENTITY.slerp(swing, _follows[bone][1]) * skeleton.get_bone_rest(b).basis.get_rotation_quaternion()
 
 
 # Shows the weapon, or just the part of it named "Loaded", until it is loosed at `gone` and again from `back`.

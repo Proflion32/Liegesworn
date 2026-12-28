@@ -3,6 +3,8 @@
 build_humans.py calls shape() before a body is assembled and dress() after. A recipe's "frame" sets the proportions and
 its "wear" lists the garments to add, each as [function, options].
 """
+from functools import partial
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.spatial import cKDTree
@@ -318,7 +320,8 @@ def pleats(h, length, top=0.1, columns=12, links=5):
         hips = h.at("pelvis")
         turns = np.linspace(0, 2 * np.pi, columns, endpoint=False)
         drops = np.linspace(0, length, links + 1)
-        roots = [h.chain(f"Robe{c}", "pelvis", [[(0.16 + 0.12 * d) * np.sin(a), hips[1] + top - d, (0.13 + 0.12 * d) * np.cos(a) + hips[2] + 0.025]
+        kind = "RobeLong" if length > 0.6 else "Robe"
+        roots = [h.chain(f"{kind}{c}", "pelvis", [[(0.16 + 0.12 * d) * np.sin(a), hips[1] + top - d, (0.13 + 0.12 * d) * np.cos(a) + hips[2] + 0.025]
                                               for d in drops]) for c, a in enumerate(turns)]
         for p in h.flesh:
             near = np.clip(1 - np.abs(p.pos[:, 1] - hips[1] + 0.06) / 0.2, 0, 1) * 0.34
@@ -716,7 +719,45 @@ def cloth_line(p):
         lantern(p, "root", (at, 1.98 - 0.22 * (1 - (at / 1.7) ** 2), 0.0), 1.5, 0.17)
 
 
-PROPS = {f"covenant/dress/{name}": build for name, build in (
+def dusk(img):
+    """Brings the painted buildings into one key: violet roofs, teal doors, stone that is lighter and never grey."""
+    hsv = np.asarray(Image.fromarray((img * 255).astype(np.uint8)).convert("HSV"), float) / 255
+    hue, sat, val = hsv[..., 0].copy(), hsv[..., 1].copy(), hsv[..., 2].copy()
+    roof = (hue > 0.73) & (hue < 0.93) & (sat > 0.18)
+    door = ((hue > 0.93) | (hue < 0.035)) & (sat > 0.45)
+    dull = (sat < 0.2) & (val < 0.75)
+    hue[roof], sat[roof] = 0.725 + (hue[roof] - 0.83) * 0.15, np.clip(sat[roof], 0.42, 0.62)
+    hue[door], sat[door], val[door] = 0.49, sat[door] * 0.62, val[door] * 1.05
+    hue[dull], sat[dull] = 0.7, 0.2
+    val = np.clip(val * 1.16, 0, 1)
+    out = Image.fromarray((np.stack([hue, sat, val], 2) * 255).astype(np.uint8), "HSV").convert("RGB")
+    return np.asarray(out, float) / 255
+
+
+def building(p, name, moons=(), pennants=(), lanterns=()):
+    p.paint_over(f"covenant/{name}", dusk)
+    weigh = rigid(p, "root")
+    for at, radius, width in moons:
+        crescent(p, at, radius, width, width * 0.35, weigh, gap=0.75)
+    for at, width, length, way in pennants:
+        pennant(p, at, width, length, "sash", way, sway=0.004)
+    for at, size in lanterns:
+        lantern(p, "root", at, size, 0.1)
+
+
+BUILDINGS = {
+    "keep": {"moons": [((0, 0.3, 0), 0.21, 0.05)], "pennants": [((s * 0.21, -0.14, 0.27), 0.075, 0.2, (1, 0, -s * 0.7)) for s in (-1, 1)],
+             "lanterns": [((s * 0.12, -0.19, 0.325), 0.4) for s in (-1, 1)]},
+    "watchtower": {"moons": [((0, 0.43, 0), 0.115, 0.026)], "pennants": [((0, 0.05, 0.165), 0.1, 0.32, (1, 0, 0))],
+                   "lanterns": [((s * 0.095, 0.02, 0.175), 0.4) for s in (-1, 1)]},
+    "barracks": {"moons": [((0, 0.29, 0), 0.11, 0.03)], "pennants": [((x, -0.07, 0.33), 0.085, 0.2, (1, 0, 0)) for x in (-0.36, 0.05, 0.36)],
+                 "lanterns": [((x, -0.17, 0.35), 0.55) for x in (-0.22, -0.02)]},
+    "workshop": {"lanterns": [((s * 0.14, -0.13, 0.27), 0.5) for s in (-1, 1)]},
+    "tower": {"moons": [((0, 0.4, 0), 0.12, 0.028)]},
+    "supply": {}, "shrine": {},
+}
+PROPS = {f"covenant/{name}": partial(building, name=name, **extras) for name, extras in BUILDINGS.items()}
+PROPS |= {f"covenant/dress/{name}": build for name, build in (
     ("lantern-post", lantern_post), ("moon-gate", moon_gate), ("standing-stone", standing_stone), ("candle-altar", candle_altar),
     ("cloth-line", cloth_line))}
 

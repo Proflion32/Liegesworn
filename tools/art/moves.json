@@ -16,6 +16,8 @@
  "leap": {"clip": "Sword_Heavy_Combo", "from": 2.2, "hit": 2.57, "follow": 0.95},
  "dash": {"clip": "Sword_Dash", "hit": 0.33, "follow": 0.85},
  "hack": {"clip": "TreeChopping", "hit": 0.13, "follow": 0.75},
+ "fell": {"clip": "TreeChopping", "hit": 0.13, "follow": 0.95, "lean": 8},
+ "haul": {"clip": "Sword_Regular_B", "hit": 0.27, "follow": 0.8, "then": "Sword_Regular_B_Rec", "hold": "shoulder", "to": "low", "lean": 6},
  "hook": {"clip": "Melee_Hook", "hit": 0.27, "follow": 0.65, "then": "Melee_Hook_Rec"},
  "cross": {"clip": "Punch_Cross", "hit": 0.18, "follow": 0.6},
  "jab": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.55},
@@ -46,9 +48,10 @@
 "units": {
  "bastion/captain": {
   "idle": {"clip": "Idle_FoldArms"},
-  "ready": {"clip": "Sword_Idle"},
-  "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.35},
-  "attacks": ["rise", "return", "chop"]
+  "ready": {"clip": "Sword_Idle", "lean": -18, "turn": {"Head": [-14, 0, 0]}},
+  "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.35, "lean": -8, "turn": {"Head": [-10, 0, 0]}},
+  "attacks": ["rise", "return", "chop"],
+  "fists": true
  },
  "bastion/warden": {
   "idle": {"clip": "Idle_Shield", "hold": "upright"},
@@ -67,9 +70,9 @@
  },
  "bastion/knight": {
   "idle": {"clip": "Idle", "hold": "shoulder"},
-  "ready": {"clip": "Sword_Idle", "hold": "ready"},
+  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": -12, "turn": {"Head": [-14, 0, 0]}},
   "run": {"clip": "Jog_Fwd", "hold": "shoulder", "speed": 0.85, "lean": 6},
-  "attacks": ["chop", "spin"],
+  "attacks": ["fell", "haul"],
   "two_handed": true
  },
  "bastion/lightcaller": {
@@ -209,8 +212,8 @@
  "horde/charger": {
   "idle": {"clip": "Zombie_Idle", "hold": "low", "lean": 2},
   "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 12},
-  "run": {"clip": "Sprint", "hold": "ready", "lean": 18, "speed": 0.8, "turn": {"Head": [-14, 0, 0]}},
-  "attacks": ["fell", "scythe"],
+  "run": {"clip": "Sprint", "hold": "low", "lean": 18, "speed": 0.8, "turn": {"Head": [-14, 0, 0]}},
+  "attacks": ["fell", "crush"],
   "two_handed": true,
   "padding": 0.06,
   "bulk": 0.06
