@@ -4,6 +4,7 @@ const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
+const Tile = preload("res://scripts/icon_slot.gd")
 
 const MULTI_MAX := 21
 const CONSOLE_W := 1000.0
@@ -31,55 +32,6 @@ var _tip: PanelContainer
 var _tip_lbl: RichTextLabel
 var _group_tiles: Array = []
 var _hover := -1
-
-
-class Tile extends Control:
-	var tex: Texture2D
-	var text := ""
-	var frac := -1.0
-	var hp := -1.0
-	var hotkey := ""
-	var badge := ""
-	var dim := false
-	var lit := false
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(0.12, 0.1, 0.08))
-		draw_rect(Rect2(0, 0, size.x, size.y * 0.5), Color(1, 1, 1, 0.03))
-		if tex != null:
-			draw_texture_rect(tex, r.grow(-2), false, Color(1, 1, 1, 0.3) if dim else Color.WHITE)
-		elif text != "":
-			var fs := int(size.y * 0.3)
-			draw_string(Ui.BOLD, Vector2(0, size.y * 0.5 + fs * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs,
-				Color(1, 1, 1, 0.4 if dim else 0.9))
-		if frac >= 0.0:
-			draw_rect(Rect2(0, size.y * (1.0 - frac), size.x, size.y * frac), Color(0.98, 0.8, 0.08, 0.28))
-		if hp >= 0.0:
-			var h := maxf(3.0, size.y * 0.07)
-			draw_rect(Rect2(2, size.y - h - 2, size.x - 4, h), Color(0, 0, 0, 0.7))
-			var col := Color("#4ade80") if hp > 0.5 else (Color("#facc15") if hp > 0.25 else Color("#f87171"))
-			draw_rect(Rect2(2, size.y - h - 2, (size.x - 4) * hp, h), col)
-		var f := Ui.BOLD
-		if hotkey != "":
-			var hw := maxf(18.0, f.get_string_size(hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 6)
-			draw_rect(Rect2(2, 2, hw, 17), Color(0, 0, 0, 0.75))
-			draw_string(f, Vector2(2, 15), hotkey, HORIZONTAL_ALIGNMENT_CENTER, hw, 13, Ui.GOLD)
-		if badge != "":
-			var bw := f.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			draw_rect(Rect2(size.x - bw - 8, size.y - 20, bw + 6, 18), Color(0, 0, 0, 0.75))
-			draw_string(f, Vector2(0, size.y - 6), badge, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 14,
-				Color("#fca5a5") if dim else Ui.PARCHMENT)
-		draw_rect(r, Ui.GOLD if lit else Color(0.42, 0.34, 0.2), false, 2.0 if lit else 1.0)
-
-
-class Ornament extends Control:
-	func _draw() -> void:
-		draw_line(Vector2(12, 0), Vector2(size.x - 12, 0), Ui.GOLD, 2.0)
-		for c in [Vector2(0, 0), Vector2(size.x, 0)]:
-			var pts := PackedVector2Array([c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9), c + Vector2(-9, 0)])
-			draw_colored_polygon(pts, Ui.GOLD)
-			draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.2, 0.13, 0.04), 1.5)
 
 
 func _ready() -> void:
@@ -125,7 +77,7 @@ func _icon_rect(parent: Control, key: String, px: float) -> TextureRect:
 
 func _build_resources() -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD_DIM, Ui.INK, 6, 6))
+	p.add_theme_stylebox_override("panel", Ui.frame("plain", 8))
 	_place(p, Control.PRESET_TOP_RIGHT, Vector2(-12, 6), true)
 	add_child(p)
 	var hb := HBoxContainer.new()
@@ -156,15 +108,10 @@ func _build_resources() -> void:
 
 func _build_console() -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD_DIM, Ui.INK, 8, 10))
+	p.add_theme_stylebox_override("panel", Ui.frame("panel", 12))
 	p.custom_minimum_size = Vector2(CONSOLE_W, CONSOLE_H)
 	_place(p, Control.PRESET_CENTER_BOTTOM, Vector2(-CONSOLE_W / 2.0, -CONSOLE_H - 6))
 	add_child(p)
-	var orn := Ornament.new()
-	orn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	orn.custom_minimum_size = Vector2(CONSOLE_W - 24, 0)
-	_place(orn, Control.PRESET_CENTER_BOTTOM, Vector2(-CONSOLE_W / 2.0 + 12, -CONSOLE_H - 6))
-	add_child(orn)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
 	p.add_child(hb)
@@ -245,7 +192,7 @@ func _build_console() -> void:
 		_grid_buttons.append(t)
 
 	_tip = PanelContainer.new()
-	_tip.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD, Color(0.07, 0.06, 0.05, 0.97), 6, 10))
+	_tip.add_theme_stylebox_override("panel", Ui.frame("plain", 12))
 	_tip.custom_minimum_size = Vector2(300, 0)
 	_place(_tip, Control.PRESET_CENTER_BOTTOM, Vector2(CONSOLE_W / 2.0 - 300, -CONSOLE_H - 16))
 	_tip.grow_vertical = Control.GROW_DIRECTION_BEGIN

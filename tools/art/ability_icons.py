@@ -344,6 +344,15 @@ ABILITIES = {
                  lambda c: (c.disc(0.5, 0.52, 0.42, "#5a4a80", 12, 0.0, 0.31), c.disc(0.5, 0.52, 0.31, "main", 30, 0.9), c.poly(crescent(0.52, 0.52, 0.2, 0.82, 0.42, 20), "pale", 9, 0.9)), lambda c: (c.disc(0.5, 0.44, 0.33, "pale", 34, 0.8), [c.stroke(np.stack([np.linspace(0, 1, 40), 0.7 + k * 0.11 + 0.03 * np.sin(np.linspace(0, 12, 40) + k)], 1), 0.075, "main", 8, 0.4) for k in range(3)])]},
 }
 
+PASSIVES = {
+    "bastion": [lambda c: shield(c, "second"), lambda c: (sword(c, 0), c.poly(star(0.5, 0.24, 0.16, 4, 0.2), "pale", 5, 1.0)), lambda c: (c.disc(0.5, 0.5, 0.36, "second", 8, 0.5, 0.29), quarrel(c, 45, size=0.9)),
+                lambda c: (flame(c, 0.5, 0.5, 0.8), c.poly(np.concatenate([arc(0.5, 0.78, 0.36, 0, 180, 0.3), arc(0.5, 0.78, 0.36, 180, 360, 0.2)]), "#4a3328", 12)), lambda c: (c.poly(star(0.5, 0.5, 0.44, 8, 0.4), "main", 10, 0.9), c.disc(0.5, 0.5, 0.15, "pale", 16, 1.0))],
+    "horde": [lambda c: (c.poly(turn(SHIELD, 0), WOOD, 26), [c.poly(star(0.5 + x, 0.5 + y, 0.09, 4, 0.5), BONE, 6) for x, y in ((-0.14, -0.14), (0.14, -0.14), (0, 0.06), (0, 0.24))]), lambda c: (flame(c), axe(c, 0, 0.5, 0.58, 0.66)),
+              lambda c: (flame(c, 0.5, 0.36, 0.72), hand(c, 0.5, 0.74, 0.62, SKIN)), lambda c: (speed(c, (0.32, 0.0, 0.3), (0.7, 0.0, 0.26)), boulder(c, 0.58, 0.54, 0.34, 5)), lambda c: (c.poly(HEART, RED, 26, 0.3), bone(c, (0.2, 0.2), (0.8, 0.82), 0.08))],
+    "covenant": [lambda c: (rings(c, 0.44, 0.36, 0.28), bell(c, 0.5, 0.5, 0.5)), lambda c: (scythe(c, 0), c.poly(crescent(0.72, 0.3, 0.16, 0.82, 0.42, 20), "second", 7, 0.9)), lambda c: moth(c, 0.5, 0.5, 0.95),
+                 lambda c: hood(c, 0.5, 0.5, 0.98), lambda c: lantern(c, 0.5, 0.98)],
+}
+
 
 def horned_at(c, x, y, size):
     for flip in (False, True):
@@ -434,6 +443,10 @@ def main():
                 c = Canvas(CLASSES.index(cls) * 4 + k, *colours[cls][k])
                 draw(c)
                 c.save(args.out / f"{faction}_{cls}_{k}.png")
+        for i, cls in enumerate(CLASSES):
+            c = Canvas(60 + i, *colours[cls][1])
+            PASSIVES[faction][i](c)
+            c.save(args.out / f"{faction}_{cls}_passive.png")
     for i, (key, (main_colour, second, draw)) in enumerate(ITEMS.items()):
         c = Canvas(90 + i, main_colour, second)
         draw(c)

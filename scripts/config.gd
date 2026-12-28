@@ -349,7 +349,7 @@ const CREEP_CAMPS := [
 	[Vector2(46, 62), "medium"], [Vector2(58, 42), "medium"],
 	[Vector2(38, 30), "small"], [Vector2(66, 74), "small"],
 	[Vector2(26, 44), "large"], [Vector2(78, 60), "large"],
-	[Vector2(20, 22), "den"], [Vector2(84, 82), "den"],
-	[Vector2(50, 18), "pond"], [Vector2(54, 86), "pond"],
+	[Vector2(27, 25), "den"], [Vector2(77, 79), "den"],
+	[Vector2(44, 25), "pond"], [Vector2(60, 79), "pond"],
 	[Vector2(52, 31), "ancient"], [Vector2(52, 73), "ancient"],
 ]

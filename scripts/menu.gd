@@ -147,7 +147,7 @@ func _build_left() -> void:
 	vb.add_child(sub)
 	vb.add_child(_spacer(10))
 
-	vb.add_child(_heading("Your name"))
+	vb.add_child(Ui.heading("Your name"))
 	name_edit = LineEdit.new()
 	name_edit.text = Net.steam.persona if Net.steam.persona != "" else "Commander"
 	name_edit.text_changed.connect(func(t: String): Net.profile["name"] = t)
@@ -155,7 +155,7 @@ func _build_left() -> void:
 	name_edit.custom_minimum_size = Vector2(0, 40)
 	vb.add_child(name_edit)
 
-	vb.add_child(_heading("Choose your role"))
+	vb.add_child(Ui.heading("Choose your role"))
 	var roles := HBoxContainer.new()
 	roles.add_theme_constant_override("separation", 12)
 	vb.add_child(roles)
@@ -167,7 +167,7 @@ func _build_left() -> void:
 	_class_box = VBoxContainer.new()
 	_class_box.add_theme_constant_override("separation", 8)
 	vb.add_child(_class_box)
-	_class_box.add_child(_heading("Hero class"))
+	_class_box.add_child(Ui.heading("Hero class"))
 	var classes := HBoxContainer.new()
 	classes.add_theme_constant_override("separation", 8)
 	_class_box.add_child(classes)
@@ -180,17 +180,8 @@ func _build_left() -> void:
 	vb.add_child(_spacer(6))
 	_start_btn = Button.new()
 	_start_btn.custom_minimum_size = Vector2(0, 58)
-	_start_btn.add_theme_font_override("font", Ui.title_font(700))
+	Ui.gild(_start_btn)
 	_start_btn.add_theme_font_size_override("font_size", 24)
-	var gold := Ui.panel(Color("#f5d27a"), Color("#a8741f"), 4, 8)
-	gold.shadow_size = 6
-	_start_btn.add_theme_stylebox_override("normal", gold)
-	var gold_hover := gold.duplicate()
-	gold_hover.bg_color = Color("#c48a2a")
-	_start_btn.add_theme_stylebox_override("hover", gold_hover)
-	_start_btn.add_theme_stylebox_override("pressed", gold)
-	_start_btn.add_theme_color_override("font_color", Color("#1c1206"))
-	_start_btn.add_theme_color_override("font_hover_color", Color("#1c1206"))
 	_start_btn.disabled = not Net.steam.ok
 	_start_btn.tooltip_text = "Matches you with players of your rank."
 	_start_btn.pressed.connect(_toggle_search)
@@ -282,7 +273,7 @@ func _build_lobby() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	lobby_panel.add_child(vb)
-	var head := _heading("War council")
+	var head := Ui.heading("War council")
 	head.add_theme_font_size_override("font_size", 22)
 	vb.add_child(head)
 	lobby_list = ItemList.new()
@@ -306,7 +297,7 @@ func _build_lobby() -> void:
 	var svb := VBoxContainer.new()
 	svb.add_theme_constant_override("separation", 10)
 	steam_panel.add_child(svb)
-	var shead := _heading("Steam games")
+	var shead := Ui.heading("Steam games")
 	shead.add_theme_font_size_override("font_size", 22)
 	svb.add_child(shead)
 	steam_list = ItemList.new()
@@ -325,15 +316,6 @@ func _build_lobby() -> void:
 			_join_steam(sel[0]))
 	var close := _btn(srow, "Close")
 	close.pressed.connect(func(): steam_panel.visible = false)
-
-
-func _heading(t: String) -> Label:
-	var l := Label.new()
-	l.text = t.to_upper()
-	l.add_theme_font_override("font", Ui.title_font(600))
-	l.add_theme_font_size_override("font_size", 15)
-	l.add_theme_color_override("font_color", Ui.GOLD)
-	return l
 
 
 func _spacer(h: float) -> Control:
