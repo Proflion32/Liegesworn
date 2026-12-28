@@ -17,7 +17,7 @@ import nbformat
 import build_notebooks
 
 SLUGS = {"model": "model-factory", "rig": "rig-factory", "music": "music-factory", "motion": "motion-factory"}
-SHAPES = {"model": "NvidiaTeslaT4", "motion": "NvidiaTeslaT4"}
+SHAPES = {"model": "NvidiaTeslaT4", "music": "NvidiaTeslaT4", "motion": "NvidiaTeslaT4"}
 
 
 def kaggle(*args):
