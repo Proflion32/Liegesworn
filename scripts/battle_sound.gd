@@ -277,7 +277,7 @@ func _hear_purse(me: Array) -> void:
 # A foot lands twice in every run cycle.
 func _walk(v: Dictionary) -> void:
 	var rig = v["rig"]
-	var step := int(v["ran"] / rig.stride * 2.0)
+	var step := int(v["ran"] / float(rig.strides["Run"]) * 2.0)
 	if step == _feet.get(v["id"], step):
 		_feet[v["id"]] = step
 		return
