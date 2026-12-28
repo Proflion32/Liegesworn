@@ -665,7 +665,7 @@ def levy(m):
     m.mantle(cloth("cream"), 0.075, 0.16, 0.04, 0.03, 1.1, droop=0.01)
     for s in "lr":
         m.on_arm(s, leather("leather", straps=2), top=0.35, hem=0.98, lift=0.008)
-    m.kettle(metal("steel"), 0.215)
+    m.kettle(metal("blue"), 0.215)
 
 
 def worker(m):
