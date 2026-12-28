@@ -125,9 +125,9 @@ const HEROES := {
 				"steps": [{"do": "self", "hit": [{"do": "shield", "amt": [70.0, 35.0], "max_hp": 0.04, "time": 3.0},
 					{"do": "status", "id": "emptyrobe", "time": 2.5, "stats": {"dr": 0.12, "speed": [0.12, 0.02]}}]}],
 				"look": {"color": "#c7d2fe", "color2": "#312e81", "shape": "ring", "icon": "robe", "anim": "guard", "sound": "cast_whisper"}},
-			{"name": "Procession", "desc": "Two shades step out of his robe and walk with him while the ground around him saps his enemies.",
+			{"name": "Procession", "desc": "Two moon hinds step out of his empty robe and fight beside him while the ground around him saps his enemies.",
 				"aim": "none", "cd": [90.0, -8.0], "mana": 100.0, "cast": 0.35, "bot": "buff",
-				"steps": [{"do": "summon", "unit": "shade", "count": 2, "time": 9.0},
+				"steps": [{"do": "summon", "unit": "hind", "count": 2, "time": 9.0},
 					{"do": "zone", "at": "self", "follow": true, "radius": 2.8, "time": 5.0, "every": 0.5, "hit": [
 						{"do": "damage", "amt": [17.0, 10.0], "ad": 0.08, "kind": "magic"}, {"do": "slow", "pct": 0.2, "time": 0.7}]}],
 				"look": {"color": "#6366f1", "color2": "#5eead4", "shape": "smoke", "icon": "procession", "anim": "shout", "sound": "cast_shadow"}},
@@ -180,6 +180,6 @@ const SOLDIERS := {
 			"self": [{"do": "status", "id": "goneagain", "time": 1.5, "stats": {"speed": 0.3}, "hidden": true}]}},
 }
 const SUMMONS := {
-	"shade": {"name": "Shade", "hp": 170.0, "dmg": 15.0, "range": 1.2, "atk_cd": 1.0, "speed": 3.5, "armor": 0.0, "radius": 0.3, "height": 1.7,
-		"model": "covenant/ravenblade"},
+	"hind": {"name": "Moon Hind", "hp": 170.0, "dmg": 15.0, "range": 1.2, "atk_cd": 1.0, "speed": 3.5, "armor": 0.0, "radius": 0.35, "height": 1.5,
+		"model": "creatures/moonhind"},
 }

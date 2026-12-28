@@ -303,8 +303,8 @@
  "covenant/ravenblade": {
   "fists": true,
   "idle": {"clip": "Idle_No", "turn": {"Head": [10, 0, 0]}},
-  "ready": {"clip": "Sword_Idle", "lean": 7},
-  "run": {"clip": "Sprint", "lean": 14},
+  "ready": {"clip": "Sword_Idle", "lean": -5},
+  "run": {"clip": "Jog_Fwd", "lean": 8, "speed": 1.15},
   "attacks": ["hook", "dash", "cross"]
  },
  "covenant/owlarcher": {
