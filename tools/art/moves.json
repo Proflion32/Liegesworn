@@ -45,7 +45,7 @@
  "knocked": {"clip": "Hit_Knockback", "hit": 0, "follow": 2.6, "then": "Death01"},
  "javelin": {"clip": "OverhandThrow", "hit": 0.33, "follow": 0.85, "point": [-0.05, 0.1, 1], "looses": 1},
  "kneelshot": {"clip": "Crouch_Idle", "lean": -36, "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1},
- "braceshot": {"clip": "Idle_Shield", "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1, "lean": 5},
+ "braceshot": {"clip": "Idle_Shield", "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1, "lean": -6},
  "lungeshot": {"clip": "Sword_Idle", "hit": 0.0001, "follow": 0.9, "aim": 0, "looses": 1, "lean": -4},
  "raise": {"clip": "Spell_Simple_Shoot", "hit": 0.08, "follow": 0.85, "then": "Spell_Simple_Idle", "hold": "upright", "to": "aloft", "lean": -8},
  "level": {"clip": "Punch_Jab", "hit": 0.15, "follow": 0.75, "hold": "upright", "to": "level"},
@@ -86,7 +86,8 @@
   "ready": {"clip": "Spell_Simple_Idle", "hold": "upright"},
   "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.35},
   "attacks": ["cast", "level"],
-  "padding": 0.04
+  "padding": 0.04,
+  "long_robe": true
  },
  "bastion/levy": {
   "idle": {"clip": "Idle", "hold": "upright", "lean": 5},
@@ -128,7 +129,8 @@
   "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": 4},
   "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.5},
   "attacks": ["raise"],
-  "padding": 0.04
+  "padding": 0.04,
+  "long_robe": true
  },
  "bastion/lancer": {
   "idle": {"clip": "Idle", "hold": "upright", "lean": -4, "turn": {"Head": [0, 18, 0]}, "speed": 1.1},
