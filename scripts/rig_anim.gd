@@ -24,8 +24,9 @@ var attacks := 0
 var attack_time := 0.5
 # The file of the weapon in its right hand.
 var weapon := ""
-# Heights travelled per cycle, by clip.
+# Heights travelled per cycle, by clip, and in the gait now playing.
 var strides := {}
+var stride := 1.0
 var _swung := -1
 
 
@@ -79,8 +80,9 @@ func pose_run(travelled: float, pace := INF) -> void:
 	var clip := "Run"
 	if strides.has("Walk") and pace < BREAK_INTO * float(strides["Run"]) / player.get_animation("Run").length:
 		clip = "Walk"
+	stride = strides[clip]
 	_loop(clip)
-	player.seek(fposmod(travelled / float(strides[clip]), 1.0) * player.current_animation_length)
+	player.seek(fposmod(travelled / stride, 1.0) * player.current_animation_length)
 
 
 # Starts the next attack of the combo and sets attack_time to how long it takes.

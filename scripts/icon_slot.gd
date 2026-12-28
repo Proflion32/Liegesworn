@@ -6,6 +6,7 @@ const Ui = preload("res://scripts/ui_theme.gd")
 
 const PIP := Vector2(7, 5)
 const SPOKES := 40
+const FACE := Rect2(0.16, 0.06, 0.68, 0.68)
 
 # Emitted for clicks with either button.
 signal picked(button: int)
@@ -29,6 +30,8 @@ var ranks := 0
 # A point can be spent on it now.
 var can_learn := false
 var tip := ""
+# Portraits show the face over a ground of this colour.
+var face_on := Color(0, 0, 0, 0)
 
 
 func _make_custom_tooltip(_text: String) -> Object:
@@ -50,7 +53,7 @@ func explain(bbcode: String) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		if can_learn and event.position.y < size.y * 0.36:
+		if can_learn and event.position.y < size.y * 0.3:
 			learned.emit()
 		else:
 			picked.emit(event.button_index)
@@ -64,7 +67,12 @@ func _draw() -> void:
 	var inner := r.grow(-3)
 	if tex != null:
 		var shade := Color(0.42, 0.4, 0.42, 0.75) if dim else Color(0.5, 0.6, 1.0) if lacks_mana else Color.WHITE
-		draw_texture_rect(tex, inner, false, shade)
+		if face_on.a > 0.0:
+			draw_rect(inner, face_on.darkened(0.25))
+			draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.5)), Color(face_on.lightened(0.15), 0.5))
+			draw_texture_rect_region(tex, inner, Rect2(FACE.position * tex.get_size(), FACE.size * tex.get_size()), shade)
+		else:
+			draw_texture_rect(tex, inner, false, shade)
 	elif text != "":
 		var pixels := int(size.y * 0.3)
 		draw_string(Ui.BOLD, Vector2(0, size.y * 0.5 + pixels * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, pixels, Color(Ui.PARCHMENT, 0.4 if dim else 0.9))
@@ -87,7 +95,7 @@ func _draw() -> void:
 	if rank >= 0:
 		_draw_ranks()
 	if can_learn:
-		var plus := Rect2(inner.position, Vector2(inner.size.x, size.y * 0.33))
+		var plus := Rect2(inner.position, Vector2(inner.size.x, size.y * 0.25))
 		draw_rect(plus, Color(0.75, 0.5, 0.12, 0.92))
 		draw_string(Ui.BOLD, plus.position + Vector2(0, plus.size.y * 0.86), "+", HORIZONTAL_ALIGNMENT_CENTER, plus.size.x, int(plus.size.y * 1.15), Color("#fff4d0"))
 

@@ -5,6 +5,7 @@ const Ui = preload("res://scripts/ui_theme.gd")
 const Models = preload("res://scripts/models.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const WorldView = preload("res://scripts/world_view.gd")
+const SoundMenu = preload("res://scripts/sound_menu.gd")
 const ControlsMenu = preload("res://scripts/controls_menu.gd")
 
 const BACKDROP_SEED := 4242
@@ -32,6 +33,10 @@ var _start_btn: Button
 var _rank_lbl: Label
 var _custom_box: Control
 var _misc_row: Control
+var _faction_cards := {}
+var _classes: Control
+var _world: WorldView
+var _stage: Node3D
 
 
 func _ready() -> void:
@@ -44,7 +49,7 @@ func _ready() -> void:
 	Net.status.connect(func(m: String): status_lbl.text = m)
 	Net.steam_lobbies.connect(_show_steam_lobbies)
 	_select_role("hero")
-	_select_class(_cls)
+	_select_faction(Net.profile["faction"])
 	_refresh()
 
 
@@ -57,34 +62,43 @@ func _build_backdrop() -> void:
 	var vp := SubViewport.new()
 	vp.msaa_3d = Viewport.MSAA_2X
 	box.add_child(vp)
-	var world := WorldView.new()
-	vp.add_child(world)
-	world.build(MapData.new(BACKDROP_SEED))
+	_world = WorldView.new()
+	vp.add_child(_world)
+	_world.build(MapData.new(BACKDROP_SEED))
+	_cam = Camera3D.new()
+	_cam.fov = 42.0
+	vp.add_child(_cam)
+
+
+# Raises the chosen faction's base behind the menu.
+func _raise_base(faction: String) -> void:
+	if _stage != null:
+		_stage.queue_free()
+	_stage = Node3D.new()
+	_world.add_child(_stage)
+	_world.factions = [faction, faction]
 	var base: Vector2 = Cfg.BASE_POS[0]
-	var keep := world.make_keep(0)
+	var keep := _world.make_keep(0)
 	keep.position = Vector3(base.x, 0, base.y)
-	world.add_child(keep)
+	_stage.add_child(keep)
 	var away := (base - Vector2(Cfg.MAP_W / 2.0, Cfg.MAP_H / 2.0)).normalized()
 	var spots := [["barracks", -55.0, 8.5], ["workshop", 30.0, 8.0], ["supply", 75.0, 8.0], ["shrine", -95.0, 8.0], ["tower", 5.0, 12.5]]
 	for s in spots:
-		var node := world.make_struct(0, s[0])
+		var node := _world.make_struct(0, s[0])
 		var scaffold := node.get_node_or_null("Scaffold")
 		if scaffold != null:
 			scaffold.queue_free()
 		var at: Vector2 = base + away.rotated(deg_to_rad(s[1])) * float(s[2])
 		node.position = Vector3(at.x, 0, at.y)
-		world.add_child(node)
+		_stage.add_child(node)
 	var i := 0
 	for role in ["melee", "ranged", "tank", "support", "melee", "ranged"]:
-		var unit := world.make_unit(0, role)
+		var unit := _world.make_unit(0, role)
 		var at: Vector2 = base - away * (11.0 + (i % 3) * 1.4) + away.orthogonal() * (i / 3 * 1.6 - 0.8)
 		unit.position = Vector3(at.x, 0, at.y)
 		unit.rotation.y = atan2(away.x, away.y)
-		world.add_child(unit)
+		_stage.add_child(unit)
 		i += 1
-	_cam = Camera3D.new()
-	_cam.fov = 42.0
-	vp.add_child(_cam)
 
 
 func _process(delta: float) -> void:
@@ -126,16 +140,16 @@ func _build_left() -> void:
 	margin.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	margin.offset_right = 600
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 56 if side == "left" else 36)
+		margin.add_theme_constant_override("margin_" + side, 56 if side == "left" else 24)
 	add_child(margin)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	margin.add_child(vb)
 
 	var title := Label.new()
 	title.text = "LIEGESWORN"
 	title.add_theme_font_override("font", Ui.title_font(800))
-	title.add_theme_font_size_override("font_size", 64)
+	title.add_theme_font_size_override("font_size", 56)
 	title.add_theme_color_override("font_color", Ui.GOLD)
 	title.add_theme_constant_override("outline_size", 8)
 	vb.add_child(title)
@@ -145,14 +159,13 @@ func _build_left() -> void:
 	sub.add_theme_font_size_override("font_size", 18)
 	sub.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.75))
 	vb.add_child(sub)
-	vb.add_child(_spacer(10))
 
-	vb.add_child(Ui.heading("Your name"))
 	name_edit = LineEdit.new()
 	name_edit.text = Net.steam.persona if Net.steam.persona != "" else "Commander"
 	name_edit.text_changed.connect(func(t: String): Net.profile["name"] = t)
 	Net.profile["name"] = name_edit.text
 	name_edit.custom_minimum_size = Vector2(0, 40)
+	name_edit.placeholder_text = "Your name"
 	vb.add_child(name_edit)
 
 	vb.add_child(Ui.heading("Choose your role"))
@@ -160,24 +173,30 @@ func _build_left() -> void:
 	roles.add_theme_constant_override("separation", 12)
 	vb.add_child(roles)
 	_role_cards["hero"] = _choice_card(roles, "bastion/captain", "Hero", "Lead a champion in the lanes.",
-		_select_role.bind("hero"), Vector2(236, 92))
+		_select_role.bind("hero"), Vector2(236, 78))
 	_role_cards["commander"] = _choice_card(roles, "bastion/keep", "Commander", "Build, train and command.",
-		_select_role.bind("commander"), Vector2(236, 92))
+		_select_role.bind("commander"), Vector2(236, 78))
+
+	vb.add_child(Ui.heading("Choose your banner"))
+	var banners := HBoxContainer.new()
+	banners.add_theme_constant_override("separation", 8)
+	vb.add_child(banners)
+	for key in Cfg.FACTION_KEYS:
+		_faction_cards[key] = _portrait(banners, key + "/keep", Cfg.FACTIONS[key]["name"], _select_faction.bind(key), Vector2(159, 92))
 
 	_class_box = VBoxContainer.new()
 	_class_box.add_theme_constant_override("separation", 8)
 	vb.add_child(_class_box)
 	_class_box.add_child(Ui.heading("Hero class"))
-	var classes := HBoxContainer.new()
-	classes.add_theme_constant_override("separation", 8)
-	_class_box.add_child(classes)
-	for k in Cfg.CLASS_KEYS:
-		_class_cards[k] = _portrait(classes, Models.hero_key(Net.factions[0], k), Cfg.HERO_CLASSES[k]["name"], _select_class.bind(k))
+	_classes = HBoxContainer.new()
+	_classes.add_theme_constant_override("separation", 8)
+	_class_box.add_child(_classes)
 	_class_desc = Label.new()
+	_class_desc.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_class_desc.custom_minimum_size = Vector2(0, 46)
 	_class_desc.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
 	_class_box.add_child(_class_desc)
 
-	vb.add_child(_spacer(6))
 	_start_btn = Button.new()
 	_start_btn.custom_minimum_size = Vector2(0, 58)
 	Ui.gild(_start_btn)
@@ -212,6 +231,8 @@ func _build_left() -> void:
 	vb.add_child(_misc_row)
 	var controls := _btn(_misc_row, "Controls")
 	controls.pressed.connect(func(): add_child(ControlsMenu.new()))
+	var sound := _btn(_misc_row, "Sound")
+	sound.pressed.connect(func(): add_child(SoundMenu.new()))
 	var graphics := _btn(_misc_row, "")
 	Ui.graphics_button(graphics)
 	var quit := _btn(_misc_row, "Quit")
@@ -348,7 +369,7 @@ func _choice_card(parent: Control, icon_key: String, title: String, desc: String
 	b.add_child(hb)
 	var pic := TextureRect.new()
 	pic.texture = Ui.icon(icon_key)
-	pic.custom_minimum_size = Vector2(76, 76)
+	pic.custom_minimum_size = Vector2(62, 62)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -373,9 +394,9 @@ func _choice_card(parent: Control, icon_key: String, title: String, desc: String
 	return b
 
 
-func _portrait(parent: Control, icon_key: String, title: String, on_pick: Callable) -> Button:
+func _portrait(parent: Control, icon_key: String, title: String, on_pick: Callable, size := Vector2(90, 104)) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(88, 108)
+	b.custom_minimum_size = size
 	b.toggle_mode = true
 	b.tooltip_text = title
 	b.pressed.connect(on_pick)
@@ -428,14 +449,28 @@ func _select_role(role: String) -> void:
 		_class_cards[k].disabled = role != "hero"
 
 
+func _select_faction(key: String) -> void:
+	_stop_search()
+	Net.profile["faction"] = key
+	Net.set_faction(0, key)
+	for k in _faction_cards:
+		_faction_cards[k].button_pressed = k == key
+	for card in _classes.get_children():
+		card.queue_free()
+	for k in Cfg.CLASS_KEYS:
+		_class_cards[k] = _portrait(_classes, Models.hero_key(key, k), Cfg.HERO_CLASSES[k]["name"], _select_class.bind(k))
+	_raise_base(key)
+	_select_class(_cls)
+
+
 func _select_class(cls: String) -> void:
 	_stop_search()
 	_cls = cls
 	Net.profile["cls"] = cls
 	for k in _class_cards:
 		_class_cards[k].button_pressed = k == cls
-	var kit := Cfg.hero(Net.factions[0], cls)
-	_class_desc.text = "%s  -  %s" % [Cfg.HERO_CLASSES[cls]["name"], kit["name"]]
+	var kit := Cfg.hero(Net.profile["faction"], cls)
+	_class_desc.text = "%s, %s. %s" % [kit["name"], kit.get("title", Cfg.HERO_CLASSES[cls]["name"]), kit.get("blurb", "")]
 
 
 func _name() -> String:

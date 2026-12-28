@@ -160,6 +160,7 @@ func refresh(me: Array, v: Dictionary) -> void:
 	var hp: float = v.get("hp", 0.0)
 	var max_hp: float = v.get("max_hp", 1.0)
 	_portrait.tex = Ui.icon(Models.hero_key(faction, cls))
+	_portrait.face_on = Cfg.TEAM_DARK[me[Sim.Hero.TEAM]].darkened(0.3)
 	_portrait.dim = not alive
 	_portrait.waits = 0.0 if alive else float(me[Sim.Hero.RESPAWN])
 	_portrait.cooldown = maxf(_portrait.cooldown, _portrait.waits) if not alive else 0.0

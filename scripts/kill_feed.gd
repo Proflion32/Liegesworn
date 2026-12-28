@@ -50,10 +50,9 @@ func _tell(by, row: Array) -> void:
 	var cells := []
 	if by != null:
 		cells = [_name(by[Sim.Hero.NAME], by[Sim.Hero.TEAM]), _face(by)]
-	var mark := TextureRect.new()
-	mark.texture = Ui.icon("ui/attack")
-	mark.custom_minimum_size = Vector2(26, 26)
-	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var mark := Label.new()
+	mark.text = "slew" if by != null else "fallen:"
+	mark.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.6))
 	_add(cells + [mark, _face(row), _name(row[Sim.Hero.NAME], row[Sim.Hero.TEAM])])
 
 
@@ -78,7 +77,8 @@ func _add(cells: Array) -> void:
 func _face(row: Array) -> IconSlot:
 	var face := IconSlot.new()
 	face.tex = Ui.icon(Models.hero_key(game.factions[row[Sim.Hero.TEAM]], row[Sim.Hero.CLS]))
-	face.custom_minimum_size = Vector2(30, 30)
+	face.face_on = Cfg.TEAM_DARK[row[Sim.Hero.TEAM]]
+	face.custom_minimum_size = Vector2(34, 34)
 	return face
 
 
