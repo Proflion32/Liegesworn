@@ -142,7 +142,7 @@ class Model:
         self.loft(rings[:-1], mat)
         self.loft(rings[-2:], edge)
 
-    def save(self, path):
+    def save(self, path, sheets=None):
         views, accessors, meshes, body = [], [], [], b""
 
         def store(blob):
@@ -161,14 +161,16 @@ class Model:
             accessors[attributes["POSITION"]].update(min=pos.min(0).tolist(), max=pos.max(0).tolist())
             indices = access(np.concatenate(tris).astype("<u4").ravel(), "SCALAR", 5125)
             meshes.append({"name": name, "primitives": [{"attributes": attributes, "indices": indices, "material": 0}]})
-        images = [{"bufferView": store(sheet), "mimeType": "image/png"} for sheet in SHEETS]
+        images = [{"bufferView": store(sheet), "mimeType": "image/png"} for sheet in sheets or SHEETS]
         doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}],
                "nodes": [{"mesh": i, "name": name} for i, name in enumerate(self.layers)], "meshes": meshes,
                "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}},
                               "emissiveTexture": {"index": 2}, "emissiveFactor": [1, 1, 1]}],
-               "textures": [{"source": i} for i in range(3)],
+               "textures": [{"source": i} for i in range(len(images))],
                "images": images,
                "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(body)}]}
+        if len(images) > 3:
+            doc["materials"][0]["normalTexture"] = {"index": 3}
         head = json.dumps(doc).encode()
         head += b" " * (-len(head) % 4)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -192,12 +194,13 @@ def sheets():
         colour[box] = np.clip(rgb * (1 + grain * 0.35 + fall * (1 - lit)), 0, 1)
         orm[box] = np.concatenate([np.ones_like(grain), np.clip(rough + grain * 0.2, 0, 1), np.full_like(grain, metal)], 2)
         glow[box] = rgb * lit
-    out = []
-    for a in (colour, orm, glow):
-        buf = io.BytesIO()
-        Image.fromarray((a * 255).astype(np.uint8)).save(buf, "PNG")
-        out.append(buf.getvalue())
-    return out
+    return [png(a) for a in (colour, orm, glow)]
+
+
+def png(a):
+    buf = io.BytesIO()
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(buf, "PNG")
+    return buf.getvalue()
 
 
 SHEETS = sheets()
@@ -272,17 +275,6 @@ def polearm(m, below, above, head="leaf", mat="ash", steel="steel", edge="edge",
             m.tube([(0, y, 0), (s * 0.06, y + 0.005, 0), (s * 0.09, y + 0.05, 0)], [0.011, 0.01, 0.002], steel, 6)
     if tassel:
         m.turned([(0.024, 0), (0.042, -0.06), (0.036, -0.13), (0.012, -0.15)], tassel, (0, above - 0.05, 0))
-
-
-def lance(m, stripe="blue"):
-    m.grip(-0.12, 0.12, 0.021)
-    m.turned([(0.024, -0.5), (0.034, -0.42), (0.036, -0.2), (0.024, -0.13)], "white")
-    m.turned([(0.02, 0.12), (0.11, 0.14), (0.085, 0.2), (0.04, 0.26)], "steel")
-    m.turned([(0.036, 0.25), (0.034, 0.55)], "white")
-    m.turned([(0.035, 0.55), (0.033, 0.75)], stripe)
-    m.turned([(0.033, 0.75), (0.027, 1.25)], "white")
-    m.turned([(0.03, 1.25), (0.034, 1.29), (0.018, 1.33)], "gold")
-    m.blade([(1.32, 0.016, 0.014), (1.37, 0.034, 0.014), (1.55, 0.002, 0.002)])
 
 
 def scythe(m, mat="black", steel="steel", edge="edge", below=0.55, above=0.95):
@@ -441,27 +433,6 @@ def round_shield(m, r=0.3, face="blue", rim="steel", boss="gold", planks=False):
         m.ball(0.013, boss, (r * 0.87 * np.cos(a), r * 0.87 * np.sin(a), dome(r * 0.87)))
 
 
-def tower_shield(m, face="blue", cross="white", rim="steel", half=0.25, top=0.42, bottom=0.55):
-    ys = np.linspace(-bottom, top, 15)
-    width = np.array([half * (1 if y > -0.1 else np.sqrt(max(0.0, 1 - ((-0.1 - y) / (bottom - 0.1)) ** 1.8))) for y in ys]) + 0.004
-    xs = np.linspace(-1, 1, 13)
-    pts = np.array([(w * s, y + 0.02 * (1 - s * s) * (y > top - 0.01), 0.09 * (1 - (w * s / half) ** 2)) for y, w in zip(ys, width) for s in xs])
-    tris, mark = [], []
-    for r in range(14):
-        for c in range(12):
-            a = r * 13 + c
-            tris += [[a, a + 1, a + 13], [a + 1, a + 14, a + 13]]
-            mark += [c in (5, 6) or r in (9, 10)] * 2
-    tris, mark = np.array(tris), np.array(mark)
-    m.faces(pts, tris[~mark], face, True)
-    m.faces(pts, tris[mark], cross, True)
-    m.faces(pts - [0, 0, 0.02], tris[:, ::-1], "darkwood", True)
-    grid = pts.reshape(15, 13, 3)
-    edge = np.concatenate([grid[:, 0], grid[-1, 1:], grid[::-1, -1][1:], grid[0, ::-1][1:]])
-    m.tube(edge - [0, 0, 0.008], 0.016, rim, 7)
-    m.ball(0.05, rim, (0, 0.18, 0.09))
-
-
 def sling(m):
     m.grip(-0.05, 0.05, 0.013)
     for z in (-0.012, 0.012):
@@ -472,16 +443,6 @@ def sling(m):
     m.ball(0.045, "stone", (0, -0.465, 0))
 
 
-def bomb(m):
-    m.ball(0.1, "black", (0, 0, 0), seg=18)
-    for t in (0, 1):
-        ring = np.linspace(0, 2 * np.pi, 25)
-        m.tube([(0.101 * np.cos(a), 0.101 * np.sin(a), 0) if t else (0, 0.101 * np.sin(a), 0.101 * np.cos(a)) for a in ring], 0.01, "bronze", 6)
-    m.turned([(0.035, 0.08), (0.035, 0.125), (0.022, 0.13)], "bronze")
-    m.tube([(0, 0.12, 0), (0.01, 0.17, 0), (0.05, 0.2, 0)], 0.007, "cord", 6)
-    m.ball(0.017, "ember", (0.055, 0.203, 0))
-
-
 def boulder(m, r=0.2):
     rng = np.random.default_rng(3)
     ang, t = np.linspace(0, 2 * np.pi, 9, endpoint=False), np.linspace(0.25, np.pi - 0.25, 6)
@@ -489,19 +450,6 @@ def boulder(m, r=0.2):
 
 
 ARMOURY = {
-    "bastion/captain": {"sword": lambda m: sword(m, 0.88, 0.038, "gold", "leather")},
-    "bastion/warden": {"spear": lambda m: polearm(m, 0.75, 0.95, "leaf", tassel="blue"), "shield": lambda m: round_shield(m, 0.33, "blue")},
-    "bastion/archer": {"crossbow": lambda m: crossbow(m, "ash", "steel", "blue", 0.36)},
-    "bastion/knight": {"hammer": lambda m: hammer(m, 0.4, 0.68, 0.095, beak=True)},
-    "bastion/lightcaller": {"staff": lambda m: lantern(m, "warm", "gold", "white", "gold")},
-    "bastion/levy": {"spear": lambda m: polearm(m, 0.7, 0.9, "stone", "ash", "iron", "darkedge")},
-    "bastion/worker": {"pickaxe": pick, "mallet": lambda m: hammer(m, 0.12, 0.22, 0.05, "wood", "darkwood", "iron")},
-    "bastion/pikeman": {"pike": lambda m: polearm(m, 0.6, 1.5, "pike", tassel="blue")},
-    "bastion/crossbow": {"crossbow": lambda m: crossbow(m, "darkwood", "iron", "green", 0.33)},
-    "bastion/shieldbearer": {"sword": lambda m: sword(m, 0.62, 0.04, "steel", "black"), "shield": tower_shield},
-    "bastion/cleric": {"staff": lambda m: staff(m, "sun")},
-    "bastion/lancer": {"lance": lance},
-    "bastion/sapper": {"bomb": bomb},
     "horde/warchief": {"axe": lambda m: axe(m, 0.25, 0.68, 0.22, 0.2, True, "darkwood", "iron", "edge", "red")},
     "horde/grunt": {"club": club},
     "horde/slinger": {"sling": sling},
@@ -527,13 +475,6 @@ ARMOURY = {
     "covenant/mothmage": {"staff": lambda m: staff(m, "moth")},
     "covenant/shadowblade": {"sword": lambda m: sword(m, 0.86, 0.03, "black", "violet", guard=0.05, curve=0.11)},
     "covenant/hexcaster": {"staff": lambda m: staff(m, "hex")},
-    "monsters/thornling": {"dagger": dagger},
-    "monsters/toadstool-sprout": {"spear": lambda m: polearm(m, 0.6, 0.85, "stone", "wood", "bone", "bone")},
-    "monsters/puffcap-caller": {"staff": lambda m: staff(m, "hedge")},
-    "monsters/shellback-crab": {"club": lambda m: club(m, "bronze", "wood"), "shield": lambda m: round_shield(m, 0.29, rim="iron", boss="iron", planks=True)},
-    "monsters/stag-beetle-brute": {"axe": lambda m: axe(m, 0.25, 0.62, 0.2, 0.18, True, "wood", "iron", "darkedge")},
-    "monsters/mossback": {"maul": lambda m: hammer(m, 0.42, 0.74, 0.115, "wood", "iron", "gold", True)},
-    "monsters/lantern-wisp": {"lantern": lambda m: lantern(m, "warm", "bronze", "darkwood", "green")},
 }
 
 
