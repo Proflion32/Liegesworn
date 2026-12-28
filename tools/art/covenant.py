@@ -728,10 +728,10 @@ def dusk(img):
     door = ((hue > 0.93) | (hue < 0.035)) & (sat > 0.45)
     leaf = (hue > 0.14) & (hue < 0.45) & (sat > 0.3) & ~lit
     stone_ = ~roof & ~door & ~leaf & ~lit & ~((hue < 0.14) & (sat > 0.25))
-    val[stone_] = 0.4 + 0.72 * val[stone_] ** 0.62
-    hue[stone_], sat[stone_] = 0.74, 0.14 + 0.1 * (1 - val[stone_].clip(0, 1))
-    val[roof] = 0.42 + 0.72 * val[roof] ** 0.75
-    hue[roof], sat[roof] = 0.735, np.clip(sat[roof] * 0.8, 0.38, 0.55)
+    val[stone_] = 0.2 + 0.72 * val[stone_] ** 0.72
+    hue[stone_], sat[stone_] = 0.715, 0.15 + 0.16 * (1 - val[stone_].clip(0, 1))
+    val[roof] = 0.24 + 0.74 * val[roof] ** 0.85
+    hue[roof], sat[roof] = 0.735, np.clip(sat[roof], 0.52, 0.7)
     hue[door], sat[door], val[door] = 0.49, sat[door] * 0.62, 0.2 + val[door]
     val[leaf] = 0.15 + val[leaf]
     out = Image.fromarray((np.clip(np.stack([hue, sat, val], 2), 0, 1) * 255).astype(np.uint8), "HSV").convert("RGB")
@@ -745,8 +745,24 @@ def lights(img):
     return np.clip((hsv[..., 2] - 0.42) / 0.3, 0, 1) * teal
 
 
-def building(p, name, moons=(), pennants=(), lanterns=(), rings=()):
+def tile_roof(p, height):
+    """Dyes the grey slates above `height` violet, for the buildings whose roof was painted like their walls."""
+    piece, size = p.pieces[-1], p.painting.size
+    mask = Image.new("L", size)
+    draw = ImageDraw.Draw(mask)
+    for t in piece.tris[(piece.pos[piece.tris][:, :, 1] > height).all(1)]:
+        draw.polygon([tuple(piece.uv[i] * size) for i in t], fill=255, outline=255)
+    img = np.asarray(p.painting, float) / 255
+    hsv = np.asarray(p.painting.convert("HSV"), float) / 255
+    slate = (hsv[..., 1] < 0.35) * (np.asarray(mask, float) / 255)
+    dyed = rgb("#8a5fd6") * (0.35 + hsv[..., 2:] * 0.95)
+    p.painting = Image.fromarray((np.clip(img + (dyed - img) * slate[..., None], 0, 1) * 255).astype(np.uint8))
+
+
+def building(p, name, moons=(), pennants=(), lanterns=(), rings=(), roof=None):
     p.paint_over(f"covenant/{name}", dusk, lambda img: img * lights(img)[..., None] * 0.8)
+    if roof:
+        tile_roof(p, roof)
     weigh = rigid(p, "root")
     for at, radius, width in moons:
         crescent(p, at, radius, width, width * 0.35, weigh, gap=0.75)
@@ -769,7 +785,7 @@ BUILDINGS = {
                  "lanterns": [((x, -0.17, 0.35), 0.55) for x in (-0.22, -0.02)]},
     "workshop": {"lanterns": [((s * 0.14, -0.13, 0.27), 0.5) for s in (-1, 1)]},
     "tower": {"moons": [((0, 0.4, 0), 0.12, 0.028)]},
-    "supply": {"rings": [(-0.35, 0.195, 0.185, False)]}, "shrine": {"rings": [(-0.27, 0.335, 0.335, False)]},
+    "supply": {"roof": 0.29}, "shrine": {},
 }
 PROPS = {f"covenant/{name}": partial(building, name=name, **extras) for name, extras in BUILDINGS.items()}
 PROPS |= {f"covenant/dress/{name}": build for name, build in (
