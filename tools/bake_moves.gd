@@ -44,6 +44,7 @@ func _bake(key: String, recipe: Dictionary, out: String) -> void:
 	rig.cover = recipe.get("cover", "")
 	rig.padding = recipe.get("padding", 0.0)
 	rig.bulk = recipe.get("bulk", 0.0)
+	rig.fists = recipe.get("fists", false)
 	var lib := AnimationLibrary.new()
 	var ready: Dictionary = recipe["ready"]
 	_add(lib, rig, "Idle", _loop(rig, recipe["idle"]), true)
