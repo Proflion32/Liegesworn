@@ -242,8 +242,11 @@ class Creature:
             for c in range(2):
                 a, b = r * 3 + c, r * 3 + c + 1
                 faces += [(a, a + 3, b), (b, a + 3, b + 3)]
-        points = np.array(points)
-        soft = unit(vertex_normals(points, np.array(faces)) * 0.25 + normal)
+        points, faces = np.array(points), np.array(faces)
+        a, b, c = points[faces[0]]
+        if np.cross(b - a, c - a) @ up < 0:
+            faces = faces[:, ::-1]
+        soft = unit(vertex_normals(points, faces) * 0.25 + normal)
         self.add(points, faces, swatch, self.weights[vertex], soft, along, across)
 
     def coat(self, mask, count, length, width, swatch, **how):

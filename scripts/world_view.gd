@@ -9,6 +9,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const Missiles = preload("res://scripts/missiles.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Nature = preload("res://scripts/nature.gd")
+const Camps = preload("res://scripts/camps.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
 const RING := preload("res://shaders/ring.gdshader")
@@ -73,7 +74,7 @@ func build(m: MapData) -> void:
 	nature = Nature.new(m)
 	add_child(nature)
 	_build_base_decor()
-	_build_camps()
+	add_child(Camps.new(nature, effects))
 	apply_graphics()
 
 
@@ -299,17 +300,6 @@ func make_struct(team: int, key: String) -> Node3D:
 		scaffold.name = "Scaffold"
 		root.add_child(scaffold)
 	return root
-
-
-func _build_camps() -> void:
-	for camp in Cfg.CREEP_CAMPS:
-		var marker := Models.fitted("env/creep-camp.glb", 0.0, 2.2)
-		if marker == null:
-			return
-		var at: Vector2 = camp[0]
-		marker.position = Vector3(at.x, 0, at.y)
-		marker.rotation.y = _face_centre(at)
-		add_child(marker)
 
 
 func make_creep(key: String) -> Node3D:

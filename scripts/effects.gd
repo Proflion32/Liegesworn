@@ -197,6 +197,22 @@ func shockwave(at: Vector3, color: Color, size: float, life: float, cracks := 0.
 	_waves.append({"node": mi, "t": 0.0, "life": life})
 
 
+# Glowing flecks that hang about a place for good.
+func haze(at: Vector3, color: Color, reach: float) -> void:
+	var p := _particles(14, 4.0, _quad(Vector2.ONE * 0.1), _glow_mat)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(reach, 0.7, reach)
+	p.direction = Vector3.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 0.1
+	p.initial_velocity_max = 0.35
+	p.gravity = Vector3.ZERO
+	p.scale_amount_curve = _curve([Vector2(0, 0), Vector2(0.3, 1), Vector2(0.7, 1), Vector2(1, 0)])
+	p.color = Color(color * 1.4, 0.9)
+	p.position = at
+	add_child(p)
+
+
 # Sparks for a spell to leave behind it in flight.
 func wake(tint: Color) -> CPUParticles3D:
 	var p := _particles(16, 0.35, _quad(Vector2.ONE * 0.2), _glow_mat)

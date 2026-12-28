@@ -219,19 +219,47 @@ func _plant(spots: Dictionary, key: String, at: Vector3, rng: RandomNumberGenera
 	spots[key].append([Transform3D(basis.scaled_local(Vector3(size, tall, size)), at), tint * rng.randf_range(0.9, 1.08)])
 
 
+# The near, far and shadow meshes of a plant, or nothing when its model has not been fetched.
+func _meshes(key: String) -> Dictionary:
+	var out := {}
+	var model := Models.instance(PLANTS[key][0])
+	if model != null:
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			out[String(mi.name)] = mi.mesh
+		model.free()
+	return out
+
+
+func _plant_material(key: String, mesh: Mesh) -> ShaderMaterial:
+	return _painted(mesh.surface_get_material(0), PLANTS[key][1], PLANTS[key][2], 1.0, mesh.get_aabb().end.y)
+
+
+# Stands a single plant or rock somewhere under `parent`.
+func place(parent: Node3D, key: String, where: Transform3D) -> void:
+	var meshes := _meshes(key)
+	if meshes.is_empty():
+		return
+	for kind in ["near", "shadow"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[kind]
+		mi.transform = where
+		if kind == "near":
+			mi.material_override = _plant_material(key, meshes[kind])
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		parent.add_child(mi)
+
+
 func _build_plants() -> void:
 	var spots := _plant_spots()
 	for key in PLANTS:
-		var model := Models.instance(PLANTS[key][0])
-		if model == null:
+		var meshes := _meshes(key)
+		if meshes.is_empty():
 			_primitive_plants(key, spots[key])
 			continue
-		var meshes := {}
-		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-			meshes[String(mi.name)] = mi.mesh
-		model.free()
 		var height: float = meshes["near"].get_aabb().end.y
-		var mat := _painted(meshes["near"].surface_get_material(0), PLANTS[key][1], PLANTS[key][2], 1.0, height)
+		var mat := _plant_material(key, meshes["near"])
 		var shade := ShaderMaterial.new()
 		shade.shader = SHADE
 		shade.set_shader_parameter("sway", PLANTS[key][1])

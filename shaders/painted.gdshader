@@ -19,7 +19,8 @@ void vertex() {
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	ground = at.xz;
 	hidden = giving_way(at, CAMERA_POSITION_WORLD);
-	tint = mix(vec3(1.0), INSTANCE_CUSTOM.rgb, planted);
+	// A plant standing on its own has no tint of its own and reads as black here.
+	tint = dot(INSTANCE_CUSTOM.rgb, vec3(1.0)) > 0.0 ? INSTANCE_CUSTOM.rgb : vec3(1.0);
 	if (sway > 0.0) {
 		float lift = clamp(at.y / height, 0.0, 1.3);
 		float flutter = sin(TIME * 3.7 + dot(at, vec3(2.3, 1.7, 1.9))) * 0.3 * COLOR.r;
