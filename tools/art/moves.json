@@ -3,7 +3,7 @@
   "swoon": {"limp": 1, "clip": "Hit_Head", "hit": 0, "follow": 2.6, "then": "Death01", "twist": 150},
   "crumple": {"limp": 1, "clip": "Hit_Chest", "hit": 0, "follow": 2.6, "then": "Death01", "speed": 0.75, "twist": -100},
   "flung": {"limp": 1, "clip": "LayToIdle", "backwards": true, "hit": 0, "follow": 1.55, "speed": 1.5, "twist": 95},
-  "reel": {"limp": 1, "clip": "Hit_Knockback", "hit": 0, "follow": 2.6, "then": "Death01", "twist": -60},
+  "reel": {"limp": 1, "clip": "Hit_Knockback", "hit": 0, "follow": 1.3, "speed": 0.8, "twist": -60},
   "topple": {"limp": 1, "clip": "Death01", "hit": 0, "follow": 2.4, "speed": 0.8, "twist": 35},
   "hurl": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.95, "heaves": 1, "looses": 1},
  "toll": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.95, "hold": "maulright", "to": "mauldown", "lean": 8},
