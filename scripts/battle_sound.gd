@@ -427,7 +427,7 @@ func _beast(v: Dictionary) -> String:
 		Sim.Kind.CREEP:
 			return BEASTS.get(v["sub"], "")
 		Sim.Kind.SUMMON:
-			return BEASTS.get(String(Cfg.summon(v["sub"])["model"]).get_file().get_basename(), "")
+			return BEASTS.get(String(Cfg.summon(v["sub"]).get("model", "")).get_file().get_basename(), "")
 	return ""
 
 

@@ -34,6 +34,7 @@ var _next := Mood.CALM
 var _next_since := 0.0
 var _calm_since := 0.0
 var _rounds := 0
+var _calm_track := ""
 var _over := false
 var _walls := {}
 var _walls_hit := -100.0
@@ -68,7 +69,7 @@ func _settle(read: Mood, now: float) -> void:
 		return
 	if _next == Mood.CALM:
 		_calm_since = now
-		_rounds += 1
+		_calm_track = ""
 	mood = _next
 
 
@@ -110,10 +111,14 @@ func _track(ents: PackedFloat32Array, my_hero: int, map: MapData, now: float) ->
 		Mood.SIEGE:
 			return "battle_intense"
 	if fmod(now - _calm_since, CALM_PLAYS + CALM_RESTS) > CALM_PLAYS:
-		return ""
-	if _rounds % 2 == 0 and not _in_the_wild(ents, my_hero, map):
-		return _theme
-	return "commander" if _commanding else "jungle"
+		_calm_track = ""
+	elif _calm_track == "":
+		_rounds += 1
+		if _rounds % 2 == 1 and not _in_the_wild(ents, my_hero, map):
+			_calm_track = _theme
+		else:
+			_calm_track = "commander" if _commanding else "jungle"
+	return _calm_track
 
 
 func _in_the_wild(ents: PackedFloat32Array, my_hero: int, map: MapData) -> bool:
