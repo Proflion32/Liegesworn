@@ -645,6 +645,12 @@ def eye_band(h, rel, rag, y=0.095, tall=0.022):
     return soft(np.abs(p[..., 1] - y) - tall - rag * 0.012, 0.004) * (p[..., 2] > 0.0) * (np.abs(p[..., 0]) < 0.12)
 
 
+def scalp(h, rel, rag, brow=0.085):
+    """Everything above the eyes, with a ragged edge."""
+    p = rel("Head")
+    return soft(brow - p[..., 1] - 0.035 * (p[..., 2] < 0) + rag * 0.03, 0.006) * (p[..., 1] > 0.03)
+
+
 def cheek_bars(h, rel, rag, x=0.045, wide=0.007, low=-0.02, high=0.075):
     p = rel("Head")
     bars = np.minimum(np.abs(np.abs(p[..., 0]) - x), np.abs(np.abs(p[..., 0]) - x - wide * 3))
@@ -742,7 +748,7 @@ def teeth(h, rel, rag):
     return bars * soft(np.abs(p[..., 1] - 0.012) - 0.017 - rag * 0.01, 0.004) * (np.abs(p[..., 0]) < 0.055) * (p[..., 2] > 0.02)
 
 
-MARKS = {f.__name__: f for f in (under_fur, mask, sockets, teeth, eye_band, cheek_bars, chin, half_face, dipped, arm_rings, chest_claws, chest_spiral, belly_ribs)}
+MARKS = {f.__name__: f for f in (under_fur, scalp, mask, sockets, teeth, eye_band, cheek_bars, chin, half_face, dipped, arm_rings, chest_claws, chest_spiral, belly_ribs)}
 
 
 # Heroes -------------------------------------------------------------------------------------------------------------
@@ -1073,12 +1079,14 @@ def worker(h):
 
 
 def brawler(h):
-    """Fists first: a red ridge of hair, clawed chest paint and wrapped knuckles."""
+    """Fists first: a skull painted red, one heavy braid, a clawed chest and wrapped knuckles."""
     bare_feet(h)
     flesh = Flesh(h)
     chest = h.at("spine_03")
-    crest(h, 9, (0.95, 2.9), 0.085, 0.024, 3, droop=0.0, lean=0.1)
-    whiskers(h, 0.075, 0.02, 8)
+    head = h.at("Head")
+    braid(h, [head + [0, 0.17, -0.1], head + [0, 0.13, -0.18], head + [0, -0.05, -0.21], head + [0, -0.26, -0.2]], 0.034, "plait", "Hair6", tie="iron")
+    turned(h, head + [0, 0.155, -0.085], [0, 0.6, -1], [(0.03, -0.01), (0.045, 0.0), (0.045, 0.022), (0.03, 0.03)], "iron", "Head", 12)
+    whiskers(h, 0.13, 0.024, 9)
     skirt(h, flesh, "kilt", 0.36, 0.3, 6, 0.05)
     belt(h, flesh, 0.02, 0.15, "leather", 0.036)
     turned(h, surface_at(flesh, 0, h.at("pelvis")[1] + 0.1, True, 0.04), [0, 0, 1], [(0.055, 0), (0.06, 0.012), (0.045, 0.02), (0.02, 0.026), (0.001, 0.03)], "iron", flesh.weigh, 14)
@@ -1275,7 +1283,7 @@ UNITS = {
                   "hand": (1.35, 1.4, 1.4), "neck": (1.4, 0.8, 1.3), "thigh": (1.15, 0.92, 1.15), "calf": (1.15, 0.92, 1.15), "foot": (1.3, 1.1, 1.12)},
         "shift": {"neck": (0, 0, 0.02)},
         "face": [((0.05, 0.0, 0.03), 0.04, (0.01, 0, 0)), ((0, 0.072, 0.11), 0.02, (0.0, -0.004, -0.006))],
-        "paint": [("#c43321", "chest_claws", 1, 4), ("#c43321", "eye_band", 0.09, 0.014)]},
+        "paint": [("#c43321", "chest_claws", 1, 4), ("#b3291a", "scalp")]},
     "horde/spearthrower": {
         "dress": spearthrower, "build": {"shoulder": (1.12, 1, 1), "upperarm": (1.03, 1.08, 1.08), "forearm": (1.05, 1.15, 1.15), "hand": (1.12, 1.12, 1.12), "thigh": (1, 1.05, 1), "calf": (1.02, 1.07, 1.02), "foot": (1.15, 1.05, 1.08)},
         "face": [((0, 0.075, 0.115), 0.02, (0, -0.006, 0.01))],
