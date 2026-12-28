@@ -241,6 +241,7 @@
   "bulk": 0.04
  },
  "covenant/commander": {
+  "fists": true,
   "long_robe": true,
   "idle": {"clip": "Idle", "hold": "upright", "lean": -4, "speed": 0.8},
   "ready": {"clip": "Sword_Idle", "hold": "low", "lean": -2},
@@ -249,6 +250,7 @@
   "two_handed": true
  },
  "covenant/golem": {
+  "fists": true,
   "long_robe": true,
   "idle": {"clip": "Idle", "speed": 0.6, "lean": 3, "hold": "upright"},
   "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 4, "speed": 0.7},
@@ -265,6 +267,7 @@
   "two_handed": true
  },
  "covenant/footsoldier": {
+  "fists": true,
   "long_robe": true,
   "idle": {"clip": "Idle", "hold": "upright", "speed": 0.7, "lean": 8},
   "ready": {"clip": "Sword_Idle", "hold": "level", "lean": 10},
@@ -282,6 +285,7 @@
   "padding": 0.04
  },
  "covenant/levy": {
+  "fists": true,
   "idle": {"clip": "Idle_FoldArms", "lean": 6},
   "ready": {"clip": "Sword_Idle", "lean": 4},
   "run": {"clip": "Jog_Fwd", "lean": 10, "speed": 1.1},
@@ -294,6 +298,7 @@
   "attacks": ["hack", "chop"]
  },
  "covenant/ravenblade": {
+  "fists": true,
   "idle": {"clip": "Idle_No", "turn": {"Head": [10, 0, 0]}},
   "ready": {"clip": "Sword_Idle", "lean": 7},
   "run": {"clip": "Sprint", "lean": 14},
@@ -307,6 +312,7 @@
   "two_handed": true
  },
  "covenant/catknight": {
+  "fists": true,
   "idle": {"clip": "Idle", "speed": 0.9, "lean": -4},
   "ready": {"clip": "Idle_Shield", "lean": 3},
   "run": {"clip": "Jog_Fwd", "arms": "Sword_Idle", "arms_weight": 0.6, "speed": 0.95},
@@ -322,6 +328,7 @@
   "padding": 0.04
  },
  "covenant/shadowblade": {
+  "fists": true,
   "long_robe": true,
   "idle": {"clip": "Idle", "speed": 0.8, "lean": 5},
   "ready": {"clip": "Sword_Idle", "hold": "high", "lean": 8},
@@ -331,9 +338,9 @@
  },
  "covenant/hexcaster": {
   "long_robe": true,
-  "idle": {"clip": "Idle", "hold": "upright", "lean": 16},
-  "ready": {"clip": "Pistol_Idle", "hold": "upright", "lean": 12},
-  "run": {"clip": "Walk", "hold": "upright", "lean": 16, "speed": 1.4},
+  "idle": {"clip": "Idle", "hold": "upright", "lean": 6},
+  "ready": {"clip": "Pistol_Idle", "hold": "upright", "lean": 4},
+  "run": {"clip": "Walk", "hold": "upright", "lean": 6, "speed": 1.4},
   "attacks": ["level", "conjure"],
   "padding": 0.04
  },

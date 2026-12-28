@@ -361,7 +361,7 @@ def skirt(h, length=0.85, flare=0.14, waist=1.0, split=0.0, hem="plain", points=
             for side in "lr":
                 bone = h.at("calf_" + side)
                 leg = (p.pos[:, 0] * bone[0] > 0) & (p.pos[:, 1] < hips) & (np.abs(p.pos[:, 0]) < 0.4)
-                slim = 0.4 * np.clip((p.pos[:, 1] - hips - 0.1 + length) / 0.12, 0, 1) * leg
+                slim = 0.55 * np.clip((p.pos[:, 1] - hips - 0.1 + length) / 0.12, 0, 1) * leg
                 p.pos[:, [0, 2]] -= (p.pos[:, [0, 2]] - bone[[0, 2]]) * slim[:, None]
     sheet(h, rows, tile, weigh, not split)
 
