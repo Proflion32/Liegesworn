@@ -82,8 +82,6 @@ var held := []
 var two_handed := false
 # One of COVERS for a unit with a shield.
 var cover := ""
-# Whether an empty hand is held as a fist.
-var fists := false
 # Extra room kept around the thighs for a skirt.
 var padding := 0.0
 # Whether the robe reaches the shins, so that it must clear the feet as well as the knees.
