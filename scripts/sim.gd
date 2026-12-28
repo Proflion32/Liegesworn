@@ -19,8 +19,7 @@ const UNIT_KINDS := [Kind.WORKER, Kind.SOLDIER]
 const FIXED_KINDS := [Kind.TOWER, Kind.KEEP, Kind.STRUCT, Kind.MINE]
 const PASSING_KINDS := [Kind.LEVY, Kind.WORKER, Kind.SOLDIER, Kind.STRUCT, Kind.CREEP, Kind.SUMMON]
 static var SUB_KEYS := ["", "worker", "melee", "ranged", "tank", "support", "barracks", "supply", "workshop", "tower", "shrine", "mine",
-	"thornling", "toadstool-sprout", "puffcap-caller", "shellback-crab", "stag-beetle-brute", "mossback",
-	"elite", "siege", "briar-wolf", "pond-toad", "lantern-wisp"] + Cfg.summon_keys()
+	"elite", "siege"] + Cfg.CREEPS.keys() + Cfg.summon_keys()
 
 
 class Ent:

@@ -343,67 +343,6 @@
   "run": {"clip": "Walk", "hold": "upright", "lean": 6, "speed": 1.4},
   "attacks": ["level", "conjure"],
   "padding": 0.04
- },
- "monsters/thornling": {
-  "idle": {"clip": "Idle_FoldArms", "lean": 8, "speed": 0.8},
-  "ready": {"clip": "Sword_Idle", "arms": "Punch_Cross", "arms_at": 0, "lean": 6},
-  "run": {"clip": "Jog_Fwd", "lean": 18},
-  "attacks": ["jab", "hook"]
- },
- "monsters/toadstool-sprout": {
-  "idle": {"clip": "Crouch_Idle", "hold": "port"},
-  "ready": {"clip": "Idle_Shield", "hold": "low", "lean": 14},
-  "run": {"clip": "Jog_Fwd", "hold": "low", "lean": 12},
-  "attacks": ["poke", "thrust"],
-  "two_handed": true
- },
- "monsters/puffcap-caller": {
-  "idle": {"clip": "Idle", "hold": "upright", "lean": 20},
-  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": 16},
-  "run": {"clip": "Walk", "hold": "upright", "lean": 20, "speed": 1.3},
-  "attacks": ["raise", "cast"],
-  "padding": 0.04
- },
- "monsters/shellback-crab": {
-  "idle": {"clip": "Idle_Shield", "speed": 0.8},
-  "ready": {"clip": "Idle_Shield", "lean": 20},
-  "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.8, "speed": 0.75, "lean": 12},
-  "cover": "high",
-  "attacks": ["ram", "overhead"]
- },
- "monsters/stag-beetle-brute": {
-  "idle": {"clip": "Idle_No", "speed": 0.5, "lean": 8},
-  "ready": {"clip": "Idle_Shield", "arms": "Sword_Idle", "lean": -4},
-  "run": {"clip": "Jog_Fwd", "speed": 0.75, "lean": 14},
-  "attacks": ["chop", "rise"],
-  "padding": 0.04
- },
- "monsters/mossback": {
-  "idle": {"clip": "Idle", "hold": "shoulder", "speed": 0.7},
-  "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": 3},
-  "run": {"clip": "Jog_Fwd", "hold": "shoulder", "speed": 0.65, "lean": 4},
-  "attacks": ["leap", "spin", "chop"],
-  "two_handed": true,
-  "padding": 0.04
- },
- "monsters/briar-wolf": {
-  "idle": {"clip": "Crouch_Idle", "speed": 1.2, "lean": 8},
-  "ready": {"clip": "Zombie_Idle", "lean": 8},
-  "run": {"clip": "Sprint", "lean": 24, "turn": {"Head": [-18, 0, 0]}},
-  "attacks": ["claw", "hook"]
- },
- "monsters/pond-toad": {
-  "idle": {"clip": "Idle_FoldArms", "speed": 0.6, "lean": -4},
-  "ready": {"clip": "Idle_Shield", "arms": "Punch_Jab", "arms_at": 0, "lean": 4},
-  "run": {"clip": "Jog_Fwd", "speed": 0.85, "lean": 2},
-  "attacks": ["jab", "cross", "hook"]
- },
- "monsters/lantern-wisp": {
-  "idle": {"clip": "Idle_Lantern", "hold": "upright", "speed": 0.8},
-  "ready": {"clip": "Spell_Simple_Idle", "hold": "upright", "lean": 6},
-  "run": {"clip": "Walk_Formal", "hold": "upright", "speed": 1.3, "lean": 8},
-  "attacks": ["conjure", "cast"],
-  "padding": 0.04
  }
 }
 }
