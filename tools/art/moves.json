@@ -1,6 +1,7 @@
 {
 "strikes": {
  "topple": {"limp": 1, "clip": "Death01", "hit": 0, "follow": 2.4, "speed": 0.72, "lean": 14, "turn": {"Head": [16, 0, 8]}},
+ "flung": {"limp": 1, "clip": "Hit_Knockback", "hit": 0, "follow": 2.4},
  "swoon": {"limp": 1, "clip": "Death01", "hit": 0, "follow": 2.4, "speed": 0.88, "lean": -16, "turn": {"Head": [-18, 22, 0]}},
  "toll": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.95, "hold": "maulright", "to": "mauldown", "lean": 8},
  "reapwide": {"clip": "Sword_Heavy_Combo", "from": 0.9, "hit": 1.2, "follow": 0.8, "hold": "maulright", "to": "maulleft", "lean": 4},
@@ -248,7 +249,7 @@
   "bulk": 0.04
  },
  "covenant/commander": {
-  "death": "knocked",
+  "death": "flung",
   "fists": true,
   "long_robe": true,
   "idle": {"clip": "Idle", "hold": "upright", "lean": -4, "speed": 0.8},
@@ -295,7 +296,7 @@
   "padding": 0.04
  },
  "covenant/levy": {
-  "death": "knocked",
+  "death": "flung",
   "fists": true,
   "idle": {"clip": "Idle_FoldArms", "lean": 6},
   "ready": {"clip": "Sword_Idle", "lean": 4},
@@ -340,7 +341,7 @@
   "padding": 0.04
  },
  "covenant/shadowblade": {
-  "death": "knocked",
+  "death": "flung",
   "fists": true,
   "long_robe": true,
   "idle": {"clip": "Idle", "speed": 0.8, "lean": 5},
