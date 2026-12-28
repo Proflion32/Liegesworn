@@ -4,6 +4,7 @@ const Effects = preload("res://scripts/effects.gd")
 const Models = preload("res://scripts/models.gd")
 const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
+const Spells = preload("res://scripts/spells.gd")
 
 # Everything in flight. The simulation moves missiles along the ground; here they leave the shooter's hand, arc, turn
 # with their path and land in the target's chest.
@@ -56,21 +57,23 @@ func update(projs: PackedFloat32Array, visuals: Dictionary) -> void:
 		seen[id] = true
 		if not _flying.has(id):
 			_flying[id] = _launch(ground, Sim.PROJ_KINDS[int(projs[i + 3])], int(projs[i + 4]),
-				visuals.get(int(projs[i + 5]), {}), visuals.get(int(projs[i + 6]), {}))
+				visuals.get(int(projs[i + 5]), {}), visuals.get(int(projs[i + 6]), {}), int(projs[i + 7]))
 		_flying[id]["to"] = ground
 	for id in _flying:
 		if not seen.has(id) and _flying[id]["landing"] < 0.0:
 			_flying[id]["landing"] = 0.0
 
 
-func _launch(ground: Vector3, kind: String, team: int, shooter: Dictionary, target: Dictionary) -> Dictionary:
+func _launch(ground: Vector3, kind: String, team: int, shooter: Dictionary, target: Dictionary, code: int) -> Dictionary:
+	var glows := kind in ["tower", "bolt", "ability"]
+	var tint: Color = Spells.tints(Spells.look_of(code))[0] if code >= 0 else BOLT_TINT if kind == "bolt" else Cfg.TEAM_COLORS[team]
 	var from := ground + Vector3(0, TOWER_HEIGHT if kind == "tower" else 1.2, 0)
 	var rel := ""
 	if shooter.get("rig") != null:
 		from = shooter["rig"].hand()
 		rel = shooter["rig"].weapon
 	var weapon := Models.kind_of(rel) if rel != "" else ""
-	var node := _model(kind, team, weapon, rel)
+	var node := _orb_of(tint, code >= 0) if glows else _model(weapon, rel)
 	add_child(node)
 	node.position = from
 	var goal: Vector3 = target.get("target", ground)
@@ -79,14 +82,11 @@ func _launch(ground: Vector3, kind: String, team: int, shooter: Dictionary, targ
 	_stretch(node.get_node_or_null("Streak"), 0.0)
 	return {"node": node, "from": from, "start": ground, "shooter": shooter, "ground": ground, "to": ground, "target": target, "goal": goal,
 		"span": maxf(ground.distance_to(goal), 0.5), "arc": ARC.get(weapon, 0.0), "tumbles": weapon in TUMBLING, "landing": -1.0,
-		"magic": kind in ["tower", "bolt"], "tint": BOLT_TINT if kind == "bolt" else Cfg.TEAM_COLORS[team]}
+		"magic": glows, "tint": tint}
 
 
-func _model(kind: String, team: int, weapon: String, rel: String) -> Node3D:
+func _model(weapon: String, rel: String) -> Node3D:
 	var node := Node3D.new()
-	if kind in ["tower", "bolt"]:
-		_dress_orb(node, BOLT_TINT if kind == "bolt" else Cfg.TEAM_COLORS[team])
-		return node
 	var model := Models.instance(STONE if weapon == "sling" else rel if ARC.has(weapon) else QUARREL)
 	model.scale = Vector3.ONE * SIZE.get(weapon, 1.0)
 	node.add_child(model)
@@ -98,8 +98,10 @@ func _model(kind: String, team: int, weapon: String, rel: String) -> Node3D:
 	return node
 
 
-# A pale core inside a coloured glow, shedding sparks behind it.
-func _dress_orb(node: Node3D, tint: Color) -> void:
+# A pale core inside a coloured glow, shedding sparks behind it. Abilities fly larger than towers' shots.
+func _orb_of(tint: Color, large: bool) -> Node3D:
+	var node := Node3D.new()
+	node.scale = Vector3.ONE * (1.7 if large else 1.0)
 	var core := MeshInstance3D.new()
 	core.mesh = _orb
 	core.material_override = mats["core"]
@@ -117,6 +119,7 @@ func _dress_orb(node: Node3D, tint: Color) -> void:
 	light.omni_range = 3.5
 	node.add_child(light)
 	node.add_child(_effects.wake(tint))
+	return node
 
 
 # A streak grows out behind its missile, never further back than the shooter.

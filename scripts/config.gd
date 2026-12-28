@@ -346,7 +346,7 @@ const CAMP_TYPES := {
 }
 const CREEP_CAMPS := [
 	[Vector2(30, 58), "small"], [Vector2(74, 46), "small"],
-	[Vector2(46, 62), "medium"], [Vector2(58, 42), "medium"],
+	[Vector2(44, 68), "medium"], [Vector2(60, 36), "medium"],
 	[Vector2(38, 30), "small"], [Vector2(66, 74), "small"],
 	[Vector2(26, 44), "large"], [Vector2(78, 60), "large"],
 	[Vector2(27, 25), "den"], [Vector2(77, 79), "den"],

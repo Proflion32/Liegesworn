@@ -104,7 +104,7 @@ func _generate() -> void:
 	var clearings := [Vector3(52, 52, 3), Vector3(52, 31, 4), Vector3(52, 73, 4),
 		Vector3(38, 30, 3), Vector3(66, 74, 3), Vector3(30, 58, 3), Vector3(74, 46, 3),
 		Vector3(46, 62, 3), Vector3(58, 42, 3), Vector3(26, 44, 4.5), Vector3(78, 60, 4.5),
-		Vector3(27, 25, 3.8), Vector3(77, 79, 3.8), Vector3(44, 25, 3.8), Vector3(60, 79, 3.8)]
+		Vector3(44, 68, 3.6), Vector3(60, 36, 3.6), Vector3(27, 25, 3.8), Vector3(77, 79, 3.8), Vector3(44, 25, 3.8), Vector3(60, 79, 3.8)]
 	for cp in clearings:
 		for y in range(int(cp.y - cp.z), int(cp.y + cp.z) + 1):
 			for x in range(int(cp.x - cp.z), int(cp.x + cp.z) + 1):
