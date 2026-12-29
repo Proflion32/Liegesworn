@@ -456,4 +456,4 @@ func _model_key(v: Dictionary) -> String:
 			return "%s/%s" % [_faction(v), Cfg.FACTION_UNITS[_faction(v)][v["sub"]]]
 		Sim.Kind.LEVY:
 			return _faction(v) + "/levy"
-	return "monsters/" + String(v["sub"])
+	return Models.CREATURES + String(v["sub"])
