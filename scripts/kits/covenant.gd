@@ -166,16 +166,16 @@ const HEROES := {
 		"build": ["boots", "charm", "orb", "tome", "chalice", "veil"]},
 }
 const SOLDIERS := {
-	"melee": {"desc": "A quick knife that cuts deeper once the enemy is marked.",
+	"melee": {"stats": {"hp": 1.08}, "desc": "A quick knife that cuts deeper once the enemy is marked.",
 		"passive": {"name": "Follow the Mark", "desc": "Attacks deal extra magic damage to moonmarked enemies.", "on": "attack",
 			"hit": [{"do": "damage", "amt": 9.0, "kind": "magic", "if": "moonmark"}]}},
-	"ranged": {"desc": "A steady crossbow whose every fourth bolt marks its target.",
+	"ranged": {"stats": {"hp": 1.06}, "desc": "A steady crossbow whose every fourth bolt marks its target.",
 		"passive": {"name": "Tracer Bolt", "desc": "Every fourth attack moonmarks its target for 3 seconds.", "on": "attack", "every": 4,
 			"hit": [{"do": "status", "id": "moonmark", "time": 3.0}]}},
 	"tank": {"stats": {"hp": 1.04}, "desc": "Violet plate and a mirrored shield that dazzles whoever strikes it.",
 		"passive": {"name": "Dazzle", "desc": "Whoever strikes it attacks more slowly for 2 seconds.", "on": "hurt",
 			"hit": [{"do": "status", "id": "dazzle", "time": 2.0, "stats": {"haste": -0.15}}]}},
-	"elite": {"desc": "Slips out of sight after a kill and comes back for the next.",
+	"elite": {"stats": {"hp": 1.08}, "desc": "Slips out of sight after a kill and comes back for the next.",
 		"passive": {"name": "Gone Again", "desc": "A kill hides him and speeds him up for 1.5 seconds.", "on": "kill",
 			"self": [{"do": "status", "id": "goneagain", "time": 1.5, "stats": {"speed": 0.3}, "hidden": true}]}},
 }

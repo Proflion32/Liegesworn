@@ -161,11 +161,11 @@ const HEROES := {
 	},
 }
 const SOLDIERS := {
-	"tank": {"stats": {"hp": 1.1, "speed": 0.95}, "desc": "Wide shield, slow step. Raises a small shield of its own when struck.",
+	"tank": {"stats": {"hp": 1.03, "speed": 0.95}, "desc": "Wide shield, slow step. Raises a small shield of its own when struck.",
 		"passive": {"name": "Locked Shields", "desc": "Raises a small shield when struck, once every 8 seconds.", "on": "hurt", "cd": 8.0,
 			"self": [{"do": "shield", "amt": 35.0, "time": 3.0}]}},
 	"melee": {"stats": {"range": 1.35, "atk_cd": 1.1}, "desc": "A long pike that strikes first. Every third thrust slows.",
 		"passive": {"name": "Set Pike", "desc": "Every third thrust slows.", "on": "attack", "every": 3, "hit": [{"do": "slow", "pct": 0.25, "time": 1.0}]}},
-	"ranged": {"stats": {"range": 1.05, "atk_cd": 1.12, "dmg": 1.12}, "desc": "Slow, heavy bolts from a long way off."},
+	"ranged": {"stats": {"range": 1.05, "atk_cd": 1.12, "dmg": 1.06}, "desc": "Slow, heavy bolts from a long way off."},
 }
 const SUMMONS := {}
