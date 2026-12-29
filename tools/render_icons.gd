@@ -72,7 +72,7 @@ func _head(skel: Skeleton3D) -> Vector3:
 
 
 func _shoot(key: String, node: Node3D, portrait: bool, rig = null) -> void:
-	var wanted := OS.get_cmdline_user_args()
+	var wanted := Array(OS.get_cmdline_user_args())
 	if not wanted.is_empty() and not wanted.any(func(start: String) -> bool: return key.begins_with(start)):
 		node.free()
 		return

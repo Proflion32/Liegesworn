@@ -34,7 +34,7 @@ const CLEARED := 2.6
 const BORDER := 12
 # Where grass starts to creep in from the side of a lane.
 const LANE_EDGE := 1.65
-const LANDMARKS := [["oak", Vector2(36, 48)], ["ruin", Vector2(30, 68)]]
+const ANCIENT_OAK := Vector2(36, 48)
 # Samples a metre of the picture that tells how far each point is from the middle of a lane, and the most it can tell.
 const LANE_SAMPLES := 2
 const LANE_REACH := 4.0
@@ -226,10 +226,10 @@ func _plant_spots() -> Dictionary:
 	for key in PLANTS:
 		spots[key] = []
 	var trunks := []
-	var landmarks := _landmarks(spots)
+	var taken := _ancient_oaks(spots)
 	for y in range(-BORDER, map.h + BORDER):
 		for x in range(-BORDER, map.w + BORDER):
-			if Vector2i(x, y) in landmarks:
+			if Vector2i(x, y) in taken:
 				continue
 			var within := x >= 0 and y >= 0 and x < map.w and y < map.h
 			if not within and (x + y) % 2 != 0:
@@ -268,24 +268,16 @@ static func _lane_distance(at: Vector2) -> float:
 	return off
 
 
-# Two ancient oaks and two fallen towers, deep in the woods where nobody walks. Returns the tiles they take up.
-func _landmarks(spots: Dictionary) -> Array:
+# Two ancient oaks deep in the woods where nobody walks, one for each half of the map. Returns the tiles they take up.
+func _ancient_oaks(spots: Dictionary) -> Array:
 	var taken := []
-	for wish in LANDMARKS:
-		for far in [false, true]:
-			var about: Vector2 = Vector2(map.w, map.h) - wish[1] if far else wish[1]
-			var tile := _deepest_wood(about)
-			var at := Vector3(tile.x + 0.5, 0, tile.y + 0.5)
-			var reach := 2
-			if wish[0] == "oak":
-				spots["oak"].append([Transform3D(Basis(Vector3.UP, 2.0).scaled(Vector3.ONE * 2.1), at), Color(1.05, 1.0, 0.82)])
-			else:
-				_ruin(at)
-				reach = 1
-			for dy in range(-reach, reach + 1):
-				for dx in range(-reach, reach + 1):
-					if MapData.blocks(map.tile_at(tile.x + dx, tile.y + dy)):
-						taken.append(tile + Vector2i(dx, dy))
+	for about: Vector2 in [ANCIENT_OAK, Vector2(map.w, map.h) - ANCIENT_OAK]:
+		var tile := _deepest_wood(about)
+		spots["oak"].append([Transform3D(Basis(Vector3.UP, 2.0).scaled(Vector3.ONE * 2.1), Vector3(tile.x + 0.5, 0, tile.y + 0.5)), Color(1.05, 1.0, 0.82)])
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				if MapData.blocks(map.tile_at(tile.x + dx, tile.y + dy)):
+					taken.append(tile + Vector2i(dx, dy))
 	return taken
 
 
@@ -305,20 +297,6 @@ func _deepest_wood(about: Vector2) -> Vector2i:
 				most = round
 				best = Vector2i(x, y)
 	return best
-
-
-# An old watchtower sunk to one side, with its stones about it.
-func _ruin(at: Vector3) -> void:
-	var tower := Models.fitted("bastion/watchtower.glb", 5.0)
-	if tower == null:
-		return
-	paint(tower)
-	tower.position = at - Vector3(0, 1.3, 0)
-	tower.rotation = Vector3(0.2, 0.7, 0.24)
-	add_child(tower)
-	for i in 5:
-		var way := Vector3.RIGHT.rotated(Vector3.UP, i * 1.3)
-		place(self, "rocks" if i % 2 else "boulder", Transform3D(Basis(Vector3.UP, i).scaled(Vector3.ONE * (0.45 + 0.1 * (i % 3))), at + way * 1.6))
 
 
 # Nothing grows where a camp's creatures stand.
