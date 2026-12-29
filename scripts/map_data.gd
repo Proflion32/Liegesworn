@@ -89,7 +89,7 @@ func _generate() -> void:
 		for x in w:
 			var c := Vector2(x + 0.5, y + 0.5)
 			for lane in Cfg.LANES:
-				var d := _dist_to_polyline(c, Cfg.LANE_PATHS[lane])
+				var d := distance_to_line(c, Cfg.LANE_PATHS[lane])
 				if d < 2.2:
 					tiles[y * w + x] = T_PATH
 				elif d < 3.6 and blocks(tiles[y * w + x]):
@@ -238,7 +238,7 @@ static func _resample(points: Array, step: float) -> PackedVector2Array:
 	return out
 
 
-static func _dist_to_polyline(p: Vector2, points: Array) -> float:
+static func distance_to_line(p: Vector2, points: Array) -> float:
 	var best := INF
 	for i in range(1, points.size()):
 		var a: Vector2 = points[i - 1]

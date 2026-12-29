@@ -77,6 +77,7 @@ func _raise_base(faction: String) -> void:
 	_stage = Node3D.new()
 	_world.add_child(_stage)
 	_world.factions = [faction, faction]
+	_world.dress_base(0)
 	var base: Vector2 = Cfg.BASE_POS[0]
 	var keep := _world.make_keep(0)
 	keep.position = Vector3(base.x, 0, base.y)

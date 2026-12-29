@@ -45,7 +45,9 @@ func _build(at: Vector3, kind: String) -> void:
 	if kind == "pond":
 		_patch(at, POND_SIZE, 0.04, POND)
 	if kind == "ancient":
-		_effects.haze(at + Vector3(0, 0.8, 0), Color("#9dffb4"), 2.8)
+		var motes := _effects.haze(Color("#9dffb4"), 2.8)
+		motes.position = at + Vector3(0, 0.8, 0)
+		add_child(motes)
 	for prop in PROPS[kind]:
 		var way := away.rotated(Vector3.UP, deg_to_rad(prop[2]))
 		var turn := Basis(Vector3.UP, atan2(-way.x, -way.z)) * Basis(Vector3.FORWARD, deg_to_rad(prop[4]))

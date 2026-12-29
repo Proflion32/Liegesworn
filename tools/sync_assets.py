@@ -39,7 +39,7 @@ importer="texture"
 {}
 """
 ICON, NORMAL_MAP = "compress/mode=0", "compress/mode=2\ncompress/normal_map=1\nmipmaps/generate=true"
-ENV = ["gold-mine", "brazier", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack"]
+ENV = ["gold-mine", "crate-barrel", "signpost", "fence", "construction-scaffold", "gold-sack"]
 
 
 def wanted(src):

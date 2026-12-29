@@ -211,8 +211,8 @@ func shockwave(at: Vector3, color: Color, size: float, life: float, cracks := 0.
 	_waves.append({"node": mi, "t": 0.0, "life": life})
 
 
-# Glowing flecks that hang about a place for good.
-func haze(at: Vector3, color: Color, reach: float) -> void:
+# Glowing flecks to hang about a place for good.
+func haze(color: Color, reach: float) -> CPUParticles3D:
 	var p := _particles(14, 4.0, _quad(Vector2.ONE * 0.1), _glow_mat)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(reach, 0.7, reach)
@@ -223,8 +223,7 @@ func haze(at: Vector3, color: Color, reach: float) -> void:
 	p.gravity = Vector3.ZERO
 	p.scale_amount_curve = _curve([Vector2(0, 0), Vector2(0.3, 1), Vector2(0.7, 1), Vector2(1, 0)])
 	p.color = Color(color * 1.4, 0.9)
-	p.position = at
-	add_child(p)
+	return p
 
 
 # Sparks for a spell to leave behind it in flight.
@@ -253,20 +252,21 @@ func light(at: Vector3, color: Color, energy: float, reach: float, life: float) 
 	l["node"].visible = true
 
 
-# A lasting fire: painted flames, embers and a light that flickers. `colors` are its heart, body and tips.
-func fire(at: Vector3, size: float, colors := EMBER) -> void:
+# A lasting fire to put somewhere: painted flames, embers and a light that flickers. `colors` are its heart, body and tips.
+func fire(size: float, colors := EMBER) -> Node3D:
+	var hearth := Node3D.new()
 	for i in 3:
 		var card := MeshInstance3D.new()
 		card.mesh = _quad(Vector2(0.95, 1.5) * size * [1.0, 0.72, 0.62][i])
 		card.material_override = _flame_mat
 		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		card.position = at + Vector3([0.0, -0.2, 0.22][i], [0.55, 0.36, 0.3][i], [0.0, 0.08, 0.12][i]) * size
+		card.position = Vector3([0.0, -0.2, 0.22][i], [0.55, 0.36, 0.3][i], [0.0, 0.08, 0.12][i]) * size
 		card.set_instance_shader_parameter("heart", colors[0])
 		card.set_instance_shader_parameter("body", colors[1])
 		card.set_instance_shader_parameter("tip", colors[2])
 		card.set_instance_shader_parameter("seed", randf() * 40.0)
 		card.set_instance_shader_parameter("pace", 1.0 + 0.2 * i)
-		add_child(card)
+		hearth.add_child(card)
 	var embers := _particles(6, 1.6, _quad(Vector2.ONE * 0.05), _glow_mat)
 	embers.direction = Vector3.UP
 	embers.spread = 25.0
@@ -274,14 +274,14 @@ func fire(at: Vector3, size: float, colors := EMBER) -> void:
 	embers.initial_velocity_max = 1.8
 	embers.gravity = Vector3(0.4, 0.3, 0.2)
 	embers.color_ramp = _ramp(Color(colors[1] * 1.6, 1.0), Color(colors[2], 0.0))
-	embers.position = at
-	add_child(embers)
+	hearth.add_child(embers)
 	var glow := OmniLight3D.new()
 	glow.light_color = colors[1].lerp(Color.WHITE, 0.25)
 	glow.omni_range = 6.0 * size
-	glow.position = at + Vector3(0, 0.7, 0)
-	add_child(glow)
+	glow.position.y = 0.7
+	hearth.add_child(glow)
 	_fires.append(glow)
+	return hearth
 
 
 # Chips of stone or root thrown up from the ground.
@@ -436,6 +436,7 @@ func _process(delta: float) -> void:
 			l["node"].light_energy = float(l["energy"]) * pow(1.0 - float(l["t"]), 2.0)
 			l["node"].visible = l["t"] < 1.0
 	var now := Time.get_ticks_msec() / 1000.0
+	_fires = _fires.filter(func(glow) -> bool: return is_instance_valid(glow))
 	for i in _fires.size():
 		_fires[i].light_energy = 2.2 + sin(now * 11.0 + i * 2.0) * 0.25 + sin(now * 23.0 + i) * 0.2
 	for g in _glints:

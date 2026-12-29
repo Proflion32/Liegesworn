@@ -9,6 +9,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const Missiles = preload("res://scripts/missiles.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Nature = preload("res://scripts/nature.gd")
+const BaseDressing = preload("res://scripts/base_dressing.gd")
 const Camps = preload("res://scripts/camps.gd")
 const Spells = preload("res://scripts/spells.gd")
 const BattleSound = preload("res://scripts/battle_sound.gd")
@@ -58,6 +59,7 @@ var mats := {}
 var _env: Environment
 var _sun: DirectionalLight3D
 var nature: Nature
+var _bases := {}
 var my_hero_id := -1
 var _markers := []
 var _marker_mat: ShaderMaterial
@@ -95,7 +97,10 @@ func build(m: MapData) -> void:
 	_build_environment()
 	nature = Nature.new(m)
 	add_child(nature)
-	_build_base_decor()
+	for team in 2:
+		dress_base(team)
+		for at: Vector3 in _bases[team].fires:
+			ambience.add_fire(at)
 	add_child(Camps.new(nature, effects))
 	apply_graphics()
 
@@ -124,9 +129,9 @@ func _make_materials() -> void:
 
 func _build_environment() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#2f5590")
-	sky_mat.sky_horizon_color = Color("#a9c1dc")
-	sky_mat.ground_horizon_color = Color("#77775f")
+	sky_mat.sky_top_color = Color("#4a7fc0")
+	sky_mat.sky_horizon_color = Color("#c3d8ea")
+	sky_mat.ground_horizon_color = Color("#9fb4bf")
 	sky_mat.ground_bottom_color = Color("#2a2d22")
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_SKY
@@ -182,18 +187,12 @@ func apply_graphics() -> void:
 	nature.apply_graphics()
 
 
-func _build_base_decor() -> void:
-	for team in 2:
-		var b: Vector2 = Cfg.BASE_POS[team]
-		var away := (b - Vector2(map.w / 2.0, map.h / 2.0)).normalized()
-		for side in [-1.0, 1.0]:
-			var brazier := Models.fitted("env/brazier.glb", 1.2)
-			if brazier != null:
-				var bpos: Vector2 = b - away * 4.2 + away.orthogonal() * side * 3.6
-				brazier.position = Vector3(bpos.x, 0, bpos.y)
-				add_child(brazier)
-				effects.fire(brazier.position + Vector3(0, 1.05, 0), 1.0)
-				ambience.add_fire(brazier.position)
+# Gives a team's base its faction's furnishings, in place of any it had.
+func dress_base(team: int) -> void:
+	if _bases.has(team):
+		_bases[team].queue_free()
+	_bases[team] = BaseDressing.new(team, factions[team], nature, effects)
+	add_child(_bases[team])
 
 
 # A plain shape for a model that has not been fetched.
@@ -386,6 +385,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		if v.is_empty():
 			v = _create_visual(id, kind, team, arr[i + 10], hero_info.get(id, []), Sim.SUB_KEYS[int(arr[i + 11])])
 			v["node"].position = Vector3(arr[i + 3], 0, arr[i + 4])
+			if kind == Sim.Kind.STRUCT:
+				_bases[team].make_way(v["node"].position, Cfg.STRUCT_SIZE[v["sub"]] / 2.0)
 			if kind == Sim.Kind.MINE:
 				v["node"].get_node("Body").rotation.y = _face_centre(Vector2(arr[i + 3], arr[i + 4])) + PI
 		v["target"] = Vector3(arr[i + 3], 0, arr[i + 4])
