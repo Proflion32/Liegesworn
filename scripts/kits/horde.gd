@@ -7,7 +7,7 @@ const HEROES := {
 		"name": "Borrgar", "title": "The Ox-Yoke",
 		"blurb": "Walks into the enemy line, bellows until everybody hits him, and gets harder with every blow.",
 		"tip": "Leave him alone: his hide only thickens while he is being hit, and he cannot catch a hero who walks away.",
-		"stats": {"hp": 1.06, "dmg": 0.95, "speed": 0.98, "armor": 0.85},
+		"stats": {"hp": 1.0, "dmg": 0.95, "speed": 0.98, "armor": 0.8},
 		"passive": {"name": "Thick Hide", "desc": "Every hit he takes hardens his skin for 4 seconds, up to 8 times.", "on": "hurt",
 			"self": [{"do": "status", "id": "hide", "time": 4.0, "max": 8, "stats": {"armor": [0.8, 0.1], "resist": [0.8, 0.1]}}]},
 		"abilities": [
@@ -73,7 +73,7 @@ const HEROES := {
 		"name": "Tikka", "title": "Sparkhand",
 		"blurb": "Never stands still: hot stones, hotter temper, and a hop that comes back with every kill.",
 		"tip": "She has little health and one hop. Catch her while it cools and she is done.",
-		"stats": {"hp": 0.92, "speed": 1.03, "dmg": 0.85},
+		"stats": {"hp": 0.88, "speed": 1.0, "dmg": 0.8},
 		"passive": {"name": "Hot Hands", "desc": "Every third stone sets its target on fire for 3 seconds.", "on": "attack", "every": 3,
 			"hit": [{"do": "status", "id": "scorched", "time": 3.0, "dot": {"amt": [7.0, 1.9], "ap": 0.08}}],
 			"look": {"color": "#fb923c", "shape": "bolt"}},

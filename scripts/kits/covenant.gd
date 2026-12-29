@@ -41,7 +41,7 @@ const HEROES := {
 		"name": "Ysolde", "title": "The Crescent Veil",
 		"blurb": "One cut to mark you, one step to stand behind you, one more to take the mark back.",
 		"tip": "Stay in a group and keep a stun for her second step: she is all blade and no armour.",
-		"stats": {"hp": 0.94, "dmg": 1.03, "speed": 1.03},
+		"stats": {"hp": 1.02, "dmg": 1.03, "speed": 1.03},
 		"passive": {"name": "Gleaning", "desc": "Her attacks reap a moonmark for extra magic damage.", "on": "attack",
 			"hit": [{"do": "damage", "amt": [22.0, 6.0], "ad": 0.2, "kind": "magic", "if": "moonmark"}, {"do": "eat", "id": "moonmark"}]},
 		"abilities": [
@@ -137,7 +137,7 @@ const HEROES := {
 		"name": "Maelis", "title": "The Lantern Seer",
 		"blurb": "Lights the path for her friends and puts out the ground beneath everyone else.",
 		"tip": "Watch where the gate opened: she goes back there three seconds later. Wait for her.",
-		"stats": {"hp": 0.96, "mana": 1.08},
+		"stats": {"hp": 1.0, "mana": 1.08},
 		"passive": {"name": "Guiding Light", "desc": "Casting an ability mends the allies around her a little.", "on": "cast", "cd": 2.0,
 			"steps": [{"do": "area", "radius": 4.0, "who": "ally_hero", "hit": [{"do": "heal", "amt": [10.0, 2.0], "ap": 0.05}]}]},
 		"abilities": [
@@ -172,7 +172,7 @@ const SOLDIERS := {
 	"ranged": {"desc": "A steady crossbow whose every fourth bolt marks its target.",
 		"passive": {"name": "Tracer Bolt", "desc": "Every fourth attack moonmarks its target for 3 seconds.", "on": "attack", "every": 4,
 			"hit": [{"do": "status", "id": "moonmark", "time": 3.0}]}},
-	"tank": {"stats": {"hp": 0.96}, "desc": "Violet plate and a mirrored shield that dazzles whoever strikes it.",
+	"tank": {"stats": {"hp": 1.04}, "desc": "Violet plate and a mirrored shield that dazzles whoever strikes it.",
 		"passive": {"name": "Dazzle", "desc": "Whoever strikes it attacks more slowly for 2 seconds.", "on": "hurt",
 			"hit": [{"do": "status", "id": "dazzle", "time": 2.0, "stats": {"haste": -0.15}}]}},
 	"elite": {"desc": "Slips out of sight after a kill and comes back for the next.",
