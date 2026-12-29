@@ -417,6 +417,12 @@ ITEMS = {
     "horn": ("#c98f2a", "#fff0c0", lambda c: (rings(c, 0.44), horn(c))),
     "glass": ("#3fa3b8", "#e0fbff", lambda c: (c.poly([(0.26, 0.16), (0.74, 0.16), (0.55, 0.5), (0.74, 0.84), (0.26, 0.84), (0.45, 0.5)], "#cfe8ee", 14, 0.2), c.poly([(0.36, 0.28), (0.64, 0.28), (0.5, 0.48)], "main", 9, 0.6), c.poly([(0.32, 0.8), (0.5, 0.62), (0.68, 0.8)], "main", 9, 0.6), [c.poly([(0.2, y), (0.8, y), (0.8, y + 0.09), (0.2, y + 0.09)], GOLD, 7) for y in (0.08, 0.83)])),
 }
+ORDERS = {
+    "ui_move": ("#4f9a58", "#d5ffcb", lambda c: c.poly([(0.12, 0.38), (0.52, 0.38), (0.52, 0.18), (0.9, 0.5), (0.52, 0.82), (0.52, 0.62), (0.12, 0.62)], "main", 16, 0.3)),
+    "ui_stop": ("#b3262e", "#ffb2a0", lambda c: (c.poly(turn(arc(0.5, 0.5, 0.4), 0), "main", 18), hand(c, 0.5, 0.52, 0.72, BONE))),
+    "ui_attack": ("#c2491f", "#ffd27a", lambda c: (sword(c, 42), sword(c, -42))),
+    "ui_rally": ("#3f78c0", "#ffd27a", lambda c: (c.stroke([(0.3, 0.08), (0.3, 0.5), (0.3, 0.94)], 0.06, WOOD, 6), c.poly([(0.33, 0.12), (0.88, 0.2), (0.7, 0.36), (0.88, 0.54), (0.33, 0.56)], "main", 14))),
+}
 CLASSES = ["tank", "melee", "ranged", "bruiser", "mage"]
 
 
@@ -447,10 +453,10 @@ def main():
             c = Canvas(60 + i, *colours[cls][1])
             PASSIVES[faction][i](c)
             c.save(args.out / f"{faction}_{cls}_passive.png")
-    for i, (key, (main_colour, second, draw)) in enumerate(ITEMS.items()):
+    for i, (key, (main_colour, second, draw)) in enumerate(({f"item_{k}": v for k, v in ITEMS.items()} | ORDERS).items()):
         c = Canvas(90 + i, main_colour, second)
         draw(c)
-        c.save(args.out / f"item_{key}.png")
+        c.save(args.out / f"{key}.png")
 
 
 if __name__ == "__main__":

@@ -543,10 +543,11 @@ func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
 			mi.set_surface_override_material(i, own.get_meta(key))
 
 
-# Whether a building hides a spot on the map from a camera looking north.
+# Whether a building hides a spot on the map from a camera looking north. Only strangers get an opening: your own side
+# shows through as an outline.
 func _stands_before(building: Dictionary, at: Vector3) -> bool:
 	var off: Vector3 = building["node"].position - at
-	return off.z > 0.0 and off.z < float(building["radius"]) + float(building["height"]) * 0.8 and absf(off.x) < float(building["radius"]) + 0.6
+	return off.z > float(building["radius"]) * 0.6 and off.z < float(building["radius"]) + float(building["height"]) * 0.7 and absf(off.x) < float(building["radius"]) * 0.9
 
 
 # Tells the scenery which units are standing behind it, nearest to the middle of the screen first.
@@ -562,14 +563,14 @@ func _reveal(delta: float) -> void:
 		if not v["alive"] or not v["kind"] in MOBILE:
 			continue
 		var at: Vector3 = v["node"].position
-		if nature.covered(at) or buildings.any(func(b: Dictionary) -> bool: return _stands_before(b, at)):
+		if nature.covered(at) or v["team"] != my_team and buildings.any(func(b: Dictionary) -> bool: return _stands_before(b, at)):
 			var off := cam.unproject_position(at).distance_to(get_viewport().get_visible_rect().size / 2.0)
 			found.append([off - (2000.0 if v["id"] == my_hero_id or selected.has(v["id"]) else 0.0), at, float(v["height"])])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var spots := PackedVector4Array()
 	for f in found.slice(0, Nature.REVEALED):
 		var middle: Vector3 = f[1] + Vector3(0, f[2] * 0.42, 0)
-		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.62))
+		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.56))
 	nature.reveal(spots)
 
 
