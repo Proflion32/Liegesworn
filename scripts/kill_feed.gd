@@ -47,13 +47,11 @@ func fell(team: int, what: String) -> void:
 
 
 func _tell(by, row: Array) -> void:
-	var cells := []
-	if by != null:
-		cells = [_name(by[Sim.Hero.NAME], by[Sim.Hero.TEAM]), _face(by)]
 	var mark := Label.new()
-	mark.text = "slew" if by != null else "fallen:"
+	mark.text = "slew" if by != null else "has fallen"
 	mark.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.6))
-	_add(cells + [mark, _face(row), _name(row[Sim.Hero.NAME], row[Sim.Hero.TEAM])])
+	var victim := [_face(row), _name(row[Sim.Hero.NAME], row[Sim.Hero.TEAM])]
+	_add([_name(by[Sim.Hero.NAME], by[Sim.Hero.TEAM]), _face(by), mark] + victim if by != null else victim + [mark])
 
 
 func _add(cells: Array) -> void:
