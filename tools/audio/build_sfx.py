@@ -146,6 +146,8 @@ def build(name, entry, shelf, out):
             fade = min(len(total) // 2, int(0.15 * RATE))
             total[-fade:] *= np.linspace(1, 0, fade) ** 2
         total = sosfilt(butter(2, 35, "hp", fs=RATE, output="sos"), total)
+        env = envelope(total)
+        total = total[max(0, int((np.argmax(env > env.max() * 0.05) - 1) * STEP * RATE)):]
         total *= 10 ** ((entry.get("loud", BOOK["loud"]) - weigh(total)) / 20)
         encode(limit(total), "%s/%s_%d.ogg" % (out, name, i + 1))
         used.append(["%s_%d.ogg" % (name, i + 1)] + sorted({file for _, (file, _) in layers}))
