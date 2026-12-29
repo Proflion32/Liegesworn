@@ -57,10 +57,10 @@ void fragment() {
 	// Stones pressed into the earth, each with a lit and a shaded side.
 	vec2 cell = floor(world * 2.6);
 	vec2 where = vec2(hash(cell + 1.3), hash(cell + 8.7)) * 0.6 + 0.2;
-	float size = mix(0.07, 0.2, hash(cell + 4.1)) * step(0.72, hash(cell + 2.9));
+	float size = mix(0.07, 0.2, hash(cell + 4.1));
 	vec2 to = fract(world * 2.6) - where;
-	float stone = smoothstep(size, size * 0.72, length(to * vec2(1.0, 1.25))) * path;
-	col = mix(col, vec3(0.47, 0.44, 0.4) * (0.95 - dot(to, vec2(0.6, 0.8)) / max(size, 0.01) * 0.35), stone * 0.9);
+	float stone = smoothstep(size, size * 0.72, length(to * vec2(1.0, 1.25))) * step(0.72, hash(cell + 2.9)) * path;
+	col = mix(col, vec3(0.47, 0.44, 0.4) * (0.95 - dot(to, vec2(0.6, 0.8)) / size * 0.35), stone * 0.9);
 	col *= mix(1.0, 0.82, smoothstep(0.35, 0.75, noise(world * 0.21 + 5.0)) * path);
 	col *= mix(1.0, 0.6, s.b);
 	ALBEDO = mix(vec3(dot(col, LUMA)), col, 1.12) * 0.82 * clouds(world, TIME);
