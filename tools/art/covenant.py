@@ -720,25 +720,56 @@ def cloth_line(p):
 
 
 def dusk(img):
-    """Brings the painted buildings into one key: violet roofs, teal doors, stone that is lighter and never grey."""
+    """Brings the painted buildings into one light key: lilac stone, bright violet roofs, teal doors and windows."""
     hsv = np.asarray(Image.fromarray((img * 255).astype(np.uint8)).convert("HSV"), float) / 255
     hue, sat, val = hsv[..., 0].copy(), hsv[..., 1].copy(), hsv[..., 2].copy()
-    roof = (hue > 0.73) & (hue < 0.93) & (sat > 0.18)
+    lit = lights(img) > 0
+    roof = (hue > 0.6) & (hue < 0.93) & (sat > 0.3) & (val > 0.3) & ~lit
     door = ((hue > 0.93) | (hue < 0.035)) & (sat > 0.45)
-    dull = (sat < 0.2) & (val < 0.75)
-    hue[roof], sat[roof] = 0.725 + (hue[roof] - 0.83) * 0.15, np.clip(sat[roof], 0.42, 0.62)
-    hue[door], sat[door], val[door] = 0.49, sat[door] * 0.62, val[door] * 1.05
-    hue[dull], sat[dull] = 0.7, 0.2
-    val = np.clip(val * 1.16, 0, 1)
-    out = Image.fromarray((np.stack([hue, sat, val], 2) * 255).astype(np.uint8), "HSV").convert("RGB")
+    leaf = (hue > 0.14) & (hue < 0.45) & (sat > 0.3) & ~lit
+    stone_ = ~roof & ~door & ~leaf & ~lit & ~((hue < 0.14) & (sat > 0.25))
+    val[stone_] = 0.2 + 0.72 * val[stone_] ** 0.72
+    hue[stone_], sat[stone_] = 0.715, 0.15 + 0.16 * (1 - val[stone_].clip(0, 1))
+    val[roof] = 0.24 + 0.74 * val[roof] ** 0.85
+    hue[roof], sat[roof] = 0.735, np.clip(sat[roof], 0.52, 0.7)
+    hue[door], sat[door], val[door] = 0.49, sat[door] * 0.62, 0.2 + val[door]
+    val[leaf] = 0.15 + val[leaf]
+    out = Image.fromarray((np.clip(np.stack([hue, sat, val], 2), 0, 1) * 255).astype(np.uint8), "HSV").convert("RGB")
     return np.asarray(out, float) / 255
 
 
-def building(p, name, moons=(), pennants=(), lanterns=()):
-    p.paint_over(f"covenant/{name}", dusk)
+def lights(img):
+    """How strongly each texel of a painted building shines: its teal windows, lamps and crystals."""
+    hsv = np.asarray(Image.fromarray((img * 255).astype(np.uint8)).convert("HSV"), float) / 255
+    teal = (hsv[..., 0] > 0.4) & (hsv[..., 0] < 0.61) & (hsv[..., 1] > 0.35)
+    return np.clip((hsv[..., 2] - 0.36) / 0.2, 0, 1) * teal
+
+
+def tile_roof(p, height):
+    """Dyes the grey slates above `height` violet, for the buildings whose roof was painted like their walls."""
+    piece, size = p.pieces[-1], p.painting.size
+    mask = Image.new("L", size)
+    draw = ImageDraw.Draw(mask)
+    for t in piece.tris[(piece.pos[piece.tris][:, :, 1] > height).all(1)]:
+        draw.polygon([tuple(piece.uv[i] * size) for i in t], fill=255, outline=255)
+    img = np.asarray(p.painting, float) / 255
+    hsv = np.asarray(p.painting.convert("HSV"), float) / 255
+    slate = (hsv[..., 1] < 0.35) * (np.asarray(mask, float) / 255)
+    dyed = rgb("#8a5fd6") * (0.35 + hsv[..., 2:] * 0.95)
+    p.painting = Image.fromarray((np.clip(img + (dyed - img) * slate[..., None], 0, 1) * 255).astype(np.uint8))
+
+
+def building(p, name, moons=(), pennants=(), lanterns=(), rings=(), roof=None):
+    p.paint_over(f"covenant/{name}", dusk, lambda img: (0.35 * rgb(TEAL) + img) * lights(img)[..., None])
+    if roof:
+        tile_roof(p, roof)
     weigh = rigid(p, "root")
     for at, radius, width in moons:
         crescent(p, at, radius, width, width * 0.35, weigh, gap=0.75)
+    for y, rx, rz, corners in rings:
+        a = np.linspace(0, 2 * np.pi, 49)
+        k = np.maximum(np.abs(np.cos(a)), np.abs(np.sin(a))) ** -(1.0 if corners else 0.0)
+        tube(p, np.stack([rx * k * np.cos(a), 0 * a + y, rz * k * np.sin(a)], 1), 0.009, "brass", weigh, 8)
     for at, width, length, way in pennants:
         pennant(p, at, width, length, "sash", way, sway=0.004)
     for at, size in lanterns:
@@ -746,15 +777,15 @@ def building(p, name, moons=(), pennants=(), lanterns=()):
 
 
 BUILDINGS = {
-    "keep": {"moons": [((0, 0.3, 0), 0.21, 0.05)], "pennants": [((s * 0.21, -0.14, 0.27), 0.075, 0.2, (1, 0, -s * 0.7)) for s in (-1, 1)],
-             "lanterns": [((s * 0.12, -0.19, 0.325), 0.4) for s in (-1, 1)]},
-    "watchtower": {"moons": [((0, 0.43, 0), 0.115, 0.026)], "pennants": [((0, 0.05, 0.165), 0.1, 0.32, (1, 0, 0))],
-                   "lanterns": [((s * 0.095, 0.02, 0.175), 0.4) for s in (-1, 1)]},
+    "keep": {"rings": [(-0.118, 0.318, 0.318, False), (0.165, 0.155, 0.155, False)], "moons": [((0, 0.3, 0), 0.21, 0.05)], "pennants": [((s * 0.21, -0.14, 0.27), 0.075, 0.2, (1, 0, -s * 0.7)) for s in (-1, 1)],
+             "lanterns": [((0.325 * np.sin(a), -0.2, 0.325 * np.cos(a)), 0.55) for a in np.arange(8) * np.pi / 4 + 0.37]},
+    "watchtower": {"rings": [(0.095, 0.17, 0.165, True)], "moons": [((0, 0.43, 0), 0.115, 0.026)], "pennants": [((0, 0.05, 0.165), 0.1, 0.32, (1, 0, 0))],
+                   "lanterns": [((x, 0.02, z), 0.5) for x in (-0.165, 0.165) for z in (-0.165, 0.165)]},
     "barracks": {"moons": [((0, 0.29, 0), 0.11, 0.03)], "pennants": [((x, -0.07, 0.33), 0.085, 0.2, (1, 0, 0)) for x in (-0.36, 0.05, 0.36)],
                  "lanterns": [((x, -0.17, 0.35), 0.55) for x in (-0.22, -0.02)]},
     "workshop": {"lanterns": [((s * 0.14, -0.13, 0.27), 0.5) for s in (-1, 1)]},
-    "tower": {"moons": [((0, 0.4, 0), 0.12, 0.028)]},
-    "supply": {}, "shrine": {},
+    "tower": {"moons": [((0, 0.4, 0), 0.12, 0.028)], "lanterns": [((s * 0.12, 0.17, 0), 0.5) for s in (-1, 1)]},
+    "supply": {"roof": 0.29, "lanterns": [((x, 0.2, z), 0.5) for x in (-0.17, 0.17) for z in (-0.16, 0.16)]}, "shrine": {},
 }
 PROPS = {f"covenant/{name}": partial(building, name=name, **extras) for name, extras in BUILDINGS.items()}
 PROPS |= {f"covenant/dress/{name}": build for name, build in (
@@ -945,7 +976,7 @@ def swatch(name, spec, side):
     if name in MASKS:
         return visage(name, spec, side)
     if name == "lining":
-        img = np.ones((side, side, 1)) * rgb(c.get("lining", "#2f2748")) * (1 + 0.3 * noise(side, 10, 41)[..., None])
+        img = np.ones((side, side, 1)) * rgb(c.get("lining", "#8d78c4")) * (1 + 0.3 * noise(side, 10, 41)[..., None])
         return finish(img, 0.95)
     if name in FABRICS:
         return fabric(name, spec, side)
