@@ -41,7 +41,7 @@ const HEROES := {
 		"name": "Ysolde", "title": "The Crescent Veil",
 		"blurb": "One cut to mark you, one step to stand behind you, one more to take the mark back.",
 		"tip": "Stay in a group and keep a stun for her second step: she is all blade and no armour.",
-		"stats": {"hp": 1.08, "dmg": 1.05, "speed": 1.03},
+		"stats": {"hp": 1.12, "dmg": 1.05, "speed": 1.03},
 		"passive": {"name": "Gleaning", "desc": "Her attacks reap a moonmark for extra magic damage.", "on": "attack",
 			"hit": [{"do": "damage", "amt": [22.0, 6.0], "ad": 0.2, "kind": "magic", "if": "moonmark"}, {"do": "eat", "id": "moonmark"}]},
 		"abilities": [

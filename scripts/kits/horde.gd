@@ -108,7 +108,7 @@ const HEROES := {
 		"name": "Grosk", "title": "Ironmaw",
 		"blurb": "Slow hands, terrible weight: he hauls one enemy out of the line and drops the mountain on them.",
 		"tip": "Watch the maul. Everything he does is slow enough to step out of.",
-		"stats": {"hp": 1.05, "speed": 0.96, "dmg": 1.05, "atk_cd": 1.08},
+		"stats": {"hp": 1.03, "speed": 0.96, "dmg": 1.02, "atk_cd": 1.08},
 		"passive": {"name": "Rolling Stone", "desc": "Each ability he uses adds weight to his blows for 6 seconds, up to 3 times.", "on": "cast",
 			"self": [{"do": "status", "id": "weight", "time": 6.0, "max": 3, "stats": {"dmg": [7.0, 1.6], "speed": 0.03}}]},
 		"abilities": [
