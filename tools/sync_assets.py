@@ -49,6 +49,7 @@ def wanted(src):
             files.append(f"final/rigged/{faction}/{unit}.glb")
             files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/{faction}/{unit}-*.glb")]
         files += [f"final/{faction}/{b}.glb" for b in BUILDINGS]
+        files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/{faction}/dress/*.glb")]
     files += [f"final/env/{e}.glb" for e in ENV]
     files += [f"final/creatures/{c}.glb" for c in CREATURES]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/lod/*.glb")]
