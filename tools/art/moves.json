@@ -1,5 +1,11 @@
 {
 "strikes": {
+  "swoon": {"limp": 1, "clip": "Hit_Head", "hit": 0, "follow": 2.6, "then": "Death01", "twist": 150},
+  "crumple": {"limp": 1, "clip": "Hit_Chest", "hit": 0, "follow": 2.6, "then": "Death01", "speed": 0.75, "twist": -100},
+  "flung": {"limp": 1, "clip": "LayToIdle", "backwards": true, "hit": 0, "follow": 1.55, "speed": 1.5, "twist": 95},
+  "reel": {"limp": 1, "clip": "Hit_Knockback", "hit": 0, "follow": 1.3, "speed": 0.8, "twist": -60},
+  "topple": {"limp": 1, "clip": "Death01", "hit": 0, "follow": 2.4, "speed": 0.8, "twist": 35},
+  "hurl": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.95, "heaves": 1, "looses": 1},
  "toll": {"clip": "Sword_Regular_C", "hit": 0.67, "follow": 0.95, "hold": "maulright", "to": "mauldown", "lean": 8},
  "reapwide": {"clip": "Sword_Heavy_Combo", "from": 0.9, "hit": 1.2, "follow": 0.8, "hold": "maulright", "to": "maulleft", "lean": 4},
   "crush": {"clip": "Sword_Heavy_Combo", "from": 2.2, "hit": 2.57, "follow": 0.95, "hold": "maulhigh", "to": "mauldown"},
@@ -146,7 +152,8 @@
   "attacks": ["leap", "return", "rise", "wheel"],
   "padding": 0.06,
   "bulk": 0.06,
-  "fists": true
+  "fists": true,
+  "death": "reel"
  },
  "horde/grunt": {
   "idle": {"clip": "Zombie_Idle", "speed": 0.7, "turn": {"Head": [-14, 0, 0]}, "free": [-0.68, -0.85, 0.12]},
@@ -155,14 +162,16 @@
   "attacks": ["overhead", "wheel", "hook"],
   "padding": 0.06,
   "bulk": 0.05,
-  "fists": true
+  "fists": true,
+  "death": "topple"
  },
  "horde/slinger": {
   "idle": {"clip": "Idle_Talking", "speed": 1.2},
   "ready": {"clip": "Sword_Idle", "lean": -4, "speed": 1.3},
   "run": {"clip": "Sprint", "speed": 0.95, "lean": 4},
   "attacks": ["throw", "lob"],
-  "bulk": 0.02
+  "bulk": 0.02,
+  "death": "flung"
  },
  "horde/bruiser": {
   "idle": {"clip": "Idle", "hold": "low", "lean": 6, "turn": {"Head": [-8, 0, 0]}},
@@ -171,7 +180,8 @@
   "attacks": ["fell", "scythe", "crush"],
   "two_handed": true,
   "padding": 0.08,
-  "bulk": 0.09
+  "bulk": 0.09,
+  "death": "crumple"
  },
  "horde/bonemender": {
   "idle": {"clip": "Idle_Lantern", "hold": "upright", "lean": 12, "turn": {"Head": [-8, 0, 0]}},
@@ -179,7 +189,8 @@
   "run": {"clip": "Walk_Formal", "hold": "upright", "lean": 16, "speed": 1.5, "turn": {"Head": [-12, 0, 0]}},
   "attacks": ["raise", "conjure"],
   "padding": 0.06,
-  "bulk": 0.05
+  "bulk": 0.05,
+  "death": "swoon"
  },
  "horde/levy": {
   "idle": {"clip": "Idle", "lean": 10, "speed": 1.3},
@@ -187,13 +198,15 @@
   "run": {"clip": "Jog_Fwd", "lean": 14, "speed": 1.15},
   "attacks": ["hack", "return"],
   "padding": 0.04,
-  "fists": true
+  "fists": true,
+  "death": "flung"
  },
  "horde/worker": {
   "idle": {"clip": "Idle", "lean": 8},
   "ready": {"clip": "Idle", "lean": 14},
   "run": {"clip": "Jog_Fwd", "lean": 12, "speed": 0.95},
-  "attacks": ["chop"]
+  "attacks": ["chop"],
+  "death": "swoon"
  },
  "horde/brawler": {
   "idle": {"clip": "Idle_No", "lean": 6},
@@ -201,7 +214,8 @@
   "run": {"clip": "Sprint", "arms": "Sword_Idle", "arms_weight": 0.3, "lean": 6},
   "attacks": ["hack", "hook", "return"],
   "padding": 0.04,
-  "fists": true
+  "fists": true,
+  "death": "reel"
  },
  "horde/spearthrower": {
   "idle": {"clip": "Idle_No", "hold": "upright", "speed": 0.5, "lean": 4},
@@ -209,7 +223,8 @@
   "run": {"clip": "Jog_Fwd", "hold": "high", "lean": 4},
   "attacks": ["javelin"],
   "padding": 0.04,
-  "bulk": 0.04
+  "bulk": 0.04,
+  "death": "flung"
  },
  "horde/charger": {
   "idle": {"clip": "Zombie_Idle", "hold": "low", "lean": 2},
@@ -218,7 +233,8 @@
   "attacks": ["fell", "crush"],
   "two_handed": true,
   "padding": 0.06,
-  "bulk": 0.06
+  "bulk": 0.06,
+  "death": "topple"
  },
  "horde/drummer": {
   "idle": {"clip": "Idle", "hold": "drum", "speed": 1.2},
@@ -226,7 +242,8 @@
   "run": {"clip": "Jog_Fwd", "hold": "drum", "lean": -6, "speed": 0.95},
   "attacks": ["drumroll", "drumbeat"],
   "padding": 0.04,
-  "bulk": 0.03
+  "bulk": 0.03,
+  "death": "swoon"
  },
  "horde/ravager": {
   "idle": {"clip": "Crouch_Idle", "turn": {"Head": [-20, 0, 0]}},
@@ -235,15 +252,17 @@
   "attacks": ["dash", "spin", "leap"],
   "padding": 0.06,
   "bulk": 0.05,
-  "fists": true
+  "fists": true,
+  "death": "reel"
  },
  "horde/hurler": {
   "idle": {"clip": "Idle", "arms": "Walk_Carry", "lean": -6, "speed": 0.8},
   "ready": {"clip": "Idle_Shield", "arms": "Walk_Carry", "lean": -4},
   "run": {"clip": "Walk_Carry", "speed": 1.35, "lean": 10},
-  "attacks": ["heave"],
+  "attacks": ["hurl"],
   "padding": 0.06,
-  "bulk": 0.04
+  "bulk": 0.04,
+  "death": "crumple"
  },
  "covenant/commander": {
   "fists": true,

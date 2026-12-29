@@ -106,13 +106,17 @@ func _strike(rig: Rig, name: String, rest: Dictionary) -> Array:
 		var at := t * speed
 		if hit > 0.0:
 			at = lerpf(from, hit, pow(t / Cfg.ATTACK_POINT, 1.2)) if t < Cfg.ATTACK_POINT else hit + (t - Cfg.ATTACK_POINT) * speed
-		var pose := rig.sample(clip, minf(at, clip.length))
+		var pose := rig.sample(clip, maxf(0.0, clip.length - at) if s.get("backwards", false) else minf(at, clip.length))
 		if s.has("arms"):
 			var over := rig.clip(s["arms"])
 			pose = rig.blend(pose, rig.sample(over, clampf(at - hit + float(s["arms_hit"]), 0.0, over.length)), 1.0, UPPER)
 		if s.has("then") and at > clip.length:
 			pose = rig.sample(rig.clip(s["then"]), at - clip.length)
 		pose = rig.adjust(pose, s)
+		if s.has("twist"):
+			rig.twist(pose, float(s["twist"]) * smoothstep(0.0, 0.9, t))
+		if s.has("heaves"):
+			pose["heft"] = [_heave(t), 1.0 - smoothstep(Cfg.ATTACK_POINT + 0.15, Cfg.ATTACK_POINT + 0.5, t)]
 		if s.has("thrust"):
 			pose["hold"][2] = float(s["thrust"]) * _jab(t)
 		if s.has("to"):
@@ -127,6 +131,14 @@ func _strike(rig: Rig, name: String, rest: Dictionary) -> Array:
 			pose = rig.settle(pose, rest, smoothstep(length - SETTLE, length, t))
 		frames.append(pose)
 	return frames
+
+
+# Where a heaved load is, from between the shoulders in arm lengths: from the belly, up behind the head, away forwards.
+func _heave(t: float) -> Vector3:
+	var u := clampf(t / Cfg.ATTACK_POINT, 0.0, 1.0)
+	var thrown := Vector3(0, 0.55, 0.8)
+	var at := Vector3(0, -0.35, 0.75).bezier_interpolate(Vector3(0, 0.7, 0.9), Vector3(0, 1.3, -0.3), thrown, u)
+	return at.lerp(Vector3(0, -0.45, 0.75), smoothstep(Cfg.ATTACK_POINT, Cfg.ATTACK_POINT + 0.4, t))
 
 
 # How far a thrust is out: drawn back, driven home at the blow, held, then recovered.

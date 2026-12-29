@@ -162,6 +162,13 @@ func blend(a: Dictionary, b: Dictionary, weight: float, bones: Array) -> Diction
 	return out
 
 
+# Turns a whole pose about the vertical, so that bodies fall different ways.
+func twist(pose: Dictionary, degrees: float) -> void:
+	var turn := Quaternion(Vector3.UP, deg_to_rad(degrees))
+	pose["Hips"] = turn * pose["Hips"]
+	pose["hips"] = turn * (pose["hips"] as Vector3)
+
+
 func settle(a: Dictionary, rest: Dictionary, weight: float) -> Dictionary:
 	var out := blend(a, rest, weight, a.keys().filter(func(k: String) -> bool: return a[k] is Quaternion))
 	out["hips"] = (a["hips"] as Vector3).lerp(rest["hips"], weight)
@@ -303,6 +310,8 @@ func _pose(pose: Dictionary) -> void:
 		_set_basis(skeleton.find_bone("RightHand"), _hand_basis(forearm, _axes() * (pose["point"] as Vector3)))
 	elif pose.has("hold"):
 		_hold(pose["hold"][0], pose["hold"][1], pose["hold"][2])
+	if pose.has("heft"):
+		_heft(pose["heft"][0], pose["heft"][1])
 	if pose.has("free"):
 		_free(pose["free"][0])
 	if pose.has("cover"):
@@ -323,6 +332,25 @@ func _cover(at: Vector3, facing: Vector3, shove: float) -> void:
 	var hand := Basis(-up, out.cross(up), -out)
 	var centre := between + (_axes() * at + out * shove * SHOVE) * _arm_length("Left")
 	_reach("Left", centre - hand * (_grips["Left"] as Vector3), _axes() * Vector3(-0.7, -1.0, 0.0), hand)
+
+
+# Holds the load of the right hand between both palms, as far as `weight` asks.
+func _heft(at: Vector3, weight: float) -> void:
+	var between := (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+	var centre := between + _axes() * at * _arm_length("Right")
+	var reach := 0.17
+	for entry in held:
+		if entry[0] == "Right":
+			reach = entry[2][1].x * 0.8
+	for side in ["Left", "Right"]:
+		var out := _axes().x * (1.0 if side == "Right" else -1.0)
+		var fingers := (_axes() * Vector3(0, 0.75, 0.65)).normalized()
+		var hand := Basis(fingers.cross(-out), fingers, -out)
+		var arm := [side + "UpperArm", side + "LowerArm", side + "Hand"].map(func(b: String) -> int: return skeleton.find_bone(b))
+		var was := arm.map(func(b: int) -> Quaternion: return skeleton.get_bone_pose_rotation(b))
+		_reach(side, centre + out * reach - hand * (_grips[side] as Vector3), out - _axes().y * 0.6, hand)
+		for i in 3:
+			skeleton.set_bone_pose_rotation(arm[i], was[i].slerp(skeleton.get_bone_pose_rotation(arm[i]), weight))
 
 
 # Puts the empty left hand at `at`, from between the shoulders in arm lengths, the elbow out and the thumb up.
