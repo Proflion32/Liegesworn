@@ -49,13 +49,14 @@ void fragment() {
 	float glow = 0.0;
 	float mixed = 0.0;
 	if (style < 0.5) {
-		float ring = smoothstep(front - 0.26, front, along) * smoothstep(front + 0.03, front, along);
-		glow = (ring + (1.0 - smoothstep(0.0, front, along)) * 0.0 + smoothstep(front, 0.0, along) * 0.25 * mist) * left;
+		float ring = smoothstep(front - clamp(0.55 / reach, 0.1, 0.32), front, along) * smoothstep(front + 0.03, front, along);
+		glow = (ring * 1.3 + step(along, front) * (0.14 + 0.36 * mist) + rim) * smoothstep(1.0, 0.35, age);
 		mixed = ring;
 	} else if (style < 1.5) {
 		float open = step(along, front) * crack(r, a + PI, 11.0, 0.55);
 		float ring = smoothstep(front - 0.18, front, along) * smoothstep(front + 0.03, front, along);
-		glow = max(open * smoothstep(1.0, 0.55, age) * 1.3, ring * left);
+		glow = max(open * smoothstep(1.0, 0.6, age) * 1.6, max(ring, rim * 0.7) * smoothstep(1.0, 0.3, age));
+		glow = max(glow, step(along, front) * 0.22 * smoothstep(1.0, 0.5, age));
 		mixed = open * left;
 	} else if (style < 2.5) {
 		float open = step(along, front) * max(crack(r, a + PI, 7.0, 1.5), crack(r, a + PI + 0.4, 9.0, 1.9) * 0.7);
@@ -72,7 +73,7 @@ void fragment() {
 	} else if (style < 4.5) {
 		float crest = smoothstep(front - 0.3, front, along) * smoothstep(front + 0.05, front, along);
 		float torn = noise(vec2(p.y * reach * 5.0, along * 5.0 - age * 6.0));
-		glow = (crest * (0.6 + torn * 0.8) + smoothstep(front, front - 0.8, along) * torn * 0.25) * left;
+		glow = (crest * (0.8 + torn * 0.9) + step(along, front) * (0.18 + torn * 0.5) + rim * 0.8) * smoothstep(1.0, 0.35, age);
 		mixed = crest * torn;
 	} else if (style < 5.5) {
 		float moon = smoothstep(0.62, 0.58, r) * smoothstep(0.5, 0.54, length(p - vec2(0.2, -0.08)));
@@ -87,6 +88,9 @@ void fragment() {
 		glow = (rim * (0.55 + 0.25 * sin(TIME * 3.0 + a * 3.0)) + pow(mist, 2.0) * 0.75 * body) * min(age * 8.0, 1.0);
 		mixed = mist * mist;
 	}
-	ALBEDO = mix(tint.rgb, second.rgb, clamp(mixed, 0.0, 1.0)) * (1.0 + 0.7 * clamp(glow, 0.0, 1.0));
-	ALPHA = clamp(glow, 0.0, 1.0) * body * tint.a;
+	// Bright light over bright grass needs a darker bed to stand out from.
+	vec3 lit = mix(tint.rgb, second.rgb, clamp(mixed, 0.0, 1.0));
+	float strong = clamp(glow, 0.0, 1.0);
+	ALBEDO = mix(lit * lit * 0.55, lit * 1.4, smoothstep(0.15, 0.75, strong));
+	ALPHA = pow(strong, 0.7) * 0.82 * body * tint.a;
 }

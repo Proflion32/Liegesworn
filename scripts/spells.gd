@@ -111,7 +111,7 @@ func _land(look: Dictionary, shape: String, at: Vector3, dir: float, size: float
 	var tint := tints(look)
 	var kind: String = look["shape"]
 	var middle := at + (Vector3(cos(dir), 0, sin(dir)) * size * 0.5 if shape != "circle" else Vector3.ZERO)
-	_age(_draw_on_ground(tint, shape, at, dir, size, width, STYLES.get(kind, 0.0)), 1.5 if kind in ["quake", "axe", "roots"] else 0.85)
+	_age(_draw_on_ground(tint, shape, at, dir, size, width, STYLES.get(kind, 0.0)), 1.6 if kind in ["quake", "axe", "roots"] else 1.05)
 	_effects.light(middle + Vector3(0, 1.0, 0), tint[0], 4.5, size * 2.4, 0.4)
 	match kind:
 		"slash":

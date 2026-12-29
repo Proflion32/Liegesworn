@@ -428,7 +428,7 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), 3.4, 0.8)
 			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#ffd65a"), 26, 0.6, 1.3)
 		elif ev[0] == "built" and visuals.has(ev[1]):
-			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]] * 2.2, 0.9)
+			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]] * 1.5, 0.9)
 		elif ev[0] == "hit" and visuals.has(ev[1]):
 			_hit_fx(visuals[ev[1]], int(ev[2]), visuals.get(ev[3], {}), ev[4] == "magic", ev[5] == Sim.Hit.ATTACK)
 			if visuals[ev[1]]["team"] == my_team:
