@@ -26,11 +26,11 @@ class Prop(build_humans.Human):
         self.spec = {"unit": key, "colours": palette, "baked": True}
         self.names, self.rest, self.pieces = ["root"], np.eye(4)[None], Layers(self)
         self.layer = "Model"
-        self.painting = None
+        self.painting = self.shine = None
         self.sheet = 1024
 
-    def paint_over(self, name, grade):
-        """Starts from an existing model, with its texture passed through `grade`."""
+    def paint_over(self, name, grade, glow=None):
+        """Starts from an existing model, with its texture passed through `grade`; `glow` picks what shines out of it."""
         blob = open(os.path.join(self.source, name + ".glb"), "rb").read()
         size = struct.unpack("<I", blob[12:16])[0]
         doc = json.loads(blob[20:20 + size])
@@ -50,6 +50,8 @@ class Prop(build_humans.Human):
         tris = read(doc["meshes"][0]["primitives"][0]["indices"]).reshape(-1, 3).astype(int)
         image = Image.open(io.BytesIO(view(doc["images"][0]["bufferView"]))).convert("RGB")
         self.painting = Image.fromarray((np.clip(grade(np.asarray(image, float) / 255), 0, 1) * 255).astype(np.uint8))
+        if glow:
+            self.shine = Image.fromarray((np.clip(glow(np.asarray(image, float) / 255), 0, 1) * 255).astype(np.uint8))
         _, same = np.unique(pos.round(5), axis=0, return_inverse=True)
         face = np.cross(pos[tris[:, 1]] - pos[tris[:, 0]], pos[tris[:, 2]] - pos[tris[:, 0]])
         nrm = np.zeros_like(pos)
@@ -96,7 +98,7 @@ def write(prop, path):
         parts = [((layer == name) & ~painted, 0), ((layer == name) & painted, 1)]
         meshes.append({"name": name, "primitives": [primitive(*part) for part in parts if part[0].any()]})
     images = []
-    for i, sheet in enumerate(sheets + [prop.painting] * (prop.painting is not None)):
+    for i, sheet in enumerate(sheets + [im for im in (prop.painting, prop.shine) if im is not None]):
         out = io.BytesIO()
         if 0 < i < len(sheets):
             sheet = sheet.resize((prop.sheet // 2, prop.sheet // 2), Image.LANCZOS)
@@ -108,7 +110,9 @@ def write(prop, path):
         material.update(emissiveTexture={"index": 3}, emissiveFactor=[1, 1, 1])
     materials = [material]
     if prop.painting is not None:
-        materials.append({"pbrMetallicRoughness": {"baseColorTexture": {"index": len(images) - 1}, "metallicFactor": 0.0, "roughnessFactor": 0.95}})
+        materials.append({"pbrMetallicRoughness": {"baseColorTexture": {"index": len(sheets)}, "metallicFactor": 0.0, "roughnessFactor": 0.95}})
+    if prop.shine is not None:
+        materials[-1].update(emissiveTexture={"index": len(sheets) + 1}, emissiveFactor=[1, 1, 1])
     doc = {"asset": {"version": "2.0", "generator": "liegesworn build_props"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}],
            "nodes": [{"name": m["name"], "mesh": i} for i, m in enumerate(meshes)], "meshes": meshes, "materials": materials,
            "textures": [{"source": i} for i in range(len(images))], "images": images, "accessors": accessors, "bufferViews": views,

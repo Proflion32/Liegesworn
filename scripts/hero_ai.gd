@@ -14,8 +14,9 @@ const FIGHTERS := [Sim.Kind.LEVY, Sim.Kind.SOLDIER, Sim.Kind.SUMMON]
 const SHOP_TRIP_GOLD := 1500.0
 # From this time on a team gathers in one lane instead of holding all three.
 const GROUP_AT := 600.0
-const GROUP_LANE_TIME := 180.0
+const GROUP_LANE_TIME := 150.0
 const DEFEND_RANGE := 30.0
+const WINNING_EDGE := 2
 
 
 static func think(sim: Sim, e: Sim.Ent) -> void:
@@ -43,6 +44,8 @@ static func think(sim: Sim, e: Sim.Ent) -> void:
 	if _use_abilities(sim, e, foes, friends, hp):
 		return
 	if e.order == "cast":
+		return
+	if foes.is_empty() and sim.time > GROUP_AT and _press_home(sim, e):
 		return
 	if _mind_tower(sim, e):
 		return
@@ -293,6 +296,31 @@ static func _threat(sim: Sim, e: Sim.Ent) -> Vector2:
 				nearest = d
 				at = o.pos
 	return at
+
+
+# With two more heroes alive than the enemy, the whole team goes for the next building between it and victory.
+static func _press_home(sim: Sim, e: Sim.Ent) -> bool:
+	var edge := 0
+	var goal: Sim.Ent = null
+	var keep: Sim.Ent = null
+	for o: Sim.Ent in sim.ents.values():
+		if not o.alive:
+			continue
+		if o.kind == Sim.Kind.HERO:
+			edge += 1 if o.team == e.team else -1
+		elif o.team != 1 - e.team:
+			continue
+		elif o.kind == Sim.Kind.KEEP:
+			keep = o
+		elif o.kind == Sim.Kind.TOWER and o.lane == group_lane(sim) and (goal == null or o.pos.distance_to(e.pos) < goal.pos.distance_to(e.pos)):
+			goal = o
+	if edge < WINNING_EDGE or keep == null:
+		return false
+	goal = goal if goal != null else keep
+	e.target_id = goal.id if goal.pos.distance_to(e.pos) < FIGHT_RANGE else -1
+	e.order = "attack" if e.target_id >= 0 else "amove"
+	e.order_pos = goal.pos
+	return true
 
 
 static func group_lane(sim: Sim) -> String:
