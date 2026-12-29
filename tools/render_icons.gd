@@ -6,8 +6,8 @@ const Models = preload("res://scripts/models.gd")
 const SIZE := 256
 const OUT_SIZE := 128
 const OUT := "res://ui/icons/"
-const PROPS := {"ui/attack": "bastion/captain-sword.glb", "ui/weapons": "horde/brawler-axe.glb",
-	"ui/armor": "bastion/warden-shield.glb", "ui/rally": "bastion/banner.glb", "env/gold-mine": "env/gold-mine.glb",
+const PROPS := {"ui/weapons": "horde/brawler-axe.glb",
+	"ui/armor": "bastion/warden-shield.glb", "env/gold-mine": "env/gold-mine.glb",
 	"env/gold-sack": "env/gold-sack.glb"}
 const BUILDINGS := ["keep", "watchtower", "barracks", "supply", "workshop", "tower", "shrine"]
 
@@ -72,6 +72,10 @@ func _head(skel: Skeleton3D) -> Vector3:
 
 
 func _shoot(key: String, node: Node3D, portrait: bool, rig = null) -> void:
+	var wanted := Array(OS.get_cmdline_user_args())
+	if not wanted.is_empty() and not wanted.any(func(start: String) -> bool: return key.begins_with(start)):
+		node.free()
+		return
 	if _stage != null:
 		_stage.queue_free()
 	_stage = Node3D.new()

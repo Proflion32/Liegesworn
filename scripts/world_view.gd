@@ -9,6 +9,9 @@ const Graphics = preload("res://scripts/graphics.gd")
 const Missiles = preload("res://scripts/missiles.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Nature = preload("res://scripts/nature.gd")
+const BaseDressing = preload("res://scripts/base_dressing.gd")
+const Camps = preload("res://scripts/camps.gd")
+const Spells = preload("res://scripts/spells.gd")
 const BattleSound = preload("res://scripts/battle_sound.gd")
 const Ambience = preload("res://scripts/ambience.gd")
 
@@ -16,8 +19,6 @@ const WATCHTOWER_HEIGHT := 5.5
 const RING := preload("res://shaders/ring.gdshader")
 const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
-const DEATH_FALL := 0.45
-const DEATH_STAGGER := 0.15
 # When a rigged unit's death clip reaches the ground, and when corpses start to sink.
 const RIG_FALL := 1.2
 const SINK_AFTER := 1.8
@@ -30,6 +31,15 @@ const SELECTED_RING := Color("#9dffb8")
 const UNIT_STENCIL := 1
 const HURT_NUMBER := Color("#ff8a72")
 const BLOW_NUMBER := Color("#ffe9a8")
+const SPELL_NUMBER := Color("#cdb4ff")
+# Metres in one frame that no legs could cover.
+const BLINK := 2.6
+const TURN := 11.0
+const LEAN := 0.16
+const FLINCH := 0.2
+const THROWN := 3.0
+# How long blade and target stop dead when your hero's blow lands, in seconds.
+const HIT_STOP := 0.055
 const REVEAL_EVERY := 0.05
 signal hurt(id: int)
 # A blow landed on a unit whose numbers are worth showing.
@@ -44,10 +54,12 @@ var map: MapData
 var visuals := {}
 var missiles: Missiles
 var effects: Effects
+var spells: Spells
 var mats := {}
 var _env: Environment
 var _sun: DirectionalLight3D
 var nature: Nature
+var _bases := {}
 var my_hero_id := -1
 var _markers := []
 var _marker_mat: ShaderMaterial
@@ -75,14 +87,21 @@ func build(m: MapData) -> void:
 	_make_materials()
 	effects = Effects.new()
 	add_child(effects)
+	spells = Spells.new(effects)
+	spells.my_team = my_team
+	spells.shook.connect(func(at: Vector3, strength: float): shook.emit(at, strength))
+	add_child(spells)
 	missiles = Missiles.new(mats, effects)
 	missiles.landed.connect(_missile_landed)
 	add_child(missiles)
 	_build_environment()
 	nature = Nature.new(m)
 	add_child(nature)
-	_build_base_decor()
-	_build_camps()
+	for team in 2:
+		dress_base(team)
+		for at: Vector3 in _bases[team].fires:
+			ambience.add_fire(at)
+	add_child(Camps.new(nature, effects))
 	apply_graphics()
 
 
@@ -110,9 +129,9 @@ func _make_materials() -> void:
 
 func _build_environment() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#2f5590")
-	sky_mat.sky_horizon_color = Color("#a9c1dc")
-	sky_mat.ground_horizon_color = Color("#77775f")
+	sky_mat.sky_top_color = Color("#4a7fc0")
+	sky_mat.sky_horizon_color = Color("#c3d8ea")
+	sky_mat.ground_horizon_color = Color("#9fb4bf")
 	sky_mat.ground_bottom_color = Color("#2a2d22")
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_SKY
@@ -168,18 +187,12 @@ func apply_graphics() -> void:
 	nature.apply_graphics()
 
 
-func _build_base_decor() -> void:
-	for team in 2:
-		var b: Vector2 = Cfg.BASE_POS[team]
-		var away := (b - Vector2(map.w / 2.0, map.h / 2.0)).normalized()
-		for side in [-1.0, 1.0]:
-			var brazier := Models.fitted("env/brazier.glb", 1.2)
-			if brazier != null:
-				var bpos: Vector2 = b - away * 4.2 + away.orthogonal() * side * 3.6
-				brazier.position = Vector3(bpos.x, 0, bpos.y)
-				add_child(brazier)
-				effects.fire(brazier.position + Vector3(0, 1.05, 0), 1.0)
-				ambience.add_fire(brazier.position)
+# Gives a team's base its faction's furnishings, in place of any it had.
+func dress_base(team: int) -> void:
+	if _bases.has(team):
+		_bases[team].queue_free()
+	_bases[team] = BaseDressing.new(team, factions[team], nature, effects)
+	add_child(_bases[team])
 
 
 # A plain shape for a model that has not been fetched.
@@ -229,6 +242,7 @@ func _ring(root: Node3D, radius: float, color: Color, strength: float, notches :
 	ring.position.y = 0.05
 	ring.set_instance_shader_parameter("tint", color)
 	ring.set_instance_shader_parameter("strength", strength)
+	ring.set_instance_shader_parameter("radius", radius)
 	ring.set_instance_shader_parameter("notches", notches)
 	root.add_child(ring)
 	return ring
@@ -311,17 +325,6 @@ func make_struct(team: int, key: String) -> Node3D:
 	return root
 
 
-func _build_camps() -> void:
-	for camp in Cfg.CREEP_CAMPS:
-		var marker := Models.fitted("env/creep-camp.glb", 0.0, 2.2)
-		if marker == null:
-			return
-		var at: Vector2 = camp[0]
-		marker.position = Vector3(at.x, 0, at.y)
-		marker.rotation.y = _face_centre(at)
-		add_child(marker)
-
-
 func make_creep(key: String) -> Node3D:
 	var info: Dictionary = Cfg.CREEPS[key]
 	var model := _rigged(Models.CREATURES + key, info["height"])
@@ -382,6 +385,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		if v.is_empty():
 			v = _create_visual(id, kind, team, arr[i + 10], hero_info.get(id, []), Sim.SUB_KEYS[int(arr[i + 11])])
 			v["node"].position = Vector3(arr[i + 3], 0, arr[i + 4])
+			if kind == Sim.Kind.STRUCT:
+				_bases[team].make_way(v["node"].position, Cfg.STRUCT_SIZE[v["sub"]] / 2.0)
 			if kind == Sim.Kind.MINE:
 				v["node"].get_node("Body").rotation.y = _face_centre(Vector2(arr[i + 3], arr[i + 4])) + PI
 		v["target"] = Vector3(arr[i + 3], 0, arr[i + 4])
@@ -418,14 +423,14 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			if rig != null:
 				effects.swing(rig)
 		elif ev[0] == "cast" and visuals.has(ev[1]):
-			_cast_fx(visuals[ev[1]], Cfg.ability(ev[2]))
+			_strike_pose(visuals[ev[1]], Cfg.ability(ev[2]).get("look", {}).get("anim", "attack"))
 		elif ev[0] == "lvl" and visuals.has(ev[1]):
 			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), 3.4, 0.8)
 			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#ffd65a"), 26, 0.6, 1.3)
 		elif ev[0] == "built" and visuals.has(ev[1]):
-			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]] * 2.2, 0.9)
+			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), Cfg.STRUCT_SIZE[visuals[ev[1]]["sub"]] * 1.5, 0.9)
 		elif ev[0] == "hit" and visuals.has(ev[1]):
-			_hit_fx(visuals[ev[1]], int(ev[2]))
+			_hit_fx(visuals[ev[1]], int(ev[2]), visuals.get(ev[3], {}), ev[4] == "magic", ev[5] == Sim.Hit.ATTACK)
 			if visuals[ev[1]]["team"] == my_team:
 				hurt.emit(ev[1])
 		elif ev[0] == "splash":
@@ -434,6 +439,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 		elif ev[0] == "heal" and visuals.has(ev[1]):
 			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#8df5a8"), 14, 0.45)
 			effects.shockwave(visuals[ev[1]]["target"], Color("#8df5a8"), 2.0, 0.5)
+		spells.show_event(ev, visuals)
+	spells.show_zones(snap["zones"])
 	missiles.update(snap["projs"], visuals)
 
 
@@ -508,7 +515,7 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array, 
 		height = float(node.get_meta("height")) + 0.4
 	add_child(node)
 	var v := {"node": node, "rig": node.get_meta("rig") if node.has_meta("rig") else null, "kind": kind, "team": team, "target": Vector3.ZERO, "facing": 0.0,
-		"alive": true, "radius": radius, "height": height, "hp": 1.0, "max_hp": 1.0, "stun": false,
+		"alive": true, "radius": radius, "height": height, "hp": 1.0, "max_hp": 1.0, "stun": false, "flags": 0,
 		"lunge": 0.0, "death_t": -1.0, "id": id, "cls": cls, "sub": sub, "progress": 1.0}
 	if v["rig"] != null:
 		_outline(node.get_node("Body"), team == my_team, HERO_RING if id == my_hero_id else Cfg.TEAM_COLORS[my_team].lightened(0.25))
@@ -537,10 +544,11 @@ func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
 			mi.set_surface_override_material(i, own.get_meta(key))
 
 
-# Whether a building hides a spot on the map from a camera looking north.
+# Whether a building hides a spot on the map from a camera looking north. Only strangers get an opening: your own side
+# shows through as an outline.
 func _stands_before(building: Dictionary, at: Vector3) -> bool:
 	var off: Vector3 = building["node"].position - at
-	return off.z > 0.0 and off.z < float(building["radius"]) + float(building["height"]) * 0.8 and absf(off.x) < float(building["radius"]) + 0.6
+	return off.z > float(building["radius"]) * 0.6 and off.z < float(building["radius"]) + float(building["height"]) * 0.7 and absf(off.x) < float(building["radius"]) * 0.9
 
 
 # Tells the scenery which units are standing behind it, nearest to the middle of the screen first.
@@ -556,82 +564,112 @@ func _reveal(delta: float) -> void:
 		if not v["alive"] or not v["kind"] in MOBILE:
 			continue
 		var at: Vector3 = v["node"].position
-		if nature.covered(at) or buildings.any(func(b: Dictionary) -> bool: return _stands_before(b, at)):
+		if nature.covered(at) or v["team"] != my_team and buildings.any(func(b: Dictionary) -> bool: return _stands_before(b, at)):
 			var off := cam.unproject_position(at).distance_to(get_viewport().get_visible_rect().size / 2.0)
 			found.append([off - (2000.0 if v["id"] == my_hero_id or selected.has(v["id"]) else 0.0), at, float(v["height"])])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var spots := PackedVector4Array()
 	for f in found.slice(0, Nature.REVEALED):
 		var middle: Vector3 = f[1] + Vector3(0, f[2] * 0.42, 0)
-		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.62))
+		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.56))
 	nature.reveal(spots)
 
 
 func _process(delta: float) -> void:
-	var k := 1.0 - exp(-14.0 * delta)
 	for v in visuals.values():
-		var node: Node3D = v["node"]
-		var body: Node3D = node.get_node("Body")
-		if v["alive"]:
-			var to: Vector3 = v["target"]
-			var before := node.position
-			node.position = node.position.lerp(to, k)
-			var moved := before.distance_to(node.position)
-			v["speed"] = lerpf(v.get("speed", 0.0), moved / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
-			var moving: bool = v["speed"] > 0.35
-			if v["kind"] in MOBILE:
-				var f: float = v["facing"]
-				var yaw := atan2(-cos(f), -sin(f))
-				node.rotation.y = lerp_angle(node.rotation.y, yaw, k)
-				var t := Time.get_ticks_msec() / 1000.0
-				if v["rig"] != null:
-					_animate_rig(v, moving, moved, t, delta)
-				else:
-					var bob := (absf(sin(t * 9.0 + float(v["id"]))) * 0.08) if moving else 0.0
-					v["lunge"] = maxf(0.0, v["lunge"] - delta * 5.0)
-					var l: float = sin(v["lunge"] * PI) * 0.35
-					body.position = Vector3(0, bob, -l)
-					body.rotation.x = -l * 0.6
-				body.rotation.z = (sin(t * 30.0) * 0.08) if v["stun"] else 0.0
-				if v.get("hit_t", 0.0) > 0.0:
-					v["hit_t"] = maxf(0.0, v["hit_t"] - delta * 6.0)
-					var ht: float = v["hit_t"]
-					body.scale = Vector3(1.0 + 0.06 * ht, 1.0 - 0.09 * ht, 1.0 + 0.06 * ht)
-				var sack: Node3D = body.get_node_or_null("Sack")
-				if sack != null:
-					sack.visible = v["progress"] > 0.5
-			elif v["kind"] == Sim.Kind.STRUCT:
-				var built: float = clampf(v["progress"], 0.0, 1.0)
-				body.position.y = -(1.0 - built) * float(v["height"]) * 0.7
-				var scaffold: Node3D = node.get_node_or_null("Scaffold")
-				if scaffold != null:
-					scaffold.visible = built < 1.0
-		else:
-			v["death_t"] = v["death_t"] + delta
-			var dt2: float = v["death_t"]
-			var dust_was: int = v.get("dust", 0)
-			if v["kind"] in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]:
-				body.position.y = -minf(dt2 * 1.5, body.position.y + 6.0)
-				body.rotation.z = minf(dt2 * 0.2, 0.25)
-				if dt2 < 1.6 and int(dt2 / 0.3) > dust_was:
-					v["dust"] = int(dt2 / 0.3)
-					var spread := Vector3(randf_range(-1.0, 1.0), 0.2, randf_range(-1.0, 1.0)) * float(v["radius"])
-					effects.dust(node.position + spread, Color("#8d857a"), 12, 3.0, 0.9, 1.5)
-			else:
-				var fall := clampf((dt2 - DEATH_STAGGER) / DEATH_FALL, 0.0, 1.0)
-				if v["rig"] != null:
-					v["rig"].pose_dead()
-					fall = clampf(dt2 / RIG_FALL, 0.0, 1.0)
-				else:
-					body.rotation.x = PI / 2 * fall * fall
-				body.position.y = -maxf(0.0, dt2 - SINK_AFTER) * 0.6
-				if fall >= 1.0 and dust_was == 0:
-					v["dust"] = 1
-					effects.dust(node.position + Vector3(0, 0.12, 0), Color("#b8a888"), 8, 1.7, 0.35, 0.8, true)
-				if dt2 > 3.0:
-					node.visible = false
+		if not v["alive"]:
+			_fall(v, delta)
+		elif v["kind"] in MOBILE:
+			_move(v, delta)
+			spells.dress(v)
+		elif v["kind"] == Sim.Kind.STRUCT:
+			var built: float = clampf(v["progress"], 0.0, 1.0)
+			v["node"].get_node("Body").position.y = -(1.0 - built) * float(v["height"]) * 0.7
+			var scaffold: Node3D = v["node"].get_node_or_null("Scaffold")
+			if scaffold != null:
+				scaffold.visible = built < 1.0
 	_update_markers(delta)
 	_reveal(delta)
+
+
+func _move(v: Dictionary, delta: float) -> void:
+	var node: Node3D = v["node"]
+	var body: Node3D = node.get_node("Body")
+	var k := 1.0 - exp(-14.0 * delta)
+	var before := node.position
+	var leap: Dictionary = v.get("leap", {})
+	if leap.is_empty() and before.distance_to(v["target"]) > BLINK:
+		node.position = v["target"]
+	else:
+		node.position = before.lerp(v["target"], k)
+	var moved := before.distance_to(node.position)
+	v["speed"] = lerpf(v.get("speed", 0.0), minf(moved, BLINK) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	var yaw := atan2(-cos(v["facing"]), -sin(v["facing"]))
+	var turn := angle_difference(node.rotation.y, yaw)
+	node.rotation.y += turn * (1.0 - exp(-TURN * delta))
+	var moving: bool = v["speed"] > 0.35
+	var tilt := Vector3.ZERO
+	if moving:
+		tilt.z = clampf(turn * 0.35, -LEAN, LEAN)
+	if v["stun"]:
+		tilt.z += sin(Time.get_ticks_msec() / 1000.0 * 9.0) * 0.05
+		tilt.x += 0.1
+	v["hit_t"] = maxf(0.0, v.get("hit_t", 0.0) - delta * 5.0)
+	var push: Vector3 = v.get("push", Vector3.ZERO) * sin(float(v["hit_t"]) * PI) * FLINCH
+	tilt += Vector3(-push.z, 0, push.x)
+	body.rotation = body.rotation.lerp(tilt, 1.0 - exp(-18.0 * delta))
+	body.position.y = 0.0
+	if not leap.is_empty():
+		leap["t"] = minf(1.0, leap["t"] + delta / float(leap["secs"]))
+		body.position.y = 4.0 * float(leap["t"]) * (1.0 - float(leap["t"])) * float(leap["high"])
+		if leap["t"] >= 1.0:
+			v.erase("leap")
+	if v["rig"] != null:
+		_animate_rig(v, moving, moved, delta)
+	_veil(v, v["flags"] & Sim.Flag.HIDDEN)
+	var sack: Node3D = body.get_node_or_null("Sack")
+	if sack != null:
+		sack.visible = v["progress"] > 0.5
+
+
+# Hidden friends turn to mist, hidden enemies vanish.
+func _veil(v: Dictionary, hidden: bool) -> void:
+	if v.get("hidden", false) == hidden:
+		return
+	v["hidden"] = hidden
+	v["node"].visible = not hidden or v["team"] == my_team
+	for mi: MeshInstance3D in v["node"].get_node("Body").find_children("*", "MeshInstance3D", true, false):
+		mi.transparency = 0.6 if hidden else 0.0
+	v["hidden"] = hidden and v["team"] != my_team
+
+
+# What a unit or building does once it is dead: it drops where the blow sent it, or crumbles.
+func _fall(v: Dictionary, delta: float) -> void:
+	var node: Node3D = v["node"]
+	var body: Node3D = node.get_node("Body")
+	v["death_t"] = v["death_t"] + delta
+	var since: float = v["death_t"]
+	var dust_was: int = v.get("dust", 0)
+	if not v["kind"] in MOBILE:
+		body.position.y = -minf(since * 1.5, body.position.y + 6.0)
+		body.rotation.z = minf(since * 0.2, 0.25)
+		if since < 1.6 and int(since / 0.3) > dust_was:
+			v["dust"] = int(since / 0.3)
+			var spread := Vector3(randf_range(-1.0, 1.0), 0.2, randf_range(-1.0, 1.0)) * float(v["radius"])
+			effects.dust(node.position + spread, Color("#8d857a"), 12, 3.0, 0.9, 1.5)
+		return
+	var fallen := clampf(since / RIG_FALL, 0.0, 1.0)
+	if v["rig"] != null:
+		v["rig"].pose_dead()
+	else:
+		body.rotation.x = PI / 2 * fallen * fallen
+	node.position += node.global_basis * (v.get("push", Vector3.ZERO) as Vector3) * THROWN * maxf(0.0, 1.0 - since / 0.4) * delta
+	body.position.y = -maxf(0.0, since - SINK_AFTER) * 0.6
+	if fallen >= 1.0 and dust_was == 0:
+		v["dust"] = 1
+		effects.dust(node.position + Vector3(0, 0.12, 0), Color("#b8a888"), 8, 1.7, 0.35, 0.8, true)
+	if since > 3.0:
+		node.visible = false
 
 
 func _relation_color(v: Dictionary) -> Color:
@@ -688,43 +726,47 @@ func _marker(parent: Node3D, pos: Vector3, size: float, color: Color, arrows: fl
 	return mi
 
 
-func _animate_rig(v: Dictionary, moving: bool, moved: float, t: float, delta: float) -> void:
+func _animate_rig(v: Dictionary, moving: bool, moved: float, delta: float) -> void:
 	var rig = v["rig"]
-	v["lunge"] = maxf(0.0, v["lunge"] - delta / rig.attack_time)
+	v["held"] = maxf(0.0, v.get("held", 0.0) - delta)
+	rig.player.speed_scale = 0.05 if v["held"] > 0.0 else 1.0
+	v["lunge"] = maxf(0.0, v["lunge"] - delta * rig.player.speed_scale / rig.attack_time)
 	if v["lunge"] > 0.0:
 		rig.pose_attack()
 	elif moving:
 		v["ran"] = v.get("ran", float(v["id"])) + moved / float(v["height"])
 		rig.pose_run(v["ran"], float(v["speed"]) / float(v["height"]))
-	elif t - v.get("fight_t", -99.0) < 2.5:
+	elif Time.get_ticks_msec() / 1000.0 - v.get("fight_t", -99.0) < 2.5:
 		rig.pose_ready()
 	else:
 		rig.pose_idle()
 
 
-func _cast_fx(v: Dictionary, ability: Dictionary) -> void:
-	var at: Vector3 = v["target"]
-	if ability.get("look", {}).get("shape", "") == "quake":
-		var reach := 2.6
-		effects.shockwave(at, Color("#ffb14a"), reach * 2.6, 0.75, 1.0)
-		effects.dust(at + Vector3(0, 0.15, 0), Color("#b8a27c"), 26, reach * 2.2, 0.55, 1.1, true)
-		effects.sparks(at + Vector3(0, 0.3, 0), Color("#ffc066"), 30, 8.0, 0.55)
-		effects.light(at + Vector3(0, 1.0, 0), Color("#ffb14a"), 6.0, reach * 2.5, 0.4)
-		shook.emit(at, 0.7)
-	else:
-		effects.shockwave(at, Color("#a987ff"), 2.8, 0.45)
-		effects.motes(at + Vector3(0, 1.0, 0), Color("#b79bff"), 18, 0.5, 0.7)
-		effects.light(at + Vector3(0, 1.4, 0), Color("#a987ff"), 3.5, 5.0, 0.35)
+# Starts a unit's next strike, or its call when an ability is shouted rather than swung.
+func _strike_pose(v: Dictionary, manner: String) -> void:
+	v["fight_t"] = Time.get_ticks_msec() / 1000.0
+	if v["rig"] == null or manner in ["shout", "guard"]:
+		return
+	v["rig"].combo += 1
+	v["lunge"] = 1.0
+	if manner in ["attack", "slam"]:
+		effects.swing(v["rig"])
 
 
-func _hit_fx(v: Dictionary, amount: int) -> void:
-	v["hit_t"] = 1.0
+func _hit_fx(v: Dictionary, amount: int, by: Dictionary, magic: bool, attack: bool) -> void:
 	var at: Vector3 = v["node"].position + Vector3(0, float(v["height"]) * 0.55, 0)
-	var structure: bool = int(v["kind"]) in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]
-	var shown: bool = int(v["kind"]) == Sim.Kind.HERO or v["id"] == my_hero_id or selected.has(v["id"])
-	effects.hit(at, Color("#d6c7a1") if structure else Color("#ffe2a6"))
-	if shown:
-		struck.emit(v["id"], amount, HURT_NUMBER if v["team"] == my_team else BLOW_NUMBER)
+	var structure: bool = not v["kind"] in MOBILE
+	effects.hit(at, Color("#d6c7a1") if structure else Color("#c9b0ff") if magic else Color("#ffe2a6"))
+	if v["id"] == my_hero_id or by.get("id", -1) == my_hero_id or selected.has(by.get("id", -1)):
+		struck.emit(v["id"], amount, HURT_NUMBER if v["team"] == my_team else SPELL_NUMBER if magic else BLOW_NUMBER)
+	if structure:
+		return
+	v["hit_t"] = 1.0
+	if not by.is_empty() and by["id"] != v["id"]:
+		v["push"] = v["node"].global_basis.inverse() * (v["node"].position - by["node"].position).normalized()
+		if attack and (by["id"] == my_hero_id or v["id"] == my_hero_id) and by["node"].position.distance_to(v["node"].position) < 3.0:
+			by["held"] = HIT_STOP
+			v["held"] = HIT_STOP
 	if v["rig"] != null:
 		effects.flash(v["rig"])
 

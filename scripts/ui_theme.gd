@@ -2,6 +2,11 @@ extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
 
+const Cfg = preload("res://scripts/config.gd")
+const Items = preload("res://scripts/items.gd")
+
+const STAT_NAMES := {"hp": "health", "dmg": "damage", "armor": "armour", "resist": "spell guard", "power": "spell power", "haste": "attack speed",
+	"speed": "speed", "lifesteal": "life steal", "cdr": "shorter waits", "mana": "mana", "mana_regen": "mana a second", "hp_regen": "health a second"}
 const GOLD := Color("#e8b84a")
 const GOLD_DIM := Color("#8a6a2c")
 const PARCHMENT := Color("#f3e6c8")
@@ -11,7 +16,13 @@ const BOLD := preload("res://ui/fonts/AlegreyaSans-Bold.ttf")
 const TITLE := preload("res://ui/fonts/Cinzel.ttf")
 
 
+const BUTTONS := {"normal": "button", "hover": "button_hover", "pressed": "button_pressed", "disabled": "button_disabled"}
+# How much of a frame's rim keeps its size when it is stretched.
+const FRAME_EDGE := {"panel": 24, "trough": 8}
+
 static var _icons := {}
+static var _status_from := {}
+static var _frames := {}
 
 
 static func icon(key: String) -> Texture2D:
@@ -30,6 +41,64 @@ static func panel(border := GOLD_DIM, bg := INK, radius := 6, margin := 10) -> S
 	sb.set_content_margin_all(margin)
 	sb.shadow_color = Color(0, 0, 0, 0.55)
 	sb.shadow_size = 8
+	return sb
+
+
+# The picture of whatever puts status `id` on a unit, or nothing for one that needs no telling.
+static func status_icon(id: String) -> Texture2D:
+	if _status_from.is_empty():
+		for faction in Cfg.FACTION_KEYS:
+			for cls in Cfg.CLASS_KEYS:
+				var kit := Cfg.hero(faction, cls)
+				_note_statuses(kit["passive"], "%s/%s/passive" % [faction, cls])
+				for k in 4:
+					_note_statuses(kit["abilities"][k], "%s/%s/%d" % [faction, cls, k])
+		for key in Items.ALL:
+			_note_statuses(Items.ALL[key], "item/" + key)
+	return icon(_status_from[id]) if _status_from.has(id) else null
+
+
+static func _note_statuses(part: Variant, picture: String) -> void:
+	if part is Array:
+		for inner in part:
+			_note_statuses(inner, picture)
+	elif part is Dictionary:
+		if part.get("do", "") == "status" and not _status_from.has(part["id"]):
+			_status_from[part["id"]] = picture
+		for inner in part.values():
+			_note_statuses(inner, picture)
+
+
+static func heading(text: String, pixels := 15) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", title_font(600))
+	l.add_theme_font_size_override("font_size", pixels)
+	l.add_theme_color_override("font_color", GOLD)
+	return l
+
+
+# Makes a button the one to press.
+static func gild(button: Button) -> void:
+	button.add_theme_font_override("font", title_font(700))
+	button.add_theme_font_size_override("font_size", 20)
+	for state in ["normal", "pressed"]:
+		button.add_theme_stylebox_override(state, frame("gold", 8))
+	button.add_theme_stylebox_override("hover", frame("gold_hover", 8))
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, Color("#1c1206"))
+
+
+# A painted, stretchable frame from ui/frames (tools/art/ui_frames.py).
+static func frame(kind: String, margin := 10) -> StyleBoxTexture:
+	var key := "%s %d" % [kind, margin]
+	if _frames.has(key):
+		return _frames[key]
+	var sb := StyleBoxTexture.new()
+	_frames[key] = sb
+	sb.texture = load("res://ui/frames/%s.png" % kind)
+	sb.set_texture_margin_all(FRAME_EDGE.get(kind, 14))
+	sb.set_content_margin_all(margin)
 	return sb
 
 
@@ -55,21 +124,9 @@ static func build() -> Theme:
 	t.set_color("font_color", "Label", PARCHMENT)
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.85))
 
-	var normal := panel(GOLD_DIM, Color(0.13, 0.11, 0.09, 0.95), 4, 8)
-	normal.shadow_size = 0
-	var hover := normal.duplicate()
-	hover.border_color = GOLD
-	hover.bg_color = Color(0.2, 0.16, 0.11, 0.97)
-	var pressed := hover.duplicate()
-	pressed.bg_color = Color(0.3, 0.22, 0.12)
-	var disabled := normal.duplicate()
-	disabled.border_color = Color(0.3, 0.27, 0.22)
-	disabled.bg_color = Color(0.1, 0.09, 0.08, 0.8)
 	for cls in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", cls, normal)
-		t.set_stylebox("hover", cls, hover)
-		t.set_stylebox("pressed", cls, pressed)
-		t.set_stylebox("disabled", cls, disabled)
+		for state: String in BUTTONS:
+			t.set_stylebox(state, cls, frame(BUTTONS[state], 9))
 		t.set_stylebox("focus", cls, StyleBoxEmpty.new())
 		t.set_font("font", cls, BOLD)
 		t.set_color("font_color", cls, PARCHMENT)
@@ -77,8 +134,8 @@ static func build() -> Theme:
 		t.set_color("font_pressed_color", cls, GOLD)
 		t.set_color("font_disabled_color", cls, Color(1, 1, 1, 0.35))
 
-	var field := normal.duplicate()
-	field.bg_color = Color(0.05, 0.045, 0.04, 0.9)
+	var field := panel(GOLD_DIM, Color(0.05, 0.045, 0.04, 0.92), 4, 8)
+	field.shadow_size = 0
 	t.set_stylebox("normal", "LineEdit", field)
 	var field_focus := field.duplicate()
 	field_focus.border_color = GOLD
@@ -86,7 +143,7 @@ static func build() -> Theme:
 	t.set_color("font_color", "LineEdit", PARCHMENT)
 	t.set_color("caret_color", "LineEdit", GOLD)
 
-	t.set_stylebox("panel", "PanelContainer", panel())
+	t.set_stylebox("panel", "PanelContainer", frame("panel", 16))
 	t.set_stylebox("panel", "PopupMenu", panel(GOLD_DIM, Color(0.09, 0.08, 0.07, 0.98), 4, 6))
 	t.set_color("font_color", "PopupMenu", PARCHMENT)
 	t.set_color("font_hover_color", "PopupMenu", GOLD)
@@ -94,17 +151,12 @@ static func build() -> Theme:
 	hl.bg_color = Color(0.91, 0.72, 0.29, 0.18)
 	t.set_stylebox("hover", "PopupMenu", hl)
 
-	var tip := panel(GOLD, Color(0.07, 0.06, 0.05, 0.97), 4, 8)
-	tip.shadow_size = 4
-	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_stylebox("panel", "TooltipPanel", frame("plain", 12))
 	t.set_color("font_color", "TooltipLabel", PARCHMENT)
 	t.set_font("font", "TooltipLabel", BODY)
 	t.set_font_size("font_size", "TooltipLabel", 16)
 
-	var bar_bg := StyleBoxFlat.new()
-	bar_bg.bg_color = Color(0, 0, 0, 0.6)
-	bar_bg.set_corner_radius_all(3)
-	t.set_stylebox("background", "ProgressBar", bar_bg)
+	t.set_stylebox("background", "ProgressBar", frame("trough", 3))
 
 	t.set_stylebox("panel", "ItemList", field)
 	t.set_color("font_color", "ItemList", PARCHMENT)

@@ -242,8 +242,11 @@ class Creature:
             for c in range(2):
                 a, b = r * 3 + c, r * 3 + c + 1
                 faces += [(a, a + 3, b), (b, a + 3, b + 3)]
-        points = np.array(points)
-        soft = unit(vertex_normals(points, np.array(faces)) * 0.25 + normal)
+        points, faces = np.array(points), np.array(faces)
+        a, b, c = points[faces[0]]
+        if np.cross(b - a, c - a) @ up < 0:
+            faces = faces[:, ::-1]
+        soft = unit(vertex_normals(points, faces) * 0.25 + normal)
         self.add(points, faces, swatch, self.weights[vertex], soft, along, across)
 
     def coat(self, mask, count, length, width, swatch, **how):
@@ -689,9 +692,9 @@ CREATURES = {
                       cap=("stone", "#8c2f22", "#cf5638", "#f6b26a"), eye=("glow", "#e6a21a", "#ffd85a", "#fffbd8")), eye_glow="#ffcf4a"),
     "moonhind": dict(animal="Deer", eye=0.085, eye_kinds=["Eye_Lighter"], belly=0.7, socks=0.2, dress=dress_hind,
         shape=[bulk(0.04, "Neck"), grow("Head", 1.16)],
-        coat=dict(deep="#8691b8", mid="#c9d2e8", high="#f6f9ff", belly="#fffdf8", back="#a5b1d4"),
+        coat=dict(deep="#6f7ba6", mid="#a3b0d0", high="#d5def0", belly="#dcdce6", back="#8795c0"),
         marks=[dapples("#7fdcff", FLANK, 2.9, 0.8, 0.85)],
-        swatches=dict(lock=("lock", "#8f9bc2", "#ccd6ec", "#fbfdff"), pale=("lock", "#9fabcf", "#dfe6f6", "#ffffff"),
+        swatches=dict(lock=("lock", "#7683ae", "#aab7d6", "#dbe4f5"), pale=("lock", "#9fabcf", "#dfe6f6", "#ffffff"),
                       crystal=("glow", "#7fb0e8", "#c4ecff", "#ffffff"), eye=("glow", "#7fd8ff", "#d8f8ff", "#ffffff")), eye_glow="#c0f0ff"),
     "stonehide": dict(animal="Bull", eye=0.1, belly=0.3, socks=0.5, dress=dress_stonehide,
         shape=[bulk(0.1, "Torso", "Neck", "Back"), bulk(0.05, "Front", "BackLeg", "BackUpper"), grow("Head", 1.1)],

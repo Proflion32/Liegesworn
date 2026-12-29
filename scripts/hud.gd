@@ -6,28 +6,29 @@ const Keybinds = preload("res://scripts/keybinds.gd")
 const CommandCard = preload("res://scripts/command_card.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
 const WaitingScreen = preload("res://scripts/waiting_screen.gd")
+const HeroConsole = preload("res://scripts/hero_console.gd")
+const Shop = preload("res://scripts/shop.gd")
+const Scoreboard = preload("res://scripts/scoreboard.gd")
+const KillFeed = preload("res://scripts/kill_feed.gd")
 const UnitBars = preload("res://scripts/unit_bars.gd")
+const SoundMenu = preload("res://scripts/sound_menu.gd")
 const ControlsMenu = preload("res://scripts/controls_menu.gd")
 
-signal ability_pressed
 signal minimap_clicked(tile: Vector2, right: bool)
 signal leave_pressed
 
 var game
 var commander
 var card: CommandCard
-var hero_panel: PanelContainer
+var console: HeroConsole
+var shop: Shop
+var board: Scoreboard
+var feed: KillFeed
 var bars: UnitBars
 var minimap: Control
 var lbl_clock: Label
 var lbl_wave: Label
 var lbl_kills: Array = []
-var lbl_name: Label
-var lbl_stats: Label
-var hp_bar: ProgressBar
-var mana_bar: ProgressBar
-var xp_bar: ProgressBar
-var btn_q: Button
 var lbl_center: Label
 var end_panel: PanelContainer
 var pause_panel: PanelContainer
@@ -62,7 +63,7 @@ class Minimap extends Control:
 			return
 		if tex == null and game.world.nature.terrain_image != null:
 			tex = ImageTexture.create_from_image(game.world.nature.terrain_image)
-		draw_rect(Rect2(Vector2.ZERO, size).grow(2), Color(0, 0, 0, 0.8))
+		draw_style_box(Ui.frame("plain", 0), Rect2(Vector2.ZERO, size).grow(6))
 		if tex:
 			draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 		var s := size / Vector2(Cfg.MAP_W, Cfg.MAP_H)
@@ -109,34 +110,12 @@ func _ready() -> void:
 	game.world.struck.connect(bars.struck)
 	_build_match_bar()
 
-	hero_panel = PanelContainer.new()
-	hero_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	hero_panel.position = Vector2(12, -150)
-	hero_panel.custom_minimum_size = Vector2(330, 138)
-	hero_panel.tooltip_text = ("Right-click: move or attack\n%s + click: attack-move    %s: stop    %s: ability\n"
-		+ "%s: follow hero    %s: centre    Wheel: zoom    %s: menu\nKeys can be changed under Controls in the main menu.") % [
-		Keybinds.label("order_attack_move"), Keybinds.label("order_stop"), Keybinds.label("ability_q"),
-		Keybinds.label("cam_follow"), Keybinds.label("cam_center"), Keybinds.label("game_menu")]
-	add_child(hero_panel)
-	var vb := VBoxContainer.new()
-	hero_panel.add_child(vb)
-	lbl_name = Label.new()
-	lbl_name.add_theme_font_size_override("font_size", 18)
-	vb.add_child(lbl_name)
-	hp_bar = _bar(vb, Color("#22c55e"))
-	mana_bar = _bar(vb, Color("#3b82f6"))
-	xp_bar = _bar(vb, Color("#a855f7"))
-	xp_bar.custom_minimum_size.y = 8
-	lbl_stats = Label.new()
-	vb.add_child(lbl_stats)
-
-	btn_q = Button.new()
-	btn_q.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	btn_q.position = Vector2(-80, -98)
-	btn_q.custom_minimum_size = Vector2(160, 84)
-	btn_q.focus_mode = Control.FOCUS_NONE
-	btn_q.pressed.connect(func(): ability_pressed.emit())
-	add_child(btn_q)
+	if commander == null:
+		console = HeroConsole.new(game)
+		console.shop_pressed.connect(func(): shop.toggle())
+		add_child(console)
+	feed = KillFeed.new(game)
+	add_child(feed)
 
 	minimap = Minimap.new()
 	minimap.hud = self
@@ -172,9 +151,12 @@ func _ready() -> void:
 	lbl_end.add_theme_font_override("font", Ui.title_font(800))
 	lbl_end.add_theme_font_size_override("font_size", 40)
 	evb.add_child(lbl_end)
-	if commander != null:
-		hero_panel.visible = false
-		btn_q.visible = false
+	board = Scoreboard.new(game)
+	add_child(board)
+	if commander == null:
+		shop = Shop.new(game)
+		add_child(shop)
+	else:
 		card = CommandCard.new()
 		card.game = game
 		card.cmd = commander
@@ -190,7 +172,7 @@ func _ready() -> void:
 	_alert.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_alert.offset_left = -400
 	_alert.offset_right = 400
-	_alert.offset_top = -330 if commander != null else -200
+	_alert.offset_top = -330 if commander != null else -240
 	_alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_alert.add_theme_font_override("font", Ui.BOLD)
 	_alert.add_theme_font_size_override("font_size", 22)
@@ -218,7 +200,7 @@ func _show_alert(text: String) -> void:
 
 func _build_pause() -> void:
 	pause_panel = PanelContainer.new()
-	pause_panel.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD, Color(0.07, 0.06, 0.05, 0.97), 8, 24))
+	pause_panel.add_theme_stylebox_override("panel", Ui.frame("panel", 26))
 	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
 	pause_panel.offset_left = -170
 	pause_panel.offset_right = 170
@@ -236,7 +218,7 @@ func _build_pause() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Ui.GOLD)
 	vb.add_child(title)
-	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())], ["Graphics", Callable()],
+	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())], ["Sound", func(): add_child(SoundMenu.new())], ["Graphics", Callable()],
 			[_leave_text(), func(): leave_pressed.emit()]]:
 		var b := Button.new()
 		b.text = item[0]
@@ -268,6 +250,17 @@ func hide_waiting() -> void:
 		_waiting = null
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action("scoreboard"):
+		board.visible = event.is_pressed()
+		board.refresh()
+	elif event.is_action_pressed("shop") and shop != null:
+		shop.toggle()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
 func toggle_pause() -> void:
 	paused = not paused
 	pause_panel.visible = paused
@@ -275,7 +268,7 @@ func toggle_pause() -> void:
 
 func _build_match_bar() -> void:
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD_DIM, Ui.INK, 6, 6))
+	bar.add_theme_stylebox_override("panel", Ui.frame("panel", 10))
 	bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	bar.offset_left = -190
 	bar.offset_right = 190
@@ -320,20 +313,6 @@ func _build_match_bar() -> void:
 		hb.add_child(side)
 
 
-func _bar(parent: Control, col: Color) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.custom_minimum_size = Vector2(300, 16)
-	b.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = col
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.6)
-	b.add_theme_stylebox_override("fill", fill)
-	b.add_theme_stylebox_override("background", bg)
-	parent.add_child(b)
-	return b
-
-
 func refresh(snap: Dictionary) -> void:
 	var t := int(snap["time"])
 	var kills: Array = snap["kills"]
@@ -343,30 +322,13 @@ func refresh(snap: Dictionary) -> void:
 	for team in 2:
 		lbl_kills[team].text = str(kills[team])
 	var me: Array = game.hero_info.get(game.my_hero_id, [])
-	if me.size() > 14:
-		var cls: String = me[4]
-		var ab: Dictionary = Cfg.hero(game.factions[game.my_team], cls)["abilities"][0]
+	if not me.is_empty() and commander == null:
 		var v: Dictionary = game.world.visuals.get(game.my_hero_id, {})
-		var hp: float = v.get("hp", 0.0)
-		var max_hp: float = v.get("max_hp", 1.0)
-		lbl_name.text = "%s  -  %s  -  Lv %d" % [me[3], Cfg.HERO_CLASSES[cls]["name"], me[5]]
-		hp_bar.max_value = max_hp
-		hp_bar.value = hp
-		hp_bar.tooltip_text = "%d / %d HP" % [hp, max_hp]
-		mana_bar.max_value = maxf(1.0, me[10])
-		mana_bar.value = me[9]
-		xp_bar.max_value = maxf(1.0, me[7])
-		xp_bar.value = me[6]
-		lbl_stats.text = "HP %d/%d   Mana %d/%d   Gold %d   K/D %d/%d" % [hp, max_hp, me[9], me[10], me[8], me[13], me[14]]
-		var cd: float = me[11]
-		var ready_now: bool = cd <= 0.0 and float(me[9]) >= 60.0
-		btn_q.text = "[%s] %s\n%s" % [Keybinds.label("ability_q"), ab["name"], ("%.1fs" % cd) if cd > 0.0 else ("%d mana" % 60)]
-		btn_q.disabled = not ready_now
-		var respawn: float = me[12]
-		if not v.get("alive", true):
-			lbl_center.text = "You have fallen. Respawning in %ds" % int(ceil(respawn))
-		else:
-			lbl_center.text = ""
+		console.refresh(me, v)
+		shop.refresh()
+		lbl_center.text = "" if v.get("alive", true) else "You have fallen. Back in %d" % ceili(me[Sim.Hero.RESPAWN])
+	board.refresh()
+	feed.refresh()
 	var winner := int(snap["winner"])
 	if winner >= 0 and not end_panel.visible:
 		end_panel.visible = true

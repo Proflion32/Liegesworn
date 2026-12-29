@@ -28,7 +28,7 @@ func _init(leave_text: String) -> void:
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", Ui.panel(Ui.GOLD, Color(0.07, 0.06, 0.05, 0.97), 8, 28))
+	box.add_theme_stylebox_override("panel", Ui.frame("panel", 30))
 	centre.add_child(box)
 	var rows := VBoxContainer.new()
 	rows.custom_minimum_size = Vector2(480, 0)

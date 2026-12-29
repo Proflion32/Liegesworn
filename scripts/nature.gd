@@ -1,5 +1,6 @@
 extends Node3D
 
+const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Models = preload("res://scripts/models.gd")
 const Graphics = preload("res://scripts/graphics.gd")
@@ -28,6 +29,16 @@ const LEAF_TINTS := {
 # How far apart trunks stand, by kind.
 const SPACING := {"oak": 2.15, "pine": 1.55}
 const REVEALED := 24
+const CLEARED := 2.6
+# How many tiles of forest go on past the edge of the map.
+const BORDER := 12
+# Where grass starts to creep in from the side of a lane.
+const LANE_EDGE := 1.65
+const ANCIENT_OAK := Vector2(36, 48)
+# Samples a metre of the picture that tells how far each point is from the middle of a lane, and the most it can tell.
+const LANE_SAMPLES := 2
+const LANE_REACH := 4.0
+const HORIZON := preload("res://shaders/horizon.gdshader")
 
 var map: MapData
 var terrain_image: Image
@@ -43,6 +54,7 @@ func _init(m: MapData) -> void:
 	_build_terrain()
 	_build_plants()
 	_build_grass()
+	_build_horizon()
 
 
 func apply_graphics() -> void:
@@ -153,8 +165,37 @@ func _terrain_material(splat: Image, fallback: Image) -> Material:
 	sm.set_shader_parameter("grass_tex", tex["grass"])
 	sm.set_shader_parameter("sand_tex", tex["sand"])
 	sm.set_shader_parameter("cobble_tex", tex["cobble"])
+	sm.set_shader_parameter("lanes", ImageTexture.create_from_image(_lane_picture()))
+	sm.set_shader_parameter("lane_reach", LANE_REACH)
 	sm.set_shader_parameter("map_size", Vector2(map.w, map.h))
 	return sm
+
+
+func _lane_picture() -> Image:
+	var img := Image.create(map.w * LANE_SAMPLES, map.h * LANE_SAMPLES, false, Image.FORMAT_L8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var off := _lane_distance(Vector2(x + 0.5, y + 0.5) / LANE_SAMPLES)
+			img.set_pixel(x, y, Color(off / LANE_REACH, 0, 0))
+	return img
+
+
+func _build_horizon() -> void:
+	var ring := CylinderMesh.new()
+	ring.top_radius = 190.0
+	ring.bottom_radius = 190.0
+	ring.height = 62.0
+	ring.cap_top = false
+	ring.cap_bottom = false
+	ring.radial_segments = 64
+	var mat := ShaderMaterial.new()
+	mat.shader = HORIZON
+	var hills := MeshInstance3D.new()
+	hills.mesh = ring
+	hills.material_override = mat
+	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hills.position = Vector3(map.w / 2.0, 24.0, map.h / 2.0)
+	add_child(hills)
 
 
 func _multimesh(mesh: Mesh, transforms: Array, colors: Array, mat: Material, custom := false) -> MultiMeshInstance3D:
@@ -185,9 +226,15 @@ func _plant_spots() -> Dictionary:
 	for key in PLANTS:
 		spots[key] = []
 	var trunks := []
-	for y in map.h:
-		for x in map.w:
-			var t := map.tile_at(x, y)
+	var taken := _ancient_oaks(spots)
+	for y in range(-BORDER, map.h + BORDER):
+		for x in range(-BORDER, map.w + BORDER):
+			if Vector2i(x, y) in taken:
+				continue
+			var within := x >= 0 and y >= 0 and x < map.w and y < map.h
+			if not within and (x + y) % 2 != 0:
+				continue
+			var t := map.tile_at(x, y) if within else MapData.T_TREE
 			var at := Vector3(x + 0.5 + rng.randf_range(-0.25, 0.25), 0.0, y + 0.5 + rng.randf_range(-0.25, 0.25))
 			match t:
 				MapData.T_TREE:
@@ -199,15 +246,62 @@ func _plant_spots() -> Dictionary:
 					if gap > SPACING[key]:
 						trunks.append(at)
 						_plant(spots, key, at, rng, rng.randf_range(0.78, 1.18))
-					elif gap > 0.9:
+					elif gap > 0.9 and within:
 						var roll := rng.randf()
 						_plant(spots, "bush" if roll < 0.72 else "stump" if roll < 0.8 else "mushrooms" if roll < 0.9 else "rocks", at, rng,
 							rng.randf_range(0.7, 1.15) * (0.55 if roll >= 0.9 else 1.0))
 				MapData.T_ROCK:
 					_plant(spots, "rocks" if rng.randf() < 0.6 else "boulder", at, rng, rng.randf_range(0.75, 1.25))
-				MapData.T_BUSH:
+				MapData.T_PATH:
+					var off := _lane_distance(Vector2(at.x, at.z))
+					if off > 1.5 and rng.randf() < 0.32:
+						_plant(spots, "boulder" if rng.randf() < 0.7 else "rocks", at, rng, rng.randf_range(0.08, 0.2))
+				MapData.T_BUSH when not _in_camp(at):
 					_plant(spots, "bush", at, rng, rng.randf_range(1.0, 1.35))
 	return spots
+
+
+static func _lane_distance(at: Vector2) -> float:
+	var off := INF
+	for lane in Cfg.LANES:
+		off = minf(off, MapData.distance_to_line(at, Cfg.LANE_PATHS[lane]))
+	return off
+
+
+# Two ancient oaks deep in the woods where nobody walks, one for each half of the map. Returns the tiles they take up.
+func _ancient_oaks(spots: Dictionary) -> Array:
+	var taken := []
+	for about: Vector2 in [ANCIENT_OAK, Vector2(map.w, map.h) - ANCIENT_OAK]:
+		var tile := _deepest_wood(about)
+		spots["oak"].append([Transform3D(Basis(Vector3.UP, 2.0).scaled(Vector3.ONE * 2.1), Vector3(tile.x + 0.5, 0, tile.y + 0.5)), Color(1.05, 1.0, 0.82)])
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				if MapData.blocks(map.tile_at(tile.x + dx, tile.y + dy)):
+					taken.append(tile + Vector2i(dx, dy))
+	return taken
+
+
+# The blocked tile near a spot with the most blocked ones round it.
+func _deepest_wood(about: Vector2) -> Vector2i:
+	var best := Vector2i(about)
+	var most := -1
+	for y in range(int(about.y) - 7, int(about.y) + 8):
+		for x in range(int(about.x) - 7, int(about.x) + 8):
+			if not MapData.blocks(map.tile_at(x, y)):
+				continue
+			var round := 0
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					round += int(MapData.blocks(map.tile_at(x + dx, y + dy)))
+			if round > most:
+				most = round
+				best = Vector2i(x, y)
+	return best
+
+
+# Nothing grows where a camp's creatures stand.
+func _in_camp(at: Vector3) -> bool:
+	return Cfg.CREEP_CAMPS.any(func(camp: Array) -> bool: return Vector2(at.x, at.z).distance_to(camp[0]) < CLEARED)
 
 
 func _plant(spots: Dictionary, key: String, at: Vector3, rng: RandomNumberGenerator, size: float) -> void:
@@ -219,19 +313,47 @@ func _plant(spots: Dictionary, key: String, at: Vector3, rng: RandomNumberGenera
 	spots[key].append([Transform3D(basis.scaled_local(Vector3(size, tall, size)), at), tint * rng.randf_range(0.9, 1.08)])
 
 
+# The near, far and shadow meshes of a plant, or nothing when its model has not been fetched.
+func _meshes(key: String) -> Dictionary:
+	var out := {}
+	var model := Models.instance(PLANTS[key][0])
+	if model != null:
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			out[String(mi.name)] = mi.mesh
+		model.free()
+	return out
+
+
+func _plant_material(key: String, mesh: Mesh) -> ShaderMaterial:
+	return _painted(mesh.surface_get_material(0), PLANTS[key][1], PLANTS[key][2], 1.0, mesh.get_aabb().end.y)
+
+
+# Stands a single plant or rock somewhere under `parent`.
+func place(parent: Node3D, key: String, where: Transform3D) -> void:
+	var meshes := _meshes(key)
+	if meshes.is_empty():
+		return
+	for kind in ["near", "shadow"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[kind]
+		mi.transform = where
+		if kind == "near":
+			mi.material_override = _plant_material(key, meshes[kind])
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		parent.add_child(mi)
+
+
 func _build_plants() -> void:
 	var spots := _plant_spots()
 	for key in PLANTS:
-		var model := Models.instance(PLANTS[key][0])
-		if model == null:
+		var meshes := _meshes(key)
+		if meshes.is_empty():
 			_primitive_plants(key, spots[key])
 			continue
-		var meshes := {}
-		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-			meshes[String(mi.name)] = mi.mesh
-		model.free()
 		var height: float = meshes["near"].get_aabb().end.y
-		var mat := _painted(meshes["near"].surface_get_material(0), PLANTS[key][1], PLANTS[key][2], 1.0, height)
+		var mat := _plant_material(key, meshes["near"])
 		var shade := ShaderMaterial.new()
 		shade.shader = SHADE
 		shade.set_shader_parameter("sway", PLANTS[key][1])
@@ -280,10 +402,13 @@ func _build_grass() -> void:
 			var tints := []
 			for y in range(cy, mini(cy + CHUNK, map.h)):
 				for x in range(cx, mini(cx + CHUNK, map.w)):
-					if map.tile_at(x, y) != MapData.T_GRASS:
+					var ground := map.tile_at(x, y)
+					if not ground in [MapData.T_GRASS, MapData.T_PATH]:
 						continue
 					for i in GRASS_PER_TILE:
 						var at := Vector3(x + rng.randf(), 0, y + rng.randf())
+						if ground == MapData.T_PATH and _lane_distance(Vector2(at.x, at.z)) < LANE_EDGE + rng.randf() * 0.5:
+							continue
 						var size := rng.randf_range(0.6, 1.25)
 						spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * rng.randf_range(0.7, 1.2), size)), at))
 						tints.append(FLOWERS[rng.randi() % FLOWERS.size()] if rng.randf() < 0.035 else Color(0, 0, 0, 0))

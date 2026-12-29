@@ -11,9 +11,7 @@ var _hint: Label
 
 
 func _ready() -> void:
-	var style := Ui.panel(Ui.GOLD)
-	style.bg_color.a = 1.0
-	add_theme_stylebox_override("panel", style)
+	add_theme_stylebox_override("panel", Ui.frame("panel", 20))
 	custom_minimum_size = Vector2(640, 620)
 	set_anchors_preset(Control.PRESET_CENTER)
 	offset_left = -320

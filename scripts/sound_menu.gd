@@ -11,9 +11,7 @@ var _sliders := {}
 
 
 func _ready() -> void:
-	var style := Ui.panel(Ui.GOLD)
-	style.bg_color.a = 1.0
-	add_theme_stylebox_override("panel", style)
+	add_theme_stylebox_override("panel", Ui.frame("panel", 20))
 	set_anchors_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH

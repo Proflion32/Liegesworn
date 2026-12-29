@@ -117,6 +117,8 @@ static func unit_model(key: String, height: float) -> Array:
 # Weapon files are named `<unit>-<kind>.glb`. Exported builds list imported resources with an `.import`
 # suffix, so the directory is read through ResourceLoader rather than DirAccess.
 static func weapons_of(key: String) -> Array:
+	if key.begins_with(CREATURES):
+		return []
 	var faction := key.get_slice("/", 0)
 	var unit := key.get_slice("/", 1)
 	var out := []

@@ -89,7 +89,7 @@ func _generate() -> void:
 		for x in w:
 			var c := Vector2(x + 0.5, y + 0.5)
 			for lane in Cfg.LANES:
-				var d := _dist_to_polyline(c, Cfg.LANE_PATHS[lane])
+				var d := distance_to_line(c, Cfg.LANE_PATHS[lane])
 				if d < 2.2:
 					tiles[y * w + x] = T_PATH
 				elif d < 3.6 and blocks(tiles[y * w + x]):
@@ -101,9 +101,10 @@ func _generate() -> void:
 				elif d2 < 12.0 and blocks(tiles[y * w + x]):
 					tiles[y * w + x] = T_GRASS
 
-	var clearings := [Vector3(52, 52, 3), Vector3(52, 31, 3), Vector3(52, 73, 3),
+	var clearings := [Vector3(52, 52, 3), Vector3(52, 31, 4), Vector3(52, 73, 4),
 		Vector3(38, 30, 3), Vector3(66, 74, 3), Vector3(30, 58, 3), Vector3(74, 46, 3),
-		Vector3(46, 62, 3), Vector3(58, 42, 3), Vector3(26, 44, 4.5), Vector3(78, 60, 4.5)]
+		Vector3(46, 62, 3), Vector3(58, 42, 3), Vector3(26, 44, 4.5), Vector3(78, 60, 4.5),
+		Vector3(44, 68, 3.6), Vector3(60, 36, 3.6), Vector3(27, 25, 3.8), Vector3(77, 79, 3.8), Vector3(44, 25, 3.8), Vector3(60, 79, 3.8)]
 	for cp in clearings:
 		for y in range(int(cp.y - cp.z), int(cp.y + cp.z) + 1):
 			for x in range(int(cp.x - cp.z), int(cp.x + cp.z) + 1):
@@ -237,7 +238,7 @@ static func _resample(points: Array, step: float) -> PackedVector2Array:
 	return out
 
 
-static func _dist_to_polyline(p: Vector2, points: Array) -> float:
+static func distance_to_line(p: Vector2, points: Array) -> float:
 	var best := INF
 	for i in range(1, points.size()):
 		var a: Vector2 = points[i - 1]

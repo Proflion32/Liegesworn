@@ -6,6 +6,9 @@ const Models = preload("res://scripts/models.gd")
 # and the motes in the air.
 
 const SHOCKWAVE := preload("res://shaders/shockwave.gdshader")
+const FLAME := preload("res://shaders/flame.gdshader")
+const EMBER := [Color("#fff0a8"), Color("#ff8f24"), Color("#b52a08")]
+const LANTERN := [Color("#f0fff8"), Color("#5fe8d2"), Color("#157a78")]
 const TRAIL := preload("res://shaders/trail.gdshader")
 const SPARKS := 48
 const LIGHTS := 8
@@ -26,6 +29,9 @@ var _shock_mat: ShaderMaterial
 var _trail_mat: ShaderMaterial
 var _flash_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D
+var _star_mat: StandardMaterial3D
+var _shard_mat: StandardMaterial3D
+var _flame_mat: ShaderMaterial
 var _waves := []
 var _trails := []
 var _flashes := []
@@ -48,6 +54,14 @@ func _init() -> void:
 	_trail_mat = ShaderMaterial.new()
 	_trail_mat.shader = TRAIL
 	_glow_mat = _particle_material(BaseMaterial3D.BLEND_MODE_ADD)
+	_star_mat = _particle_material(BaseMaterial3D.BLEND_MODE_MIX)
+	_star_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_star_mat.albedo_texture = _star_texture()
+	_shard_mat = StandardMaterial3D.new()
+	_shard_mat.vertex_color_use_as_albedo = true
+	_shard_mat.roughness = 1.0
+	_flame_mat = ShaderMaterial.new()
+	_flame_mat.shader = FLAME
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -197,6 +211,21 @@ func shockwave(at: Vector3, color: Color, size: float, life: float, cracks := 0.
 	_waves.append({"node": mi, "t": 0.0, "life": life})
 
 
+# Glowing flecks to hang about a place for good.
+func haze(color: Color, reach: float) -> CPUParticles3D:
+	var p := _particles(14, 4.0, _quad(Vector2.ONE * 0.1), _glow_mat)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(reach, 0.7, reach)
+	p.direction = Vector3.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 0.1
+	p.initial_velocity_max = 0.35
+	p.gravity = Vector3.ZERO
+	p.scale_amount_curve = _curve([Vector2(0, 0), Vector2(0.3, 1), Vector2(0.7, 1), Vector2(1, 0)])
+	p.color = Color(color * 1.4, 0.9)
+	return p
+
+
 # Sparks for a spell to leave behind it in flight.
 func wake(tint: Color) -> CPUParticles3D:
 	var p := _particles(16, 0.35, _quad(Vector2.ONE * 0.2), _glow_mat)
@@ -223,35 +252,100 @@ func light(at: Vector3, color: Color, energy: float, reach: float, life: float) 
 	l["node"].visible = true
 
 
-# A lasting fire: flames, embers and a light that flickers.
-func fire(at: Vector3, size: float) -> void:
-	var flames := _particles(18, 0.7, _quad(Vector2.ONE * 0.55 * size), _glow_mat)
-	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	flames.emission_sphere_radius = 0.2 * size
-	flames.direction = Vector3.UP
-	flames.spread = 12.0
-	flames.initial_velocity_min = 0.7 * size
-	flames.initial_velocity_max = 1.5 * size
-	flames.gravity = Vector3.ZERO
-	flames.scale_amount_curve = _curve([Vector2(0, 0.7), Vector2(0.3, 1), Vector2(1, 0.1)])
-	flames.color_ramp = _ramp(Color(1.4, 0.75, 0.25, 0.75), Color(0.9, 0.15, 0.02, 0.0))
-	flames.position = at
-	add_child(flames)
-	var embers := _particles(6, 1.6, _quad(Vector2.ONE * 0.06), _glow_mat)
+# A lasting fire to put somewhere: painted flames, embers and a light that flickers. `colors` are its heart, body and tips.
+func fire(size: float, colors := EMBER) -> Node3D:
+	var hearth := Node3D.new()
+	for i in 3:
+		var card := MeshInstance3D.new()
+		card.mesh = _quad(Vector2(0.95, 1.5) * size * [1.0, 0.72, 0.62][i])
+		card.material_override = _flame_mat
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card.position = Vector3([0.0, -0.2, 0.22][i], [0.55, 0.36, 0.3][i], [0.0, 0.08, 0.12][i]) * size
+		card.set_instance_shader_parameter("heart", colors[0])
+		card.set_instance_shader_parameter("body", colors[1])
+		card.set_instance_shader_parameter("tip", colors[2])
+		card.set_instance_shader_parameter("seed", randf() * 40.0)
+		card.set_instance_shader_parameter("pace", 1.0 + 0.2 * i)
+		hearth.add_child(card)
+	var embers := _particles(6, 1.6, _quad(Vector2.ONE * 0.05), _glow_mat)
 	embers.direction = Vector3.UP
 	embers.spread = 25.0
 	embers.initial_velocity_min = 0.8
 	embers.initial_velocity_max = 1.8
 	embers.gravity = Vector3(0.4, 0.3, 0.2)
-	embers.color_ramp = _ramp(Color(2.0, 0.9, 0.3, 1.0), Color(1.0, 0.2, 0.0, 0.0))
-	embers.position = at
-	add_child(embers)
+	embers.color_ramp = _ramp(Color(colors[1] * 1.6, 1.0), Color(colors[2], 0.0))
+	hearth.add_child(embers)
 	var glow := OmniLight3D.new()
-	glow.light_color = Color("#ff9a45")
+	glow.light_color = colors[1].lerp(Color.WHITE, 0.25)
 	glow.omni_range = 6.0 * size
-	glow.position = at + Vector3(0, 0.7, 0)
-	add_child(glow)
+	glow.position.y = 0.7
+	hearth.add_child(glow)
 	_fires.append(glow)
+	return hearth
+
+
+# Chips of stone or root thrown up from the ground.
+func shards(at: Vector3, color: Color, amount: int, speed: float) -> void:
+	var chip := PrismMesh.new()
+	chip.size = Vector3(0.14, 0.22, 0.12)
+	var p := _particles(amount, 0.8, chip, _shard_mat)
+	p.direction = Vector3.UP
+	p.spread = 55.0
+	p.initial_velocity_min = speed * 0.5
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -14.0, 0)
+	p.angular_velocity_min = -500.0
+	p.angular_velocity_max = 500.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.5
+	p.scale_amount_curve = _curve([Vector2(0, 1), Vector2(0.7, 1), Vector2(1, 0)])
+	p.color = color
+	_fire_once(p, at + Vector3(0, 0.1, 0))
+
+
+# Flecks that keep rising from a patch of ground.
+func rising(color: Color, reach: float) -> CPUParticles3D:
+	var p := _particles(18, 1.4, _quad(Vector2.ONE * 0.14), _glow_mat)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(reach, 0.1, reach)
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.3
+	p.gravity = Vector3.ZERO
+	p.scale_amount_curve = _curve([Vector2(0, 0.2), Vector2(0.3, 1), Vector2(1, 0)])
+	p.color_ramp = _ramp(Color(color * 1.4, 1.0), Color(color, 0.0))
+	return p
+
+
+# Little stars that circle a stunned head.
+func stars(radius: float) -> Node3D:
+	var ring := Node3D.new()
+	for i in 4:
+		var star := MeshInstance3D.new()
+		star.mesh = _quad(Vector2.ONE * 0.3)
+		star.material_override = _star_mat
+		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		star.position = Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 4.0) * radius
+		ring.add_child(star)
+	var turn := ring.create_tween().set_loops()
+	turn.tween_property(ring, "rotation:y", TAU, 1.1).from(0.0)
+	return ring
+
+
+static func _star_texture() -> Texture2D:
+	var side := 48
+	var img := Image.create(side, side, true, Image.FORMAT_RGBA8)
+	for y in side:
+		for x in side:
+			var p := (Vector2(x, y) + Vector2.ONE * 0.5) / side * 2.0 - Vector2.ONE
+			var a := absf(fposmod(p.angle() + PI / 2.0 + TAU / 10.0, TAU / 5.0) - TAU / 10.0)
+			var edge := lerpf(0.9, 0.4, a / (TAU / 10.0))
+			var solid := clampf((edge - p.length()) * side * 0.4, 0.0, 1.0)
+			var rim := clampf((edge - 0.16 - p.length()) * side * 0.4, 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.45, 0.25, 0.05).lerp(Color(1.0, 0.86, 0.36), rim) * Color(1, 1, 1, 0) + Color(0, 0, 0, solid))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 # The glint of a blow.
@@ -342,6 +436,7 @@ func _process(delta: float) -> void:
 			l["node"].light_energy = float(l["energy"]) * pow(1.0 - float(l["t"]), 2.0)
 			l["node"].visible = l["t"] < 1.0
 	var now := Time.get_ticks_msec() / 1000.0
+	_fires = _fires.filter(func(glow) -> bool: return is_instance_valid(glow))
 	for i in _fires.size():
 		_fires[i].light_energy = 2.2 + sin(now * 11.0 + i * 2.0) * 0.25 + sin(now * 23.0 + i) * 0.2
 	for g in _glints:

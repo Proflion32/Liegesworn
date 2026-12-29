@@ -19,7 +19,8 @@ void vertex() {
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	ground = at.xz;
 	hidden = giving_way(at, CAMERA_POSITION_WORLD);
-	tint = mix(vec3(1.0), INSTANCE_CUSTOM.rgb, planted);
+	// A plant standing on its own has no tint of its own and reads as black here.
+	tint = dot(INSTANCE_CUSTOM.rgb, vec3(1.0)) > 0.0 ? INSTANCE_CUSTOM.rgb : vec3(1.0);
 	if (sway > 0.0) {
 		float lift = clamp(at.y / height, 0.0, 1.3);
 		float flutter = sin(TIME * 3.7 + dot(at, vec3(2.3, 1.7, 1.9))) * 0.3 * COLOR.r;
@@ -53,6 +54,7 @@ void fragment() {
 	float daylight = mix(1.0, COLOR.g, planted);
 	col *= mix(vec3(1.0), tint, max(leaf, 0.35)) * mix(vec3(0.62, 0.7, 0.86), vec3(1.0), daylight) * mix(0.7, 1.0, daylight);
 	ALBEDO = col * clouds(ground, TIME);
+	EMISSION = col * hidden * 0.42;
 	AO = daylight;
 	AO_LIGHT_AFFECT = 0.45;
 	BACKLIGHT = col * vec3(0.3, 0.34, 0.12) * leaf;

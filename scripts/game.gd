@@ -81,7 +81,6 @@ func setup(params: Dictionary) -> void:
 	hud.game = self
 	hud.commander = commander
 	add_child(hud)
-	hud.ability_pressed.connect(func(): cast_at_cursor(0))
 	hud.minimap_clicked.connect(_on_minimap)
 	world.shook.connect(rig.shake)
 	if commander != null:

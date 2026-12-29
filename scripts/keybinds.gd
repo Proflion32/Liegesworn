@@ -20,6 +20,7 @@ const ACTIONS := [
 	["item_6", "Hero", "Use item 6", [KEY_6]],
 	["recall", "Hero", "Return to base", [KEY_B]],
 	["shop", "Hero", "Shop", [KEY_P]],
+	["scoreboard", "General", "Scoreboard (hold)", [KEY_TAB]],
 	["order_stop", "Hero", "Stop", [KEY_H]],
 	["order_attack_move", "Hero", "Attack-move", [KEY_F]],
 	["card_1", "Commander card", "Card slot 1 (top row)", [KEY_Q]],
