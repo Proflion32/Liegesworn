@@ -3,29 +3,26 @@
 Original 3D fantasy strategy game, evolved from [Commanders' Arena](https://github.com/Proflion32/Commanders-Arena) in **Godot 4**.
 6v6 RTS / MOBA hybrid: each team has a Commander and five Heroes; destroy the enemy Keep.
 
-## Status: first playable core (milestone 1)
-- Procedural 104x104 map with three lanes, forests, bushes and base plazas (same generator rules as the original)
-- Keeps, 12 lane towers, auto-sent creep waves (5 levies per lane every 28 s)
-- 10 heroes (5 classes); you control one, bots fill the rest; levelling, gold, respawns, fountain healing
-- Wind in the trees and grass, drifting cloud shadows, firelight, weapon trails and ground-cracking slams, at three picture qualities
-- One ability per class: *Shockwave Slam* (melee classes) or *Arcane Bolt* (ranged classes)
-- Host-authoritative simulation at 20 Hz with 10 Hz snapshots; Solo vs bots, Host and Join (direct IP, port 7777)
-- 48 human units, each with its own outfit, weapons, moves and physics cloth; generated
-  keeps, watchtowers, base buildings, forests, rocks, painted terrain and arrows. Each team plays a faction
-  (`TEAM_FACTIONS` in `scripts/config.gd`): Oakhollow Crown, Emberhoof Clans or Lanternwake Circle
+## What is in it
+- Procedural 104x104 map with three lanes, forests, two landmarks and jungle camps held by nine kinds of beast
+- Three factions, each with five heroes, seven soldiers, its own buildings and base: Oakhollow Crown (shield wall), Emberhoof
+  Clans (momentum) and Lanternwake Circle (trickery). A team shares one faction and the two teams never play the same one
+- Every hero has a passive, three abilities and an ultimate, learned with skill points up to level 18; gold buys items at home
+- Keeps, 12 lane towers, and levies every 28 s that grow into siege troops as the match goes on
+- Host-authoritative simulation at 20 Hz with 10 Hz snapshots; ranked matches through Steam, custom games, practice against bots
+- Three picture qualities
 
 - Commanders (one per team; pick Commander in the menu, otherwise the AI commands): workers mine the gold mine and
-  raise buildings (Barracks, Supply Post, Workshop, Guard Tower, Shrine), the keep trains workers, barracks train four
-  faction soldiers (melee, ranged, tank, support), the workshop researches weapon and armour upgrades, supply caps the army.
+  raise buildings (Barracks, Supply Post, Workshop, Guard Tower, Shrine), the keep trains workers, barracks train six
+  faction soldiers (melee, ranged, tank, support, elite, siege), the workshop researches weapon and armour upgrades, supply caps the army.
   Full RTS control with a command card, selection panel, production queues, rally points and control groups
-
-Next: Steam lobbies, creep camps.
 
 ## Controls
 Every key can be rebound from **Controls** in the main menu (saved to `user://controls.cfg`).
 
-Hero: right-click move/attack, F + left-click attack-move, H stop, Q ability, WASD/arrows/screen edge pan,
-wheel zoom, C follow hero, Space centre, Esc menu. Minimap: left-click looks, right-click moves.
+Hero: right-click move/attack, F + left-click attack-move, H stop, Q W E R abilities
+(Ctrl + key learns), 1 to 6 items, P shop, B return to base, Tab scoreboard, arrows/screen edge pan, wheel zoom, C follow hero,
+Space centre, Esc menu. Minimap: left-click looks, right-click moves.
 
 Commander: left-click or drag to select (double-click selects all of a type on screen, Shift adds), right-click to
 move, attack, gather from the mine, help build or set a rally point. The command card uses a 3x4 grid on
@@ -58,9 +55,11 @@ Online play goes through Steam (the Spacewar test app, 480) with the GodotSteam 
 fetches into `addons/godotsteam` (`python tools/fetch_godotsteam.py` when running from source); direct IP host/join
 stays as a fallback. Ready-to-play Windows builds: they are on the repo's Releases page (unzip, run
 `Liegesworn.exe`). Run locally with Godot 4.5: open the folder in the editor and press Play, or
-`godot --headless --script res://tests/run_tests.gd` and `res://tests/matchmaking.gd` for the tests.
+`godot --headless --script res://tests/run_tests.gd` and `res://tests/matchmaking.gd` for the tests. `res://tests/balance.gd` plays bot matches between the
+factions and reports who wins.
 
-Layout: `scripts/sim.gd` (rules, host only), `scripts/map_data.gd` (map), `scripts/net.gd` (lobby/network),
+Layout: `scripts/sim.gd` (rules, host only), `scripts/abilities.gd` (plays the abilities, passives and items written as data in
+`scripts/kits/` and `scripts/items.gd`), `scripts/hero_ai.gd` (bot heroes), `scripts/map_data.gd` (map), `scripts/net.gd` (lobby/network),
 `scripts/game.gd` (match controller), `scripts/world_view.gd` (3D), `scripts/models.gd` (model loading and fitting),
 `scripts/rig_anim.gd` (unit animation), `scripts/cloth.gd` (capes, robes and hair), `shaders/terrain.gdshader`, `scripts/hud.gd`, `scripts/camera_rig.gd`,
 `scripts/menu.gd`, `scripts/commander.gd` (commander selection, orders, control groups), `scripts/command_card.gd`
