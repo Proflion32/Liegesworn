@@ -37,7 +37,7 @@ const HEROES := {
 		"name": "Aldric Vane", "title": "Captain of the Crown",
 		"blurb": "A duellist who waits for the blow, turns it, and answers.",
 		"tip": "When his blade goes up, stop hitting him and step back. The answer only reaches the length of a sword.",
-		"stats": {"hp": 1.02, "armor": 1.2},
+		"stats": {"hp": 0.99, "armor": 1.1},
 		"passive": {"name": "Drilled Hand", "desc": "Every third attack cuts deeper and leaves him behind a small shield.",
 			"on": "attack", "every": 3, "hit": [{"do": "damage", "amt": [14.0, 4.0], "ad": 0.15, "kind": "physical"}],
 			"self": [{"do": "shield", "amt": [14.0, 4.0], "time": 2.5}]},
@@ -70,7 +70,7 @@ const HEROES := {
 		"name": "Maren Fairweather", "title": "Huntmistress of Oakhollow",
 		"blurb": "Shoots from behind the wall and makes the ground before it cost dearly.",
 		"tip": "She has one step back. Make her use it, then go for her; her big shot is easy to walk out of.",
-		"stats": {"range": 1.04, "speed": 0.98},
+		"stats": {"range": 1.04, "speed": 0.98, "dmg": 0.95},
 		"passive": {"name": "Steady Aim", "desc": "Every fourth attack is a heavy bolt that hits harder and slows.",
 			"on": "attack", "every": 4, "hit": [{"do": "damage", "amt": [18.0, 5.0], "ad": 0.2, "kind": "physical"}, {"do": "slow", "pct": 0.2, "time": 1.0}]},
 		"abilities": [
@@ -101,7 +101,7 @@ const HEROES := {
 		"name": "Sir Brannoc", "title": "The Hearth Hammer",
 		"blurb": "The bigger the wound, the hotter he burns. Give him ground and he keeps it.",
 		"tip": "Finish him or leave him: half a fight only feeds him. Every hammer blow shows before it lands.",
-		"stats": {"hp": 1.03, "speed": 0.97},
+		"stats": {"hp": 0.99, "speed": 0.97},
 		"passive": {"name": "Banked Coals", "desc": "Brought low, he warms himself at the hearth and heals for 5 seconds. Once every 45 seconds.",
 			"on": "hurt", "below": 0.35, "cd": 45.0, "self": [{"do": "status", "id": "coals", "time": 5.0, "hot": {"amt": [18.0, 4.0]}, "stats": {"dr": 0.1}}]},
 		"abilities": [

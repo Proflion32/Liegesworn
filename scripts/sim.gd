@@ -476,7 +476,11 @@ func step() -> void:
 			_ai[team].think()
 
 	_builders.clear()
-	for e: Ent in ents.values():
+	# Whoever acts first in a tick has a small edge, so the order turns round every time.
+	var order := ents.values()
+	if tick % 2 == 1:
+		order.reverse()
+	for e: Ent in order:
 		e.attacked_this_tick = false
 		if e.kind == Kind.HERO:
 			_hero_upkeep(e, dt)

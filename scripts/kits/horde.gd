@@ -7,7 +7,7 @@ const HEROES := {
 		"name": "Borrgar", "title": "The Ox-Yoke",
 		"blurb": "Walks into the enemy line, bellows until everybody hits him, and gets harder with every blow.",
 		"tip": "Leave him alone: his hide only thickens while he is being hit, and he cannot catch a hero who walks away.",
-		"stats": {"hp": 1.0, "dmg": 0.95, "speed": 0.98, "armor": 0.8},
+		"stats": {"hp": 1.02, "dmg": 0.95, "speed": 0.98, "armor": 0.85},
 		"passive": {"name": "Thick Hide", "desc": "Every hit he takes hardens his skin for 4 seconds, up to 8 times.", "on": "hurt",
 			"self": [{"do": "status", "id": "hide", "time": 4.0, "max": 8, "stats": {"armor": [0.8, 0.1], "resist": [0.8, 0.1]}}]},
 		"abilities": [

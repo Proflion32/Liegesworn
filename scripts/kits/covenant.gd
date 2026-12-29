@@ -7,7 +7,7 @@ const HEROES := {
 		"name": "Orrowen", "title": "The Bellkeeper",
 		"blurb": "Steps out of thin air beside you and rings the bell that ends the conversation.",
 		"tip": "Walk out of the hush and hit him while his bell is quiet: he has little armour of his own.",
-		"stats": {"hp": 1.04, "armor": 0.85, "dmg": 0.95},
+		"stats": {"hp": 1.05, "armor": 0.95, "dmg": 0.95},
 		"passive": {"name": "Echo", "desc": "Whoever strikes him is moonmarked for 4 seconds, once every 5 seconds.", "on": "hurt", "cd": 5.0,
 			"hit": [{"do": "status", "id": "moonmark", "time": 4.0}]},
 		"abilities": [
@@ -41,7 +41,7 @@ const HEROES := {
 		"name": "Ysolde", "title": "The Crescent Veil",
 		"blurb": "One cut to mark you, one step to stand behind you, one more to take the mark back.",
 		"tip": "Stay in a group and keep a stun for her second step: she is all blade and no armour.",
-		"stats": {"hp": 1.02, "dmg": 1.03, "speed": 1.03},
+		"stats": {"hp": 1.08, "dmg": 1.05, "speed": 1.03},
 		"passive": {"name": "Gleaning", "desc": "Her attacks reap a moonmark for extra magic damage.", "on": "attack",
 			"hit": [{"do": "damage", "amt": [22.0, 6.0], "ad": 0.2, "kind": "magic", "if": "moonmark"}, {"do": "eat", "id": "moonmark"}]},
 		"abilities": [
@@ -137,7 +137,7 @@ const HEROES := {
 		"name": "Maelis", "title": "The Lantern Seer",
 		"blurb": "Lights the path for her friends and puts out the ground beneath everyone else.",
 		"tip": "Watch where the gate opened: she goes back there three seconds later. Wait for her.",
-		"stats": {"hp": 1.0, "mana": 1.08},
+		"stats": {"hp": 1.05, "mana": 1.08},
 		"passive": {"name": "Guiding Light", "desc": "Casting an ability mends the allies around her a little.", "on": "cast", "cd": 2.0,
 			"steps": [{"do": "area", "radius": 4.0, "who": "ally_hero", "hit": [{"do": "heal", "amt": [10.0, 2.0], "ap": 0.05}]}]},
 		"abilities": [

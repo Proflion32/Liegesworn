@@ -153,7 +153,7 @@ const UNIT_NAMES := {
 		"tank": "Violet Knight", "support": "Moon Mage", "elite": "Shadowblade", "siege": "Hexcaster"},
 }
 const SUPPORT_ROLE := {
-	"bastion": {"kind": "heal", "amount": 22.0, "desc": "Heals the most wounded ally nearby."},
+	"bastion": {"kind": "heal", "amount": 18.0, "desc": "Heals the most wounded ally nearby."},
 	"horde": {"kind": "warcry", "radius": 5.0, "bonus": 0.15, "desc": "Drums give nearby allies +15% damage."},
 	"covenant": {"kind": "arcane", "splash": 1.4, "desc": "Magic bolts ignore armour and splash nearby foes."},
 }
@@ -165,7 +165,7 @@ const ROLE_DESC := {
 	"siege": "Long-range splash, deals 2.5x damage to buildings.",
 }
 const FACTION_PERKS := {
-	"bastion": {"desc": "Hearthlight: buildings have +25% health.", "struct_hp": 1.25},
+	"bastion": {"desc": "Hearthlight: buildings have +15% health.", "struct_hp": 1.15},
 	"horde": {"desc": "Warpath: soldiers deal +7% damage.", "soldier_dmg": 1.07},
 	"covenant": {"desc": "Lanternstep: soldiers move 12% faster.", "soldier_speed": 1.12},
 }
