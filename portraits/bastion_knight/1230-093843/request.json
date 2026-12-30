@@ -1,0 +1,20 @@
+{
+  "name": "portraits/bastion_knight",
+  "prompt": "Polished hand-painted fantasy strategy game hero portrait of the same character as in the reference images, keeping the same costume, colours and proportions. Head and shoulders, head large and centred. Natural painterly brushwork, believable materials, warm key light from the upper left, coloured rim light. Simple dark softly blurred background. No text, no border, no frame. The character: a huge knight whose head is fully enclosed in a cylindrical blue-steel great helm, solid metal with one narrow black horizontal eye slit rimmed in gold, no face and no skin visible anywhere, massive cream and steel shoulder plates.",
+  "width": 768,
+  "height": 768,
+  "count": 4,
+  "seed": 40,
+  "refs": [
+    "portraits/refs/bastion_knight.png",
+    "portraits/refs/bastion_knight_wide.png"
+  ],
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    40,
+    41,
+    42,
+    43
+  ],
+  "errors": []
+}

@@ -1,0 +1,20 @@
+{
+  "name": "portraits/covenant_footsoldier",
+  "prompt": "Polished hand-painted fantasy strategy game hero portrait of the same character as in the reference images, keeping the same costume, colours and proportions. Head and shoulders, head large and centred. Natural painterly brushwork, believable materials, warm key light from the upper left, coloured rim light. Simple dark softly blurred background. No text, no border, no frame. The character: an empty hooded cloak with nobody inside: the deep blue-violet hood holds only pure black darkness and two small glowing teal eyes, no face, no nose, no mouth, no skin, violet scalloped mantle.",
+  "width": 768,
+  "height": 768,
+  "count": 4,
+  "seed": 40,
+  "refs": [
+    "portraits/refs/covenant_footsoldier.png",
+    "portraits/refs/covenant_footsoldier_wide.png"
+  ],
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    40,
+    41,
+    42,
+    43
+  ],
+  "errors": []
+}
