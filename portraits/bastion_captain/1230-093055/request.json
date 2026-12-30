@@ -1,0 +1,20 @@
+{
+  "name": "portraits/bastion_captain",
+  "prompt": "Polished hand-painted fantasy strategy game hero portrait of the same character as in the reference images, keeping the same costume, colours and proportions. Head and shoulders, face large and centred, looking slightly to one side with a confident expression. Natural painterly brushwork, believable skin, cloth and metal, warm key light from the upper left, coloured rim light. Simple dark softly blurred background. No text, no border, no frame. The character: a stern knight captain with a short brown beard, open silver helmet with a tall cream crest, silver plate, blue cape.",
+  "width": 768,
+  "height": 768,
+  "count": 4,
+  "seed": 11,
+  "refs": [
+    "portraits/refs/bastion_captain.png",
+    "portraits/refs/bastion_captain_wide.png"
+  ],
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    11,
+    12,
+    13,
+    14
+  ],
+  "errors": []
+}
