@@ -51,7 +51,8 @@ void fragment() {
 	}
 	vec3 col = texture(paint, UV).rgb;
 	float leaf = COLOR.r * planted;
-	float daylight = mix(1.0, COLOR.g, planted);
+	// Cut open, a plant shows its lit side rather than the dark within.
+	float daylight = mix(1.0, mix(COLOR.g, 1.0, smoothstep(0.1, 0.4, hidden)), planted);
 	col *= mix(vec3(1.0), tint, max(leaf, 0.35)) * mix(vec3(0.62, 0.7, 0.86), vec3(1.0), daylight) * mix(0.7, 1.0, daylight);
 	ALBEDO = col * clouds(ground, TIME);
 	EMISSION = col * hidden * 0.42;

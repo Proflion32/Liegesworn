@@ -7,7 +7,7 @@ const Ui = preload("res://scripts/ui_theme.gd")
 const IconSlot = preload("res://scripts/icon_slot.gd")
 const HeroConsole = preload("res://scripts/hero_console.gd")
 
-# The quartermaster's wares, by what they are good for. A click shows an item and what it is made of; a second click, a
+# The quartermaster's wares, by what they are good for. A click shows an item, its parts and what it goes into; a second click, a
 # right-click or the button buys it.
 
 const SHELVES := [["Attack", ["attack"]], ["Magic", ["magic"]], ["Guard", ["guard"]], ["Travel & team", ["potion", "speed", "team"]]]
@@ -17,6 +17,7 @@ var _tiles := {}
 var _chosen := "boots"
 var _words: RichTextLabel
 var _parts: HBoxContainer
+var _makes: HBoxContainer
 var _buy: Button
 var _note: Label
 
@@ -75,11 +76,10 @@ func _build_counter(body: Control) -> void:
 	body.add_child(counter)
 	_words = RichTextLabel.new()
 	_words.bbcode_enabled = true
-	_words.custom_minimum_size = Vector2(220, 190)
+	_words.custom_minimum_size = Vector2(220, 170)
 	counter.add_child(_words)
-	_parts = HBoxContainer.new()
-	_parts.custom_minimum_size = Vector2(0, 48)
-	counter.add_child(_parts)
+	_parts = _add_row(counter, "Made from")
+	_makes = _add_row(counter, "Builds into")
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	counter.add_child(gap)
@@ -92,6 +92,15 @@ func _build_counter(body: Control) -> void:
 	Ui.gild(_buy)
 	_buy.pressed.connect(_buy_chosen)
 	counter.add_child(_buy)
+
+
+func _add_row(counter: Control, title: String) -> HBoxContainer:
+	var block := VBoxContainer.new()
+	block.add_child(Ui.heading(title, 14))
+	var row := HBoxContainer.new()
+	block.add_child(row)
+	counter.add_child(block)
+	return row
 
 
 func toggle() -> void:
@@ -116,16 +125,22 @@ func _buy_chosen() -> void:
 func _choose(key: String) -> void:
 	_chosen = key
 	_words.text = HeroConsole.describe_item(key)
-	for old in _parts.get_children():
-		old.queue_free()
-	for part in Items.ALL[key].get("from", []):
-		var tile := IconSlot.new()
-		tile.custom_minimum_size = Vector2(44, 44)
-		tile.tex = Ui.icon("item/" + part)
-		tile.tooltip_text = Items.ALL[part]["name"]
-		tile.picked.connect(_picked.bind(part))
-		_parts.add_child(tile)
+	_fill(_parts, Items.ALL[key].get("from", []))
+	_fill(_makes, Items.ALL.keys().filter(func(other: String) -> bool: return key in Items.ALL[other].get("from", [])))
 	refresh()
+
+
+func _fill(row: HBoxContainer, keys: Array) -> void:
+	row.get_parent().visible = not keys.is_empty()
+	for old in row.get_children():
+		old.queue_free()
+	for key in keys:
+		var tile := IconSlot.new()
+		tile.custom_minimum_size = Vector2(40, 40)
+		tile.tex = Ui.icon("item/" + key)
+		tile.tooltip_text = Items.ALL[key]["name"]
+		tile.picked.connect(_picked.bind(key))
+		row.add_child(tile)
 
 
 func refresh() -> void:

@@ -19,10 +19,13 @@ const DANGER := Color("#ff5a3c")
 const HEAL := Color("#9df0a0")
 const PLAIN := {"color": "#e8dfc8", "shape": "ring"}
 const LIFT := 0.09
+# How strongly the spells of others on the player's side show, so that a big fight stays readable.
+const QUIET := 0.45
 
 signal shook(at: Vector3, strength: float)
 
 var my_team := 0
+var my_hero_id := -1
 var _effects: Effects
 var _ground: ShaderMaterial
 var _pillar: ShaderMaterial
@@ -50,8 +53,12 @@ static func look_of(code: int) -> Dictionary:
 	return Cfg.ability(code).get("look", PLAIN)
 
 
-static func tints(look: Dictionary) -> Array:
-	return [Color(look["color"]), Color(look.get("color2", look["color"]))]
+static func tints(look: Dictionary, strength := 1.0) -> Array:
+	return [Color(look["color"], strength), Color(look.get("color2", look["color"]))]
+
+
+func _strength(by: Dictionary) -> float:
+	return QUIET if not by.is_empty() and by["team"] == my_team and by["id"] != my_hero_id else 1.0
 
 
 # Shows one event of a snapshot, if it is about an ability.
@@ -89,30 +96,31 @@ static func _middle(v: Dictionary) -> Vector3:
 func _cast(v: Dictionary, look: Dictionary, wind_up: float) -> void:
 	if v.is_empty():
 		return
-	var tint := tints(look)
-	_effects.motes(_middle(v), tint[0], 14, 0.5, maxf(0.5, wind_up + 0.3))
+	var strength := _strength(v)
+	var tint := tints(look, strength)
+	_effects.motes(_middle(v), tint[0], int(14 * strength), 0.5, maxf(0.5, wind_up + 0.3))
 	_effects.light(_middle(v), tint[0], 2.8, 4.5, maxf(0.35, wind_up))
 	if look["shape"] in ["ring", "banner"]:
 		_stand_pillar(v["target"], tint, 0.75, 2.6, 0.7)
 
 
 func _area(by: Dictionary, look: Dictionary, shape: String, at: Vector3, dir: float, size: float, width: float, delay: float) -> void:
-	var tint := tints(look)
+	var strength := _strength(by)
 	if delay > 0.0:
 		var foe: bool = not by.is_empty() and by["team"] != my_team
-		var warning := _draw_on_ground([DANGER, tint[1]] if foe else tint, shape, at, dir, size, width, WARNING)
-		_age(warning, delay, func(): _land(look, shape, at, dir, size, width))
+		var warning := _draw_on_ground([DANGER, Color(look["color"])] if foe else tints(look, strength), shape, at, dir, size, width, WARNING)
+		_age(warning, delay, func(): _land(look, shape, at, dir, size, width, strength))
 	else:
-		_land(look, shape, at, dir, size, width)
+		_land(look, shape, at, dir, size, width, strength)
 
 
 # The moment an area takes effect.
-func _land(look: Dictionary, shape: String, at: Vector3, dir: float, size: float, width: float) -> void:
-	var tint := tints(look)
+func _land(look: Dictionary, shape: String, at: Vector3, dir: float, size: float, width: float, strength: float) -> void:
+	var tint := tints(look, strength)
 	var kind: String = look["shape"]
 	var middle := at + (Vector3(cos(dir), 0, sin(dir)) * size * 0.5 if shape != "circle" else Vector3.ZERO)
 	_age(_draw_on_ground(tint, shape, at, dir, size, width, STYLES.get(kind, 0.0)), 1.2 if kind in ["quake", "axe", "roots"] else 0.7)
-	_effects.light(middle + Vector3(0, 1.0, 0), tint[0], 4.5, size * 2.4, 0.4)
+	_effects.light(middle + Vector3(0, 1.0, 0), tint[0], 4.5 * strength, size * 2.4, 0.4)
 	match kind:
 		"slash":
 			_sweep(tint, at, dir, size, deg_to_rad(width) / 2.0 if shape == "cone" else PI * 0.9)
@@ -125,14 +133,14 @@ func _land(look: Dictionary, shape: String, at: Vector3, dir: float, size: float
 			_effects.dust(middle + Vector3(0, 0.1, 0), Color("#8a7a60"), 12, size, 0.4, 0.9, true)
 		"pillar", "banner":
 			_stand_pillar(middle, tint, size * (0.8 if shape == "circle" else 0.35), 4.6, 1.0)
-			_effects.motes(middle + Vector3(0, 0.3, 0), tint[1], 22, size * 0.6, 1.3)
+			_effects.motes(middle + Vector3(0, 0.3, 0), tint[1], int(22 * strength), size * 0.6, 1.3)
 		"smoke":
 			_effects.dust(middle + Vector3(0, 0.4, 0), tint[0].darkened(0.35), 16, size * 0.9, 0.7, 1.4)
 		"wave", "line", "cone", "beam":
 			_effects.dust(middle + Vector3(0, 0.15, 0), tint[0].lerp(Color("#b8a27c"), 0.6), 12, size * 0.8, 0.45, 0.8, true)
 			_effects.sparks(middle + Vector3(0, 0.4, 0), tint[1], 14, size * 1.4, 0.45)
 		"star", "lantern", "orb":
-			_effects.motes(middle + Vector3(0, 0.3, 0), tint[1], 26, size * 0.65, 1.2)
+			_effects.motes(middle + Vector3(0, 0.3, 0), tint[1], int(26 * strength), size * 0.65, 1.2)
 		_:
 			_effects.sparks(middle + Vector3(0, 0.5, 0), tint[0], 12, size * 1.6, 0.4)
 
@@ -243,7 +251,7 @@ func show_zones(rows: Array) -> void:
 		if not _zones.has(z[0]):
 			var look := look_of(z[1])
 			var tint := tints(look)
-			var patch := _draw_on_ground([DANGER.lerp(tint[0], 0.45), tint[1]] if z[2] != my_team else tint, z[3], Vector3(at.x, 0, at.z), z[6], z[7], z[8], LASTING)
+			var patch := _draw_on_ground([DANGER.lerp(tint[0], 0.45), tint[1]] if z[2] != my_team else tints(look, QUIET * 1.4), z[3], Vector3(at.x, 0, at.z), z[6], z[7], z[8], LASTING)
 			var motes := _effects.rising(tint[1], float(z[7]) * 0.7)
 			patch.add_child(motes)
 			_zones[z[0]] = {"node": patch, "age": 0.0}

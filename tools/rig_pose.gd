@@ -316,6 +316,19 @@ func _pose(pose: Dictionary) -> void:
 		_free(pose["free"][0])
 	if pose.has("cover"):
 		_cover(pose["cover"][0], pose["cover"][1], pose["cover"][2])
+	if pose.has("slack"):
+		_let_lie(pose["slack"])
+
+
+# Turns a loose hand until what it holds lies flat, its thinnest side up.
+func _let_lie(weight: float) -> void:
+	var model := skeleton.get_node_or_null("RightHeld/Model") as Node3D
+	if model == null:
+		return
+	var hand := skeleton.find_bone("RightHand")
+	var side := (skeleton.get_bone_global_pose(hand).basis * model.basis[Models.bounds(model).size.min_axis_index()]).normalized()
+	var up := Vector3.UP if side.y >= 0.0 else Vector3.DOWN
+	_turn(hand, Basis(Quaternion.IDENTITY.slerp(Quaternion(side, up), weight)))
 
 
 # Applies the corrections already found, so a weapon is cleared of the shield where it ends up.

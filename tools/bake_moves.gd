@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Bakes each unit's own idle, stance, run, attacks and death out of the shared clips, as tools/art/moves.json asks:
+# Bakes each unit's own idle, stance, run, attacks, abilities and death out of the shared clips, as tools/art/moves.json asks:
 #   godot --headless --path . -s tools/bake_moves.gd -- <out dir> [faction/unit ...]
 # Every frame is posed on the unit's rig and corrected before it is saved: hands close on what they hold, both hands
 # hold a long weapon, and weapons and shields are turned until they clear the body and the ground.
@@ -55,7 +55,9 @@ func _bake(key: String, recipe: Dictionary, out: String) -> void:
 	var rest := _sample(rig, ready, 0.0)
 	for i in recipe["attacks"].size():
 		_add(lib, rig, "Attack%d" % i, _strike(rig, recipe["attacks"][i], rest), false)
-	_add(lib, rig, "Death", _strike(rig, recipe.get("death", "fall"), {}), false)
+	for act in recipe.get("acts", {}):
+		_add(lib, rig, act, _strike(rig, recipe["acts"][act], rest), false)
+	_add(lib, rig, "Death", _strike(rig, recipe["death"], {}), false)
 	if recipe["attacks"].any(func(a: String) -> bool: return recipes["strikes"][a].has("looses")):
 		for name in lib.get_animation_list():
 			if not name.ends_with("~"):
@@ -113,6 +115,8 @@ func _strike(rig: Rig, name: String, rest: Dictionary) -> Array:
 		if s.has("then") and at > clip.length:
 			pose = rig.sample(rig.clip(s["then"]), at - clip.length)
 		pose = rig.adjust(pose, s)
+		if s.has("limp"):
+			pose["slack"] = smoothstep(0.5, 1.2, t)
 		if s.has("twist"):
 			rig.twist(pose, float(s["twist"]) * smoothstep(0.0, 0.9, t))
 		if s.has("heaves"):

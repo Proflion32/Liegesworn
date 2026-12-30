@@ -18,5 +18,5 @@ float giving_way(vec3 at, vec3 eye) {
 
 bool thinned(vec2 pixel, float amount) {
 	float grain = fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
-	return grain < amount * 0.96;
+	return grain < smoothstep(0.4, 0.62, amount);
 }

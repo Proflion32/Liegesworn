@@ -50,17 +50,17 @@ void fragment() {
 	float mixed = 0.0;
 	if (style < 0.5) {
 		float ring = smoothstep(front - clamp(0.55 / reach, 0.1, 0.32), front, along) * smoothstep(front + 0.03, front, along);
-		glow = (ring * 1.3 + step(along, front) * (0.14 + 0.36 * mist) + rim) * smoothstep(1.0, 0.35, age);
+		glow = (ring * 1.3 + step(along, front) * (0.05 + 0.2 * mist) + rim * 0.35) * smoothstep(1.0, 0.35, age);
 		mixed = ring;
 	} else if (style < 1.5) {
 		float open = step(along, front) * crack(r, a + PI, 11.0, 0.55);
 		float ring = smoothstep(front - 0.18, front, along) * smoothstep(front + 0.03, front, along);
-		glow = max(open * smoothstep(1.0, 0.6, age) * 1.6, max(ring, rim * 0.7) * smoothstep(1.0, 0.3, age));
-		glow = max(glow, step(along, front) * 0.22 * smoothstep(1.0, 0.5, age));
+		glow = max(open * smoothstep(1.0, 0.6, age) * 1.6, max(ring, rim * 0.3) * smoothstep(1.0, 0.3, age));
+		glow = max(glow, step(along, front) * 0.1 * smoothstep(1.0, 0.5, age));
 		mixed = open * left;
 	} else if (style < 2.5) {
 		float open = step(along, front) * max(crack(r, a + PI, 7.0, 1.5), crack(r, a + PI + 0.4, 9.0, 1.9) * 0.7);
-		glow = open * smoothstep(1.0, 0.7, age) + rim * 0.6 * left;
+		glow = open * smoothstep(1.0, 0.7, age) + rim * 0.3 * left;
 		mixed = 1.0 - along;
 	} else if (style < 3.5) {
 		vec2 q = p * reach * 1.5;
@@ -68,17 +68,17 @@ void fragment() {
 		vec2 off = fract(q) - 0.5 - (vec2(hash(cell), hash(cell + 9.0)) - 0.5) * 0.5;
 		float spark = max(0.0, 1.0 - (abs(off.x) * abs(off.y)) * 260.0 - length(off) * 2.1);
 		float born = hash(cell + 3.0) * 0.45;
-		glow = spark * step(born, age) * smoothstep(1.0, 0.6, age) * 1.5 * body + rim * left * 0.7;
+		glow = spark * step(born, age) * smoothstep(1.0, 0.6, age) * 1.5 * body + rim * left * 0.35;
 		mixed = spark;
 	} else if (style < 4.5) {
 		float crest = smoothstep(front - 0.3, front, along) * smoothstep(front + 0.05, front, along);
 		float torn = noise(vec2(p.y * reach * 5.0, along * 5.0 - age * 6.0));
-		glow = (crest * (0.8 + torn * 0.9) + step(along, front) * (0.18 + torn * 0.5) + rim * 0.8) * smoothstep(1.0, 0.35, age);
+		glow = (crest * (0.8 + torn * 0.9) + step(along, front) * (0.05 + torn * 0.3) + rim * 0.35) * smoothstep(1.0, 0.35, age);
 		mixed = crest * torn;
 	} else if (style < 5.5) {
 		float moon = smoothstep(0.62, 0.58, r) * smoothstep(0.5, 0.54, length(p - vec2(0.2, -0.08)));
 		float rays = pow(0.5 + 0.5 * cos(a * 12.0 + age * 2.0), 8.0) * smoothstep(0.62, 0.7, r);
-		glow = (moon + rays * 0.5 + rim) * min(age * 6.0, 1.0) * smoothstep(1.0, 0.5, age);
+		glow = (moon + rays * 0.5 + rim * 0.4) * min(age * 6.0, 1.0) * smoothstep(1.0, 0.5, age);
 		mixed = moon;
 	} else if (style < 6.5) {
 		float filled = step(form > 0.5 && form < 1.5 ? UV.x : along, age);
@@ -91,6 +91,6 @@ void fragment() {
 	// Bright light over bright grass needs a darker bed to stand out from.
 	vec3 lit = mix(tint.rgb, second.rgb, clamp(mixed, 0.0, 1.0));
 	float strong = clamp(glow, 0.0, 1.0);
-	ALBEDO = mix(lit * lit * 0.55, lit * 1.4, smoothstep(0.15, 0.75, strong));
+	ALBEDO = mix(lit * lit * 0.55, lit * 1.15, smoothstep(0.15, 0.75, strong));
 	ALPHA = pow(strong, 0.7) * 0.82 * body * tint.a;
 }

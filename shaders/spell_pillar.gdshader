@@ -15,5 +15,5 @@ void fragment() {
 	float strength = smoothstep(1.0, 0.0, up) * smoothstep(0.25, 0.75, stream + (1.0 - up) * 0.35) * mix(0.35, 1.0, facing);
 	float alive = min(age * 9.0, 1.0) * smoothstep(1.0, 0.45, age);
 	ALBEDO = mix(tint.rgb, second.rgb, stream) * strength * alive * 1.3;
-	ALPHA = strength * alive;
+	ALPHA = strength * alive * tint.a;
 }

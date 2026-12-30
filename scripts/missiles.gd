@@ -35,8 +35,8 @@ func _init(materials: Dictionary, effects: Effects) -> void:
 	mats = materials
 	_effects = effects
 	_orb = SphereMesh.new()
-	_orb.radius = 0.11
-	_orb.height = 0.22
+	_orb.radius = 0.07
+	_orb.height = 0.14
 	_orb.radial_segments = 12
 	_orb.rings = 6
 	_halo = QuadMesh.new()

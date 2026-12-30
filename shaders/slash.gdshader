@@ -19,5 +19,5 @@ void fragment() {
 	float torn = 0.65 + 0.35 * noise(vec2(a * 9.0, r * 26.0));
 	float fade = smoothstep(1.0, 0.6, age);
 	ALBEDO = mix(tint.rgb, vec3(1.0), smoothstep(0.86, 0.95, r) * 0.7) * 1.5 + second.rgb * 0.15;
-	ALPHA = blade * trail * torn * fade;
+	ALPHA = blade * trail * torn * fade * tint.a;
 }

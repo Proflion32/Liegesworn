@@ -60,7 +60,11 @@ var _env: Environment
 var _sun: DirectionalLight3D
 var nature: Nature
 var _bases := {}
-var my_hero_id := -1
+var my_hero_id := -1:
+	set(id):
+		my_hero_id = id
+		if spells != null:
+			spells.my_hero_id = id
 var _markers := []
 var _marker_mat: ShaderMaterial
 var _hover: MeshInstance3D
@@ -89,6 +93,7 @@ func build(m: MapData) -> void:
 	add_child(effects)
 	spells = Spells.new(effects)
 	spells.my_team = my_team
+	spells.my_hero_id = my_hero_id
 	spells.shook.connect(func(at: Vector3, strength: float): shook.emit(at, strength))
 	add_child(spells)
 	missiles = Missiles.new(mats, effects)
@@ -423,7 +428,7 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 			if rig != null:
 				effects.swing(rig)
 		elif ev[0] == "cast" and visuals.has(ev[1]):
-			_strike_pose(visuals[ev[1]], Cfg.ability(ev[2]).get("look", {}).get("anim", "attack"))
+			_strike_pose(visuals[ev[1]], Cfg.ability(ev[2]).get("look", {}).get("anim", "attack"), ev[5])
 		elif ev[0] == "lvl" and visuals.has(ev[1]):
 			effects.shockwave(visuals[ev[1]]["target"], Color("#ffd65a"), 3.4, 0.8)
 			effects.motes(visuals[ev[1]]["target"] + Vector3(0, 0.5, 0), Color("#ffd65a"), 26, 0.6, 1.3)
@@ -729,7 +734,8 @@ func _marker(parent: Node3D, pos: Vector3, size: float, color: Color, arrows: fl
 func _animate_rig(v: Dictionary, moving: bool, moved: float, delta: float) -> void:
 	var rig = v["rig"]
 	v["held"] = maxf(0.0, v.get("held", 0.0) - delta)
-	rig.player.speed_scale = 0.05 if v["held"] > 0.0 else 1.0
+	v["wind_up"] = maxf(0.0, v.get("wind_up", 0.0) - delta)
+	rig.player.speed_scale = 0.05 if v["held"] > 0.0 else v["wind_up_speed"] if v["wind_up"] > 0.0 else 1.0
 	v["lunge"] = maxf(0.0, v["lunge"] - delta * rig.player.speed_scale / rig.attack_time)
 	if v["lunge"] > 0.0:
 		rig.pose_attack()
@@ -742,15 +748,22 @@ func _animate_rig(v: Dictionary, moving: bool, moved: float, delta: float) -> vo
 		rig.pose_idle()
 
 
-# Starts a unit's next strike, or its call when an ability is shouted rather than swung.
-func _strike_pose(v: Dictionary, manner: String) -> void:
+# Starts a unit's next strike, or its own gesture for an ability that is shouted, braced or leapt. A blow is drawn back for
+# as long as the ability takes to cast.
+func _strike_pose(v: Dictionary, manner: String, wind_up: float) -> void:
 	v["fight_t"] = Time.get_ticks_msec() / 1000.0
-	if v["rig"] == null or manner in ["shout", "guard"]:
+	var rig = v["rig"]
+	if rig == null:
 		return
-	v["rig"].combo += 1
+	rig.act = manner.capitalize()
+	if manner in ["shout", "guard"] and not rig.player.has_animation(rig.act):
+		return
+	rig.combo += 1
 	v["lunge"] = 1.0
+	v["wind_up"] = wind_up
+	v["wind_up_speed"] = minf(1.0, Cfg.ATTACK_POINT / maxf(wind_up, 0.01))
 	if manner in ["attack", "slam"]:
-		effects.swing(v["rig"])
+		effects.swing(rig)
 
 
 func _hit_fx(v: Dictionary, amount: int, by: Dictionary, magic: bool, attack: bool) -> void:

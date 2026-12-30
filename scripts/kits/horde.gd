@@ -7,7 +7,7 @@ const HEROES := {
 		"name": "Borrgar", "title": "The Ox-Yoke",
 		"blurb": "Walks into the enemy line, bellows until everybody hits him, and gets harder with every blow.",
 		"tip": "Leave him alone: his hide only thickens while he is being hit, and he cannot catch a hero who walks away.",
-		"stats": {"hp": 1.02, "dmg": 0.95, "speed": 0.98, "armor": 0.85},
+		"stats": {"hp": 1.0, "dmg": 0.95, "speed": 0.98, "armor": 0.8},
 		"passive": {"name": "Thick Hide", "desc": "Every hit he takes hardens his skin for 4 seconds, up to 8 times.", "on": "hurt",
 			"self": [{"do": "status", "id": "hide", "time": 4.0, "max": 8, "stats": {"armor": [0.8, 0.1], "resist": [0.8, 0.1]}}]},
 		"abilities": [
@@ -73,7 +73,7 @@ const HEROES := {
 		"name": "Tikka", "title": "Sparkhand",
 		"blurb": "Never stands still: hot stones, hotter temper, and a hop that comes back with every kill.",
 		"tip": "She has little health and one hop. Catch her while it cools and she is done.",
-		"stats": {"hp": 0.88, "speed": 1.0, "dmg": 0.8},
+		"stats": {"hp": 0.87, "speed": 1.0, "dmg": 0.77},
 		"passive": {"name": "Hot Hands", "desc": "Every third stone sets its target on fire for 3 seconds.", "on": "attack", "every": 3,
 			"hit": [{"do": "status", "id": "scorched", "time": 3.0, "dot": {"amt": [7.0, 1.9], "ap": 0.08}}],
 			"look": {"color": "#fb923c", "shape": "bolt"}},
@@ -108,7 +108,7 @@ const HEROES := {
 		"name": "Grosk", "title": "Ironmaw",
 		"blurb": "Slow hands, terrible weight: he hauls one enemy out of the line and drops the mountain on them.",
 		"tip": "Watch the maul. Everything he does is slow enough to step out of.",
-		"stats": {"hp": 1.03, "speed": 0.96, "dmg": 1.02, "atk_cd": 1.08},
+		"stats": {"hp": 1.03, "speed": 0.96, "dmg": 0.99, "atk_cd": 1.08},
 		"passive": {"name": "Rolling Stone", "desc": "Each ability he uses adds weight to his blows for 6 seconds, up to 3 times.", "on": "cast",
 			"self": [{"do": "status", "id": "weight", "time": 6.0, "max": 3, "stats": {"dmg": [7.0, 1.6], "speed": 0.03}}]},
 		"abilities": [
@@ -168,11 +168,11 @@ const HEROES := {
 const SOLDIERS := {
 	"melee": {"desc": "Swings faster the longer the fight goes on.",
 		"passive": {"name": "Worked Up", "desc": "Attacks raise attack speed for 3 seconds, up to 5 times.", "on": "attack",
-			"self": [{"do": "status", "id": "workedup", "time": 3.0, "max": 5, "stats": {"haste": 0.05}}]}},
-	"tank": {"desc": "A hammer that staggers: every fourth blow stuns for a moment.",
+			"self": [{"do": "status", "id": "workedup", "time": 3.0, "max": 5, "stats": {"haste": 0.045}}]}},
+	"tank": {"stats": {"hp": 0.97}, "desc": "A hammer that staggers: every fourth blow stuns for a moment.",
 		"passive": {"name": "Ringing Blow", "desc": "Every fourth attack stuns for 0.5 seconds.", "on": "attack", "every": 4, "hit": [{"do": "stun", "time": 0.5}]}},
 	"elite": {"desc": "Tears through a line, taking back life with each kill.",
 		"passive": {"name": "Next!", "desc": "A kill heals her and speeds her up for 3 seconds.", "on": "kill",
-			"self": [{"do": "heal", "max_hp": 0.12}, {"do": "status", "id": "next", "time": 3.0, "stats": {"speed": 0.25, "haste": 0.2}}]}},
+			"self": [{"do": "heal", "max_hp": 0.1}, {"do": "status", "id": "next", "time": 3.0, "stats": {"speed": 0.25, "haste": 0.2}}]}},
 }
 const SUMMONS := {}

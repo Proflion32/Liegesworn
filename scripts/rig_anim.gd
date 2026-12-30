@@ -22,6 +22,8 @@ var faction := ""
 var combo := 0
 var attacks := 0
 var attack_time := 0.5
+# The ability gesture to play in place of the next attack, if the unit has one: "Shout", "Guard" or "Leap".
+var act := ""
 # The file of the weapon in its right hand.
 var weapon := ""
 # Heights travelled per cycle, by clip, and in the gait now playing.
@@ -85,13 +87,14 @@ func pose_run(travelled: float, pace := INF) -> void:
 	player.seek(fposmod(travelled / stride, 1.0) * player.current_animation_length)
 
 
-# Starts the next attack of the combo and sets attack_time to how long it takes.
+# Starts the next attack of the combo, or the gesture asked for, and sets attack_time to how long it takes.
 func pose_attack() -> void:
 	if _swung == combo:
 		return
 	_swung = combo
-	var clip := "Attack%d" % (combo % attacks)
-	player.play(clip + ("~" if player.current_animation == clip else ""), ATTACK_FADE)
+	var clip := act if player.has_animation(act) else "Attack%d" % (combo % attacks)
+	act = ""
+	player.play(clip + ("~" if player.current_animation == clip and clip.begins_with("Attack") else ""), ATTACK_FADE)
 	attack_time = player.current_animation_length
 
 
