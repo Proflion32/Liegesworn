@@ -57,7 +57,7 @@ func _hero(grid: GridContainer, row: Array) -> void:
 	var tint: Color = Ui.GOLD if row[Sim.Hero.ID] == game.my_hero_id else Ui.PARCHMENT
 	var face := _tile(grid, Ui.icon(Models.hero_key(game.factions[row[Sim.Hero.TEAM]], row[Sim.Hero.CLS])), 38)
 	face.waits = row[Sim.Hero.RESPAWN]
-	face.face_on = Cfg.TEAM_DARK[row[Sim.Hero.TEAM]]
+	face.team_edge = Cfg.TEAM_DARK[row[Sim.Hero.TEAM]]
 	var who := _cell(grid, row[Sim.Hero.NAME], tint, 18)
 	who.custom_minimum_size = Vector2(170, 0)
 	for value in [row[Sim.Hero.LEVEL], row[Sim.Hero.KILLS], row[Sim.Hero.DEATHS], row[Sim.Hero.ASSISTS], int(row[Sim.Hero.DAMAGE_DONE])]:

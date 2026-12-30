@@ -75,7 +75,7 @@ func _add(cells: Array) -> void:
 func _face(row: Array) -> IconSlot:
 	var face := IconSlot.new()
 	face.tex = Ui.icon(Models.hero_key(game.factions[row[Sim.Hero.TEAM]], row[Sim.Hero.CLS]))
-	face.face_on = Cfg.TEAM_DARK[row[Sim.Hero.TEAM]]
+	face.team_edge = Cfg.TEAM_DARK[row[Sim.Hero.TEAM]]
 	face.custom_minimum_size = Vector2(34, 34)
 	return face
 

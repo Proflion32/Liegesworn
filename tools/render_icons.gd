@@ -44,7 +44,7 @@ func _init() -> void:
 func _render_all() -> void:
 	for faction in Cfg.FACTIONS:
 		var units: Dictionary = Cfg.FACTION_UNITS[faction]
-		var names: Array = units.values() + Models.HEROES[faction].values() + ["levy"]
+		var names: Array = units.values() + ["levy"]
 		for unit in names:
 			var made := Models.rigged_unit("%s/%s" % [faction, unit], 2.0)
 			if not made.is_empty():

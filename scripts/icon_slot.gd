@@ -6,7 +6,6 @@ const Ui = preload("res://scripts/ui_theme.gd")
 
 const PIP := Vector2(7, 5)
 const SPOKES := 40
-const FACE := Rect2(0.2, 0.18, 0.6, 0.6)
 
 # Emitted for clicks with either button.
 signal picked(button: int)
@@ -30,8 +29,8 @@ var ranks := 0
 # A point can be spent on it now.
 var can_learn := false
 var tip := ""
-# Portraits show the face over a ground of this colour.
-var face_on := Color(0, 0, 0, 0)
+# Heroes' portraits are edged in their team's colour.
+var team_edge := Color(0, 0, 0, 0)
 
 
 func _make_custom_tooltip(_text: String) -> Object:
@@ -67,12 +66,9 @@ func _draw() -> void:
 	var inner := r.grow(-3)
 	if tex != null:
 		var shade := Color(0.42, 0.4, 0.42, 0.75) if dim else Color(0.5, 0.6, 1.0) if lacks_mana else Color.WHITE
-		if face_on.a > 0.0:
-			draw_rect(inner, face_on.darkened(0.25))
-			draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.5)), Color(face_on.lightened(0.15), 0.5))
-			draw_texture_rect_region(tex, inner, Rect2(FACE.position * tex.get_size(), FACE.size * tex.get_size()), shade)
-		else:
-			draw_texture_rect(tex, inner, false, shade)
+		draw_texture_rect(tex, inner, false, shade)
+		if team_edge.a > 0.0:
+			draw_rect(inner.grow(-1), team_edge, false, 2.0)
 	elif text != "":
 		var pixels := int(size.y * 0.3)
 		draw_string(Ui.BOLD, Vector2(0, size.y * 0.5 + pixels * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, pixels, Color(Ui.PARCHMENT, 0.4 if dim else 0.9))

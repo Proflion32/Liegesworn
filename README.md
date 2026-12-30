@@ -64,7 +64,9 @@ Layout: `scripts/sim.gd` (rules, host only), `scripts/abilities.gd` (plays the a
 `scripts/rig_anim.gd` (unit animation), `scripts/cloth.gd` (capes, robes and hair), `shaders/terrain.gdshader`, `scripts/hud.gd`, `scripts/camera_rig.gd`,
 `scripts/menu.gd`, `scripts/commander.gd` (commander selection, orders, control groups), `scripts/command_card.gd`
 (commander interface), `scripts/commander_ai.gd`, `scripts/keybinds.gd` and `scripts/controls_menu.gd` (rebinding),
-`tests/run_tests.gd`. Interface icons in `ui/icons/` are rendered from the models with `tools/render_icons.gd`.
+`tests/run_tests.gd`. Interface icons in `ui/icons/` come from two places: units, buildings
+and creatures are rendered from the models with `tools/render_icons.gd`; abilities, items and hero portraits are painted by the `art` workflow from
+`tools/art/icons.json` and put in place with `tools/art/pick_icons.py`.
 
 ## Asset pipeline
 Units are built from Quaternius' CC0 character parts (`human-parts/` on the `assets` branch), then given weapons and moves:
