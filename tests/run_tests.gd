@@ -31,6 +31,9 @@ func _init() -> void:
 		if t != 2 and t != 3:
 			walk += 1
 	check(walk > 3000, "map has walkable ground (%d tiles)" % walk)
+	var turned := sim.map.tiles.duplicate()
+	turned.reverse()
+	check(turned == sim.map.tiles, "the map looks the same from both bases")
 	check(sim.map.towers.size() == 12, "12 lane towers (%d)" % sim.map.towers.size())
 	var p := sim.map.find_path(Cfg.BASE_POS[0], Cfg.BASE_POS[1])
 	check(p.size() > 0, "base-to-base path exists (%d waypoints)" % p.size())

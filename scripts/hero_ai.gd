@@ -324,7 +324,7 @@ static func _press_home(sim: Sim, e: Sim.Ent) -> bool:
 
 
 static func group_lane(sim: Sim) -> String:
-	return Cfg.LANES[int(sim.time / GROUP_LANE_TIME) % Cfg.LANES.size()]
+	return Cfg.LANES[(int(sim.time / GROUP_LANE_TIME) + sim.map.seed_value) % Cfg.LANES.size()]
 
 
 # Just behind the leading troops of the hero's lane.

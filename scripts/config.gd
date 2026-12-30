@@ -38,9 +38,12 @@ const LANES := ["top", "mid", "bot"]
 const LANE_PATHS := {
 	"top": [Vector2(20, 82), Vector2(17, 39), Vector2(17, 17), Vector2(39, 17), Vector2(82, 20)],
 	"mid": [Vector2(22, 82), Vector2(52, 52), Vector2(82, 22)],
-	"bot": [Vector2(22, 85), Vector2(65, 87), Vector2(87, 87), Vector2(87, 65), Vector2(85, 22)],
+	"bot": [Vector2(22, 84), Vector2(65, 87), Vector2(87, 87), Vector2(87, 65), Vector2(84, 22)],
 }
-const TOWER_FRACTIONS := [[0.24, 0.44], [0.76, 0.56]]
+# The lane that is to the red side what a lane is to the blue one.
+const MIRRORED_LANE := {"top": "bot", "mid": "mid", "bot": "top"}
+# Where a side's towers stand along each lane, counted from its own base.
+const TOWER_FRACTIONS := [0.24, 0.44]
 
 const AUTO_WAVE_FIRST := 12.0
 const AUTO_WAVE_INTERVAL := 28.0

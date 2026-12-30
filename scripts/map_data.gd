@@ -126,14 +126,18 @@ func _generate() -> void:
 				if tiles[y * w + x] == T_GRASS:
 					tiles[y * w + x] = T_BUSH
 
+	# Neither base may have the clearer roads: the map looks the same from both.
+	for i in tiles.size() / 2:
+		tiles[tiles.size() - 1 - i] = tiles[i]
+
 	for lane in Cfg.LANES:
 		lane_waypoints[lane] = _resample(Cfg.LANE_PATHS[lane], 3.0)
 
 	for lane in Cfg.LANES:
-		for team in 2:
-			for f in Cfg.TOWER_FRACTIONS[team]:
-				var p := point_along_lane(lane, f)
-				towers.append({"team": team, "lane": lane, "pos": Vector2(round(p.x), round(p.y))})
+		for f in Cfg.TOWER_FRACTIONS:
+			var p := point_along_lane(lane, f).round()
+			towers.append({"team": 0, "lane": lane, "pos": p})
+			towers.append({"team": 1, "lane": Cfg.MIRRORED_LANE[lane], "pos": Vector2(w, h) - p})
 
 	_build_astar()
 

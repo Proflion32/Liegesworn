@@ -245,7 +245,7 @@ func _init(map_seed: int = 1, slots: Array = [], teams: Array = Cfg.DEFAULT_FACT
 		_ai.append(CommanderAI.new(self, team) if commander_peer[team] == 0 else null)
 		var keep := _keep(team)
 		for i in Cfg.START_WORKERS:
-			var w := _spawn_worker(team, keep.pos.lerp(mine.pos, 0.45) + Vector2(i * 0.7 - 0.7, 0.5))
+			var w := _spawn_worker(team, keep.pos.lerp(mine.pos, 0.45) + Vector2(i * 0.7 - 0.7, 0.5) * (1.0 if team == 0 else -1.0))
 			w.task = "mine"
 			w.task_id = mine.id
 	for i in Cfg.CREEP_CAMPS.size():
@@ -763,7 +763,7 @@ func _spawn_camp(i: int) -> void:
 	var members: Array = Cfg.CAMP_TYPES[Cfg.CREEP_CAMPS[i][1]]
 	for j in members.size():
 		var c: Dictionary = Cfg.CREEPS[members[j]]
-		var at := home + Vector2.RIGHT.rotated(TAU * j / members.size()) * (0.0 if members.size() == 1 else 1.3)
+		var at := home + Vector2.from_angle(TAU * j / members.size() + PI * (i % 2)) * (0.0 if members.size() == 1 else 1.3)
 		var e := _add(Kind.CREEP, Cfg.CREEP_TEAM, at)
 		e.sub = members[j]
 		e.camp = i
