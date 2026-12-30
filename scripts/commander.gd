@@ -10,8 +10,7 @@ signal groups_changed
 
 const DOUBLE_TAP := 0.35
 const DRAG_PX := 6.0
-const UNIT_KINDS := [Sim.Kind.WORKER, Sim.Kind.SOLDIER]
-const BUILDING_KINDS := [Sim.Kind.KEEP, Sim.Kind.STRUCT]
+const TRAINERS := [Sim.Kind.KEEP, Sim.Kind.STRUCT]
 const PICKABLE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.WORKER, Sim.Kind.SOLDIER,
 	Sim.Kind.STRUCT, Sim.Kind.MINE, Sim.Kind.CREEP]
 
@@ -66,24 +65,25 @@ func unit_name(role: String) -> String:
 	return Cfg.UNIT_NAMES[faction()][role]
 
 
+func unit_icon(role: String) -> String:
+	return "%s/%s" % [faction(), Cfg.FACTION_UNITS[faction()][role]]
+
+
+static func _ground(v: Dictionary) -> Vector2:
+	return Vector2(v["target"].x, v["target"].z)
+
+
 func icon_key(v: Dictionary) -> String:
-	var fac: String = game.factions[v["team"]] if v["team"] in [0, 1] else ""
 	match int(v["kind"]):
-		Sim.Kind.WORKER, Sim.Kind.SOLDIER:
-			return "%s/%s" % [fac, Cfg.FACTION_UNITS[fac][v["sub"]]]
 		Sim.Kind.STRUCT:
-			return "%s/%s" % [fac, v["sub"]]
+			return "%s/%s" % [game.factions[v["team"]], v["sub"]]
 		Sim.Kind.KEEP:
-			return fac + "/keep"
+			return game.factions[v["team"]] + "/keep"
 		Sim.Kind.TOWER:
-			return fac + "/watchtower"
+			return game.factions[v["team"]] + "/watchtower"
 		Sim.Kind.MINE:
 			return "env/gold-mine"
-		Sim.Kind.CREEP:
-			return "creatures/" + v["sub"]
-		Sim.Kind.HERO:
-			return Models.hero_key(fac, v["cls"])
-	return fac + "/levy"
+	return game.world.model_key(v)
 
 
 func display_name(v: Dictionary) -> String:
@@ -133,7 +133,7 @@ func _show_rally() -> void:
 		if _flag == null:
 			return
 		game.world.add_child(_flag)
-	var b := selected_of(BUILDING_KINDS)
+	var b := selected_of(TRAINERS)
 	_flag.visible = not b.is_empty() and rallies.has(b[0])
 	if _flag.visible:
 		_flag.position = rallies[b[0]]
@@ -158,7 +158,7 @@ func card() -> Array:
 	var slots := []
 	slots.resize(12)
 	slots.fill({})
-	var units := selected_of(UNIT_KINDS)
+	var units := selected_of(Sim.UNIT_KINDS)
 	if not units.is_empty():
 		var workers := selected_of([Sim.Kind.WORKER])
 		slots[0] = _act("Move", "ui/move", "Move to a point without fighting.", func(): _set_mode("move"))
@@ -174,7 +174,7 @@ func card() -> Array:
 				a["time"] = info["time"]
 				slots[4 + i] = a
 		return slots
-	var buildings := selected_of(BUILDING_KINDS)
+	var buildings := selected_of(TRAINERS)
 	if buildings.is_empty():
 		return slots
 	var first := vis(buildings[0])
@@ -205,24 +205,25 @@ func _act(title: String, icon: String, desc: String, run: Callable) -> Dictionar
 		"enabled": true, "reason": ""}
 
 
+func _refuse(act: Dictionary, reason: String) -> void:
+	act["enabled"] = false
+	act["reason"] = reason
+
+
 func _train_act(buildings: Array, role: String) -> Dictionary:
 	var info: Dictionary = Sim.unit_cost(role)
 	var desc: String = Cfg.WORKER["desc"] if role == "worker" else Cfg.soldier_desc(faction(), role)
-	var a := _act(unit_name(role), "%s/%s" % [faction(), Cfg.FACTION_UNITS[faction()][role]], desc,
-		func(): _train(buildings, role))
+	var a := _act(unit_name(role), unit_icon(role), desc, func(): _train(buildings, role))
 	a["cost"] = info["cost"]
 	a["time"] = info["time"]
 	a["supply"] = info["supply"]
 	var st := stats()
 	if gold() < info["cost"]:
-		a["enabled"] = false
-		a["reason"] = "Not enough gold"
+		_refuse(a, "Not enough gold")
 	elif _shortest_queue(buildings) < 0:
-		a["enabled"] = false
-		a["reason"] = "Queue full"
+		_refuse(a, "Queue full")
 	elif int(st[1]) + int(info["supply"]) > int(st[2]):
-		a["enabled"] = false
-		a["reason"] = "Supply limit reached (%d/%d). Build a Supply Post." % [st[1], st[2]] if int(st[2]) < Cfg.MAX_SUPPLY else "Army at the maximum supply of %d." % Cfg.MAX_SUPPLY
+		_refuse(a, "Supply limit reached (%d/%d). Build a Supply Post." % [st[1], st[2]] if int(st[2]) < Cfg.MAX_SUPPLY else "Army at the maximum supply of %d." % Cfg.MAX_SUPPLY)
 	return a
 
 
@@ -233,8 +234,7 @@ func _research_act(buildings: Array, key: String) -> Dictionary:
 		func(): _research(buildings, key))
 	a["time"] = up["time"]
 	if lvl >= up["costs"].size():
-		a["enabled"] = false
-		a["reason"] = "Fully upgraded"
+		_refuse(a, "Fully upgraded")
 		return a
 	a["cost"] = up["costs"][lvl]
 	var busy := false
@@ -245,14 +245,11 @@ func _research_act(buildings: Array, key: String) -> Dictionary:
 			busy = busy or q[2] == key
 			idle = idle or (q[2] == "" and v["id"] in buildings)
 	if busy:
-		a["enabled"] = false
-		a["reason"] = "Already researching"
+		_refuse(a, "Already researching")
 	elif not idle:
-		a["enabled"] = false
-		a["reason"] = "Workshop busy"
+		_refuse(a, "Workshop busy")
 	elif gold() < a["cost"]:
-		a["enabled"] = false
-		a["reason"] = "Not enough gold"
+		_refuse(a, "Not enough gold")
 	return a
 
 
@@ -290,8 +287,8 @@ func cancel_last(buildings: Array) -> void:
 
 func _gather(workers: Array) -> void:
 	for v in game.world.visuals.values():
-		if int(v["kind"]) == Sim.Kind.MINE and Vector2(v["target"].x, v["target"].z).distance_to(Cfg.mine_pos(team())) < 1.0:
-			_order(workers, "mine", Vector2(v["target"].x, v["target"].z), v["id"])
+		if int(v["kind"]) == Sim.Kind.MINE and _ground(v).distance_to(Cfg.mine_pos(team())) < 1.0:
+			_order(workers, "mine", _ground(v), v["id"])
 			game.ping(v["target"], Color("#facc15"))
 
 
@@ -343,10 +340,10 @@ func _paint_ghost() -> void:
 
 
 func blockers() -> Array:
-	var out := [[Sim.hero_spawn(0), Cfg.HERO_SPAWN_CLEAR], [Sim.hero_spawn(1), Cfg.HERO_SPAWN_CLEAR]]
+	var out := Sim.spawn_areas()
 	for v in game.world.visuals.values():
-		if v["alive"] and int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.TOWER, Sim.Kind.MINE]:
-			out.append([Vector2(v["target"].x, v["target"].z), Sim.footprint(v["kind"], v["sub"], v["radius"])])
+		if v["alive"] and int(v["kind"]) in Sim.FIXED_KINDS:
+			out.append([_ground(v), Sim.footprint(v["kind"], v["sub"], v["radius"])])
 	return out
 
 
@@ -372,17 +369,11 @@ func _try_place(keep_going: bool) -> void:
 		return
 	var at := _place_spot()
 	var workers := selected_of([Sim.Kind.WORKER])
-	workers.sort_custom(func(a: int, b: int) -> bool:
-		return _dist(a, at) < _dist(b, at))
+	workers.sort_custom(func(a: int, b: int) -> bool: return _ground(vis(a)).distance_to(at) < _ground(vis(b)).distance_to(at))
 	Net.send_command({"t": "build", "s": placing, "x": at.x, "y": at.y, "ids": workers.slice(0, 1)})
 	game.ping(Vector3(at.x, 0, at.y), Color("#facc15"))
 	if not keep_going or gold() - Cfg.STRUCTURES[placing]["cost"] < Cfg.STRUCTURES[placing]["cost"]:
 		cancel_placing()
-
-
-func _dist(id: int, at: Vector2) -> float:
-	var p: Vector3 = vis(id)["target"]
-	return Vector2(p.x, p.z).distance_to(at)
 
 
 func _input(event: InputEvent) -> void:
@@ -464,27 +455,20 @@ func _key(event: InputEventKey) -> void:
 	get_viewport().set_input_as_handled()
 
 
+static func _union(ids: Array, more: Array) -> Array:
+	return ids + more.filter(func(id: int) -> bool: return not id in ids)
+
+
 func use_group(i: int, assign: bool, add: bool) -> void:
 	if assign:
-		var g: Array = groups[i].duplicate() if add else []
-		for id in selected:
-			if _own(vis(id), PICKABLE) and not id in g:
-				g.append(id)
-		groups[i] = g
+		groups[i] = _union(groups[i] if add else [], selected_of(PICKABLE))
 		groups_changed.emit()
 		return
 	var g: Array = groups[i]
 	if g.is_empty():
 		return
 	var now := Time.get_ticks_msec() / 1000.0
-	if add:
-		var merged := selected.duplicate()
-		for id in g:
-			if not id in merged:
-				merged.append(id)
-		select(merged)
-	else:
-		select(g.duplicate())
+	select(_union(selected if add else [], g))
 	if i == _last_group and now - _last_group_t < DOUBLE_TAP:
 		centre_on(g)
 	_last_group = i
@@ -530,7 +514,7 @@ func _screen_of(v: Dictionary) -> Vector3:
 	if cam.is_position_behind(c):
 		return Vector3(-1e6, -1e6, 0)
 	var size: float = float(v["radius"]) + 0.25
-	if int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE, Sim.Kind.TOWER]:
+	if int(v["kind"]) in Sim.FIXED_KINDS:
 		size = maxf(size, float(v["height"]) * 0.45)
 	var sp := cam.unproject_position(c)
 	var edge := cam.unproject_position(c + cam.global_transform.basis.x * size)
@@ -560,17 +544,13 @@ func _box_select(rect: Rect2, add: bool) -> void:
 		var s := _screen_of(v)
 		if not rect.has_point(Vector2(s.x, s.y)):
 			continue
-		if int(v["kind"]) in UNIT_KINDS:
+		if int(v["kind"]) in Sim.UNIT_KINDS:
 			units.append(v["id"])
-		elif int(v["kind"]) in BUILDING_KINDS:
+		elif int(v["kind"]) in TRAINERS:
 			buildings.append(v["id"])
 	var picked := units if not units.is_empty() else buildings
-	if add:
-		for id in selected:
-			if not id in picked:
-				picked.append(id)
 	if not picked.is_empty() or not add:
-		select(picked)
+		select(_union(picked, selected if add else []))
 
 
 func _click_select(screen: Vector2, add: bool, same_type: bool) -> void:
@@ -604,13 +584,10 @@ func _target_order(screen: Vector2, m: String) -> void:
 	var g: Vector3 = game.rig.ground_point(screen)
 	var at := Vector2(g.x, g.z)
 	if m == "rally":
-		for id in selected_of(BUILDING_KINDS):
-			Net.send_command({"t": "rally", "b": id, "x": at.x, "y": at.y})
-			rallies[id] = g
+		_set_rally(at)
 		game.ping(g, Color("#60a5fa"))
-		_show_rally()
 		return
-	var units := selected_of(UNIT_KINDS)
+	var units := selected_of(Sim.UNIT_KINDS)
 	if m == "amove":
 		var enemy := pick(screen, func(v: Dictionary) -> bool: return v["team"] != team() and int(v["kind"]) != Sim.Kind.MINE)
 		if enemy >= 0:
@@ -621,13 +598,17 @@ func _target_order(screen: Vector2, m: String) -> void:
 	game.ping(g, game.ATTACK_COLOR if m == "amove" else game.MOVE_COLOR)
 
 
+func _set_rally(at: Vector2) -> void:
+	for id in selected_of(TRAINERS):
+		Net.send_command({"t": "rally", "b": id, "x": at.x, "y": at.y})
+		rallies[id] = Vector3(at.x, 0, at.y)
+	_show_rally()
+
+
 func minimap_order(tile: Vector2) -> void:
-	var units := selected_of(UNIT_KINDS)
+	var units := selected_of(Sim.UNIT_KINDS)
 	if units.is_empty():
-		for id in selected_of(BUILDING_KINDS):
-			Net.send_command({"t": "rally", "b": id, "x": tile.x, "y": tile.y})
-			rallies[id] = Vector3(tile.x, 0, tile.y)
-		_show_rally()
+		_set_rally(tile)
 	else:
 		_order(units, "amove" if mode == "amove" else "move", tile, -1)
 		game.ping(Vector3(tile.x, 0, tile.y), game.ATTACK_COLOR if mode == "amove" else game.MOVE_COLOR)
@@ -637,9 +618,9 @@ func minimap_order(tile: Vector2) -> void:
 func _smart_order(screen: Vector2) -> void:
 	var g: Vector3 = game.rig.ground_point(screen)
 	var at := Vector2(g.x, g.z)
-	var units := selected_of(UNIT_KINDS)
+	var units := selected_of(Sim.UNIT_KINDS)
 	if units.is_empty():
-		if not selected_of(BUILDING_KINDS).is_empty():
+		if not selected_of(TRAINERS).is_empty():
 			_target_order(screen, "rally")
 		return
 	var workers := selected_of([Sim.Kind.WORKER])

@@ -2,6 +2,7 @@ extends Node3D
 
 const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
+const Shapes = preload("res://scripts/shapes.gd")
 const Effects = preload("res://scripts/effects.gd")
 const GROUND := preload("res://shaders/spell_ground.gdshader")
 const PILLAR := preload("res://shaders/spell_pillar.gdshader")
@@ -37,16 +38,10 @@ var _zones := {}
 
 func _init(effects: Effects) -> void:
 	_effects = effects
-	_ground = _material(GROUND)
-	_pillar = _material(PILLAR)
-	_slash = _material(SLASH)
-	_bubble = _material(BUBBLE)
-
-
-static func _material(shader: Shader) -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	return mat
+	_ground = Shapes.shader_material(GROUND)
+	_pillar = Shapes.shader_material(PILLAR)
+	_slash = Shapes.shader_material(SLASH)
+	_bubble = Shapes.shader_material(BUBBLE)
 
 
 static func look_of(code: int) -> Dictionary:
@@ -187,53 +182,31 @@ func _vanish(at: Vector3, look: Dictionary) -> void:
 
 
 func _draw_on_ground(tint: Array, shape: String, at: Vector3, dir: float, size: float, width: float, style: float) -> MeshInstance3D:
-	var quad := QuadMesh.new()
-	quad.orientation = PlaneMesh.FACE_Y
-	quad.size = Vector2(size, width) if shape == "line" else Vector2.ONE * size * 2.0
-	var mi := _mesh(quad, _ground, tint)
+	var quad := Shapes.flat(Vector2(size, width) if shape == "line" else Vector2.ONE * size * 2.0)
+	var mi := _mesh(quad, _ground, tint, {"form": FORMS.get(shape, 0.0), "spread": deg_to_rad(width) / 2.0, "style": style, "reach": size})
 	mi.position = at + Vector3(0, LIFT, 0)
 	mi.rotation.y = -dir
 	if shape == "line":
 		mi.position += Vector3(cos(dir), 0, sin(dir)) * size / 2.0
-	mi.set_instance_shader_parameter("form", FORMS.get(shape, 0.0))
-	mi.set_instance_shader_parameter("spread", deg_to_rad(width) / 2.0)
-	mi.set_instance_shader_parameter("style", style)
-	mi.set_instance_shader_parameter("reach", size)
 	return mi
 
 
 func _stand_pillar(at: Vector3, tint: Array, radius: float, height: float, life: float) -> void:
-	var tube := CylinderMesh.new()
-	tube.top_radius = radius * 1.12
-	tube.bottom_radius = radius
-	tube.height = height
-	tube.cap_top = false
-	tube.cap_bottom = false
-	tube.radial_segments = 28
-	var mi := _mesh(tube, _pillar, tint)
+	var mi := _mesh(Shapes.tube(radius * 1.12, radius, height), _pillar, tint)
 	mi.position = at + Vector3(0, height / 2.0, 0)
 	_age(mi, life)
 
 
 func _sweep(tint: Array, at: Vector3, dir: float, size: float, spread: float) -> void:
-	var quad := QuadMesh.new()
-	quad.orientation = PlaneMesh.FACE_Y
-	quad.size = Vector2.ONE * size * 2.0
-	var mi := _mesh(quad, _slash, tint)
+	var mi := _mesh(Shapes.flat(Vector2.ONE * size * 2.0), _slash, tint, {"spread": spread})
 	mi.position = at + Vector3(0, 0.95, 0)
 	mi.rotation = Vector3(0, -dir, 0)
 	mi.rotate_object_local(Vector3.RIGHT, 0.12)
-	mi.set_instance_shader_parameter("spread", spread)
 	_age(mi, 0.42)
 
 
-func _mesh(mesh: Mesh, mat: Material, tint: Array) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_instance_shader_parameter("tint", tint[0])
-	mi.set_instance_shader_parameter("second", tint[1])
+func _mesh(mesh: Mesh, mat: Material, tint: Array, values := {}) -> MeshInstance3D:
+	var mi := Shapes.unlit(mesh, mat, values.merged({"tint": tint[0], "second": tint[1]}))
 	add_child(mi)
 	return mi
 
@@ -283,20 +256,11 @@ func _keep(v: Dictionary, name: String, wanted: bool, make: Callable) -> void:
 		node.queue_free()
 
 
-func _loose(mesh: Mesh, mat: Material, tint: Color) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_instance_shader_parameter("tint", tint)
-	return mi
-
-
 func _make_shell(v: Dictionary) -> Node3D:
 	var ball := SphereMesh.new()
 	ball.radius = float(v["height"]) * 0.5
 	ball.height = float(v["height"]) * 1.05
-	var shell := _loose(ball, _bubble, Color("#8fc4ff") if v["team"] == my_team else Color("#ffb089"))
+	var shell := Shapes.unlit(ball, _bubble, {"tint": Color("#8fc4ff") if v["team"] == my_team else Color("#ffb089")})
 	shell.position.y = float(v["height"]) * 0.48
 	return shell
 
@@ -308,27 +272,14 @@ func _make_stars(v: Dictionary) -> Node3D:
 
 
 func _make_roots(v: Dictionary) -> Node3D:
-	var quad := QuadMesh.new()
-	quad.orientation = PlaneMesh.FACE_Y
-	quad.size = Vector2.ONE * (float(v["radius"]) + 0.5) * 2.0
-	var roots := _loose(quad, _ground, Color("#8fae5a"))
-	roots.set_instance_shader_parameter("second", Color("#e8ddb0"))
-	roots.set_instance_shader_parameter("style", 2.0)
-	roots.set_instance_shader_parameter("age", 0.6)
+	var roots := Shapes.unlit(Shapes.flat(Vector2.ONE * (float(v["radius"]) + 0.5) * 2.0), _ground,
+		{"tint": Color("#8fae5a"), "second": Color("#e8ddb0"), "style": STYLES["roots"], "age": 0.6})
 	roots.position.y = LIFT
 	return roots
 
 
 func _make_recall(v: Dictionary) -> Node3D:
-	var tube := CylinderMesh.new()
-	tube.top_radius = 0.9
-	tube.bottom_radius = 0.8
-	tube.height = 4.0
-	tube.cap_top = false
-	tube.cap_bottom = false
-	var light := _loose(tube, _pillar, Cfg.TEAM_COLORS[v["team"]].lightened(0.3))
-	light.set_instance_shader_parameter("second", Color.WHITE)
-	light.set_instance_shader_parameter("age", 0.4)
+	var light := Shapes.unlit(Shapes.tube(0.9, 0.8, 4.0), _pillar, {"tint": Cfg.TEAM_COLORS[v["team"]].lightened(0.3), "second": Color.WHITE, "age": 0.4})
 	light.position.y = 2.0
 	return light
 

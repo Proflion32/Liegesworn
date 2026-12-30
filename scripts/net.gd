@@ -34,6 +34,8 @@ var hardware := Hardware.new()
 var plan := {}
 var _gathering := 0.0
 var _queued := false
+# Who the player came as this time.
+var _me := {}
 var profile := {"name": "Player", "cls": "melee", "role": "hero", "faction": "bastion"}
 # The faction each team plays, in the lobby and the match.
 var factions := Cfg.DEFAULT_FACTIONS.duplicate()
@@ -63,7 +65,6 @@ func _ready() -> void:
 	steam.peer_lost.connect(func(steam_id: int):
 		if multiplayer.multiplayer_peer is SteamPeer:
 			multiplayer.multiplayer_peer.session_failed(steam_id))
-	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Could not connect to the game."))
@@ -72,9 +73,8 @@ func _ready() -> void:
 
 # Joins the pool of players looking for a ranked match.
 func find_match(pname: String, cls: String, role := "hero") -> void:
-	leave()
+	_come_as(pname, cls, role)
 	_queued = true
-	_pending_join = {"name": pname, "cls": cls, "role": role}
 	hardware.measure()
 	status.emit("Checking your connection...")
 
@@ -91,22 +91,20 @@ func searching() -> bool:
 # Enters the pool once this machine has been measured.
 func _join_pool() -> void:
 	_queued = false
-	matchmaker.start({"name": _pending_join["name"], "cls": _pending_join["cls"], "role": _pending_join["role"],
-		"faction": profile["faction"], "rank": rank.rating(_pending_join["role"]), "hardware": hardware.score(), "place": steam.place(), "avoid": []})
+	matchmaker.start(_me.merged({"faction": profile["faction"], "rank": rank.rating(_me["role"]), "hardware": hardware.score(), "place": steam.place(), "avoid": []}))
 
 
 func _on_match_found(new_plan: Dictionary) -> void:
 	plan = new_plan
 	_gathering = GATHER_TIME
 	on_steam = true
-	online = true
 	var peer := SteamPeer.new(steam.api)
 	if plan["host"] == str(steam.my_id()):
 		peer.guests = plan["seats"].map(func(s: Dictionary) -> int: return int(s["id"]))
 		peer.create_host()
 	else:
 		peer.create_client(int(plan["host"]))
-	multiplayer.multiplayer_peer = peer
+	_connect_through(peer)
 	status.emit("Match found. Connecting...")
 
 
@@ -176,55 +174,60 @@ func _begin_ranked() -> void:
 	rank.begin(mine["role"], means[int(mine["team"])], means[1 - int(mine["team"])])
 
 
-func start_solo(pname: String, cls: String, role := "hero") -> void:
+# Leaves whatever is going on to play as someone else.
+func _come_as(pname: String, cls: String, role: String) -> void:
 	leave()
-	online = false
-	players = {1: {"name": pname, "cls": cls, "slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0, "team": 0, "role": role}}
+	_me = {"name": pname, "cls": cls, "role": role}
+
+
+# Gives the player who opens a game its first seat.
+func _sit_first() -> void:
+	players = {1: _me.merged({"slot": Cfg.COMMANDER_SLOTS[0] if _me["role"] == "commander" else 0, "team": 0})}
+
+
+func _connect_through(peer: MultiplayerPeer) -> void:
+	multiplayer.multiplayer_peer = peer
+	online = true
+
+
+func start_solo(pname: String, cls: String, role := "hero") -> void:
+	_come_as(pname, cls, role)
+	_sit_first()
 	begin_match(randi() % 1000000 + 1, players, factions)
 
 
-func host(pname: String, cls: String, role := "hero") -> Error:
-	leave()
+func host(pname: String, cls: String, role := "hero") -> void:
+	_come_as(pname, cls, role)
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(PORT, MAX_PLAYERS)
 	if err != OK:
 		status.emit("Could not open port %d (%s)." % [PORT, error_string(err)])
-		return err
-	multiplayer.multiplayer_peer = peer
-	online = true
-	players = {1: {"name": pname, "cls": cls, "slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0, "team": 0, "role": role}}
+		return
+	_connect_through(peer)
+	_sit_first()
 	status.emit("Game open on port %d. Friends join with your IP address." % PORT)
 	lobby_changed.emit()
-	return OK
 
 
-func join(address: String, pname: String, cls: String, role := "hero") -> Error:
-	leave()
+func join(address: String, pname: String, cls: String, role := "hero") -> void:
+	_come_as(pname, cls, role)
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, PORT)
 	if err != OK:
 		status.emit("Could not start connecting (%s)." % error_string(err))
-		return err
-	multiplayer.multiplayer_peer = peer
-	online = true
-	_pending_join = {"name": pname, "cls": cls, "role": role}
+		return
+	_connect_through(peer)
 	status.emit("Connecting to %s..." % address)
-	return OK
-
-
-var _pending_join := {}
 
 
 func steam_host(pname: String, cls: String, role := "hero") -> void:
-	leave()
-	_pending_join = {"name": pname, "cls": cls, "role": role}
+	_come_as(pname, cls, role)
 	status.emit("Creating a Steam lobby...")
 	steam.host(MAX_PLAYERS)
 
 
 func steam_join(lobby_id: int, pname: String, cls: String, role := "hero") -> void:
-	leave()
-	_pending_join = {"name": pname, "cls": cls, "role": role}
+	_come_as(pname, cls, role)
 	status.emit("Joining the Steam lobby...")
 	steam.join(lobby_id)
 
@@ -238,18 +241,15 @@ func _on_steam_entered(_lobby_id: int, ok: bool) -> void:
 		return
 	var peer := SteamPeer.new(steam.api)
 	on_steam = true
-	online = true
 	if steam.owner() == steam.my_id():
 		peer.create_host()
-		multiplayer.multiplayer_peer = peer
-		var role: String = _pending_join["role"]
-		players = {1: {"name": _pending_join["name"], "cls": _pending_join["cls"], "team": 0, "role": role,
-			"slot": Cfg.COMMANDER_SLOTS[0] if role == "commander" else 0}}
+		_connect_through(peer)
+		_sit_first()
 		status.emit("Game open on Steam. Friends can find the game in Steam games or join from your invite.")
 		lobby_changed.emit()
 	else:
 		peer.create_client(steam.owner())
-		multiplayer.multiplayer_peer = peer
+		_connect_through(peer)
 		status.emit("Connecting through Steam...")
 
 
@@ -296,11 +296,7 @@ func _on_connected() -> void:
 	status.emit("Connected. Waiting for the match to start...")
 	if not plan.is_empty():
 		return
-	register_player.rpc_id(1, _pending_join.get("name", "Player"), _pending_join.get("cls", "melee"), _pending_join.get("role", "hero"))
-
-
-func _on_peer_connected(_id: int) -> void:
-	pass
+	register_player.rpc_id(1, _me["name"], _me["cls"], _me["role"])
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -308,8 +304,7 @@ func _on_peer_disconnected(id: int) -> void:
 		if succession.is_holding():
 			succession.note_left(id)
 		players.erase(id)
-		sync_lobby.rpc(players, factions)
-		lobby_changed.emit()
+		_share_lobby()
 		if game != null and game.has_method("on_peer_left"):
 			game.on_peer_left(id)
 
@@ -346,6 +341,10 @@ func register_player(pname: String, cls: String, role: String) -> void:
 		while used.has(slot):
 			slot += 2
 	players[id] = {"name": pname.substr(0, 16), "cls": cls, "slot": slot, "team": team, "role": role}
+	_share_lobby()
+
+
+func _share_lobby() -> void:
 	sync_lobby.rpc(players, factions)
 	lobby_changed.emit()
 
@@ -364,9 +363,7 @@ func set_faction(team: int, key: String) -> void:
 	if factions[1 - team] == key:
 		factions[1 - team] = factions[team]
 	factions[team] = key
-	if online:
-		sync_lobby.rpc(players, factions)
-	lobby_changed.emit()
+	_share_lobby()
 
 
 func host_start() -> void:

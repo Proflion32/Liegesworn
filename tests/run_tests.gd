@@ -214,7 +214,7 @@ func _init() -> void:
 	var hunter: Sim.Ent = fresh._spawn_soldier(0, "tank", camp0 + Vector2(2.5, 0))
 	hunter.max_hp = 5000.0
 	hunter.hp = 5000.0
-	var prey: Sim.Ent = fresh.nearest_creep(camp0, 4.0)
+	var prey: Sim.Ent = fresh.nearest(camp0, 4.0, [Sim.Kind.CREEP], Cfg.CREEP_TEAM)
 	fresh.gold[0] = 0.0
 	fresh._order_units(0, [hunter], "attack", prey.pos, prey.id)
 	for i in int(40 * Cfg.TICK_RATE):

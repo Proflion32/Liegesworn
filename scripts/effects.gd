@@ -1,6 +1,7 @@
 extends Node3D
 
 const Models = preload("res://scripts/models.gd")
+const Shapes = preload("res://scripts/shapes.gd")
 
 # Everything that flashes, flies or drifts: bursts of sparks and dust, shockwaves, weapon trails, lights
 # and the motes in the air.
@@ -49,10 +50,8 @@ func _init() -> void:
 	_spark_mat = _particle_material(BaseMaterial3D.BLEND_MODE_MIX)
 	_spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 	_spark_mat.albedo_texture = null
-	_shock_mat = ShaderMaterial.new()
-	_shock_mat.shader = SHOCKWAVE
-	_trail_mat = ShaderMaterial.new()
-	_trail_mat.shader = TRAIL
+	_shock_mat = Shapes.shader_material(SHOCKWAVE)
+	_trail_mat = Shapes.shader_material(TRAIL)
 	_glow_mat = _particle_material(BaseMaterial3D.BLEND_MODE_ADD)
 	_star_mat = _particle_material(BaseMaterial3D.BLEND_MODE_MIX)
 	_star_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -60,8 +59,7 @@ func _init() -> void:
 	_shard_mat = StandardMaterial3D.new()
 	_shard_mat.vertex_color_use_as_albedo = true
 	_shard_mat.roughness = 1.0
-	_flame_mat = ShaderMaterial.new()
-	_flame_mat.shader = FLAME
+	_flame_mat = Shapes.shader_material(FLAME)
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -103,12 +101,6 @@ func _particle_material(blend: BaseMaterial3D.BlendMode) -> StandardMaterial3D:
 	return m
 
 
-func _quad(size: Vector2) -> QuadMesh:
-	var q := QuadMesh.new()
-	q.size = size
-	return q
-
-
 func _curve(points: Array) -> Curve:
 	var c := Curve.new()
 	for p in points:
@@ -133,6 +125,20 @@ func _particles(amount: int, life: float, mesh: Mesh, mat: Material) -> CPUParti
 	return p
 
 
+# Flecks that wander inside a box, for as long as they are wanted.
+func _drifting(amount: int, life: float, size: float, box: Vector3, spread: float, speed: Vector2, swell: Array) -> CPUParticles3D:
+	var p := _particles(amount, life, Shapes.quad(Vector2.ONE * size), _glow_mat)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = box
+	p.direction = Vector3.UP
+	p.spread = spread
+	p.initial_velocity_min = speed.x
+	p.initial_velocity_max = speed.y
+	p.gravity = Vector3.ZERO
+	p.scale_amount_curve = _curve(swell)
+	return p
+
+
 func _fire_once(p: CPUParticles3D, at: Vector3) -> void:
 	p.one_shot = true
 	p.explosiveness = 0.95
@@ -144,7 +150,7 @@ func _fire_once(p: CPUParticles3D, at: Vector3) -> void:
 
 # Soft puffs that swell and thin out; `flat` keeps them hugging the ground.
 func dust(at: Vector3, color: Color, amount: int, speed: float, size: float, life: float, flat := false) -> void:
-	var p := _particles(amount, life, _quad(Vector2.ONE * size * 2.6), _dust_mat)
+	var p := _particles(amount, life, Shapes.quad(Vector2.ONE * size * 2.6), _dust_mat)
 	p.direction = Vector3.UP
 	p.spread = 180.0
 	p.flatness = 0.85 if flat else 0.2
@@ -181,7 +187,7 @@ func sparks(at: Vector3, color: Color, amount: int, speed: float, life := 0.35) 
 
 # Slow glowing flecks that rise, for healing and magic.
 func motes(at: Vector3, color: Color, amount: int, spread: float, life := 1.0) -> void:
-	var p := _particles(amount, life, _quad(Vector2.ONE * 0.16), _glow_mat)
+	var p := _particles(amount, life, Shapes.quad(Vector2.ONE * 0.16), _glow_mat)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = spread
 	p.direction = Vector3.UP
@@ -197,38 +203,23 @@ func motes(at: Vector3, color: Color, amount: int, spread: float, life := 1.0) -
 
 # A ring running outwards over the ground, with glowing cracks for heavy blows.
 func shockwave(at: Vector3, color: Color, size: float, life: float, cracks := 0.0) -> void:
-	var quad := _quad(Vector2.ONE * size)
-	quad.orientation = PlaneMesh.FACE_Y
-	var mi := MeshInstance3D.new()
-	mi.mesh = quad
-	mi.material_override = _shock_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mi := Shapes.unlit(Shapes.flat(Vector2.ONE * size), _shock_mat, {"tint": color, "cracks": cracks})
 	mi.position = at + Vector3(0, 0.07, 0)
 	mi.rotation.y = randf() * TAU
-	mi.set_instance_shader_parameter("tint", color)
-	mi.set_instance_shader_parameter("cracks", cracks)
 	add_child(mi)
 	_waves.append({"node": mi, "t": 0.0, "life": life})
 
 
 # Glowing flecks to hang about a place for good.
 func haze(color: Color, reach: float) -> CPUParticles3D:
-	var p := _particles(14, 4.0, _quad(Vector2.ONE * 0.1), _glow_mat)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(reach, 0.7, reach)
-	p.direction = Vector3.UP
-	p.spread = 60.0
-	p.initial_velocity_min = 0.1
-	p.initial_velocity_max = 0.35
-	p.gravity = Vector3.ZERO
-	p.scale_amount_curve = _curve([Vector2(0, 0), Vector2(0.3, 1), Vector2(0.7, 1), Vector2(1, 0)])
+	var p := _drifting(14, 4.0, 0.1, Vector3(reach, 0.7, reach), 60.0, Vector2(0.1, 0.35), [Vector2(0, 0), Vector2(0.3, 1), Vector2(0.7, 1), Vector2(1, 0)])
 	p.color = Color(color * 1.4, 0.9)
 	return p
 
 
 # Sparks for a spell to leave behind it in flight.
 func wake(tint: Color) -> CPUParticles3D:
-	var p := _particles(16, 0.35, _quad(Vector2.ONE * 0.2), _glow_mat)
+	var p := _particles(16, 0.35, Shapes.quad(Vector2.ONE * 0.2), _glow_mat)
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.08
@@ -256,18 +247,11 @@ func light(at: Vector3, color: Color, energy: float, reach: float, life: float) 
 func fire(size: float, colors := EMBER) -> Node3D:
 	var hearth := Node3D.new()
 	for i in 3:
-		var card := MeshInstance3D.new()
-		card.mesh = _quad(Vector2(0.95, 1.5) * size * [1.0, 0.72, 0.62][i])
-		card.material_override = _flame_mat
-		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var card := Shapes.unlit(Shapes.quad(Vector2(0.95, 1.5) * size * [1.0, 0.72, 0.62][i]), _flame_mat,
+			{"heart": colors[0], "body": colors[1], "tip": colors[2], "seed": randf() * 40.0, "pace": 1.0 + 0.2 * i})
 		card.position = Vector3([0.0, -0.2, 0.22][i], [0.55, 0.36, 0.3][i], [0.0, 0.08, 0.12][i]) * size
-		card.set_instance_shader_parameter("heart", colors[0])
-		card.set_instance_shader_parameter("body", colors[1])
-		card.set_instance_shader_parameter("tip", colors[2])
-		card.set_instance_shader_parameter("seed", randf() * 40.0)
-		card.set_instance_shader_parameter("pace", 1.0 + 0.2 * i)
 		hearth.add_child(card)
-	var embers := _particles(6, 1.6, _quad(Vector2.ONE * 0.05), _glow_mat)
+	var embers := _particles(6, 1.6, Shapes.quad(Vector2.ONE * 0.05), _glow_mat)
 	embers.direction = Vector3.UP
 	embers.spread = 25.0
 	embers.initial_velocity_min = 0.8
@@ -305,15 +289,7 @@ func shards(at: Vector3, color: Color, amount: int, speed: float) -> void:
 
 # Flecks that keep rising from a patch of ground.
 func rising(color: Color, reach: float) -> CPUParticles3D:
-	var p := _particles(18, 1.4, _quad(Vector2.ONE * 0.14), _glow_mat)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(reach, 0.1, reach)
-	p.direction = Vector3.UP
-	p.spread = 12.0
-	p.initial_velocity_min = 0.5
-	p.initial_velocity_max = 1.3
-	p.gravity = Vector3.ZERO
-	p.scale_amount_curve = _curve([Vector2(0, 0.2), Vector2(0.3, 1), Vector2(1, 0)])
+	var p := _drifting(18, 1.4, 0.14, Vector3(reach, 0.1, reach), 12.0, Vector2(0.5, 1.3), [Vector2(0, 0.2), Vector2(0.3, 1), Vector2(1, 0)])
 	p.color_ramp = _ramp(Color(color * 1.4, 1.0), Color(color, 0.0))
 	return p
 
@@ -322,10 +298,7 @@ func rising(color: Color, reach: float) -> CPUParticles3D:
 func stars(radius: float) -> Node3D:
 	var ring := Node3D.new()
 	for i in 4:
-		var star := MeshInstance3D.new()
-		star.mesh = _quad(Vector2.ONE * 0.3)
-		star.material_override = _star_mat
-		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var star := Shapes.unlit(Shapes.quad(Vector2.ONE * 0.3), _star_mat)
 		star.position = Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 4.0) * radius
 		ring.add_child(star)
 	var turn := ring.create_tween().set_loops()
@@ -362,12 +335,9 @@ func hit(at: Vector3, tint: Color) -> void:
 
 func _build_glints() -> void:
 	for i in SPARKS:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _quad(Vector2(0.7, 0.7))
 		var m: StandardMaterial3D = _particle_material(BaseMaterial3D.BLEND_MODE_ADD)
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mi := Shapes.unlit(Shapes.quad(Vector2(0.7, 0.7)), m)
 		mi.visible = false
 		add_child(mi)
 		_glints.append({"node": mi, "mat": m, "t": 1.0})
@@ -385,26 +355,15 @@ func swing(rig: RefCounted) -> void:
 	if rig.weapon == "" or not Models.kind_of(rig.weapon) in TRAILING:
 		return
 	var model: Node3D = rig.skeleton.get_node("RightHeld/Model")
-	var mi := MeshInstance3D.new()
-	mi.mesh = ImmediateMesh.new()
-	mi.material_override = _trail_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_instance_shader_parameter("tint", TRAIL_TINT.get(rig.faction, Color.WHITE))
+	var mi := Shapes.unlit(ImmediateMesh.new(), _trail_mat, {"tint": TRAIL_TINT.get(rig.faction, Color.WHITE)})
 	add_child(mi)
 	var tip := Models.bounds(model).end.y
 	_trails.append({"node": mi, "model": model, "tip": tip, "t": 0.0, "points": []})
 
 
 func _build_motes() -> void:
-	_motes = _particles(36, 7.0, _quad(Vector2.ONE * 0.05), _glow_mat)
-	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_motes.emission_box_extents = Vector3(16, 2.2, 12)
+	_motes = _drifting(36, 7.0, 0.05, Vector3(16, 2.2, 12), 40.0, Vector2(0.2, 0.7), [Vector2(0, 0), Vector2(0.2, 1), Vector2(0.8, 1), Vector2(1, 0)])
 	_motes.direction = Vector3(0.8, 0.1, 0.5)
-	_motes.spread = 40.0
-	_motes.initial_velocity_min = 0.2
-	_motes.initial_velocity_max = 0.7
-	_motes.gravity = Vector3.ZERO
-	_motes.scale_amount_curve = _curve([Vector2(0, 0), Vector2(0.2, 1), Vector2(0.8, 1), Vector2(1, 0)])
 	_motes.color = Color(1.0, 0.92, 0.65, 0.5)
 	add_child(_motes)
 

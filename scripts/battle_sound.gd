@@ -444,16 +444,5 @@ func _has_shield(v: Dictionary) -> bool:
 	if v["rig"] == null or v["kind"] in BUILDINGS:
 		return false
 	if not _shields.has(v["id"]):
-		_shields[v["id"]] = Models.weapons_of(_model_key(v)).any(func(rel: String) -> bool: return Models.kind_of(rel) == "shield")
+		_shields[v["id"]] = Models.weapons_of(world.model_key(v)).any(func(rel: String) -> bool: return Models.kind_of(rel) == "shield")
 	return _shields[v["id"]]
-
-
-func _model_key(v: Dictionary) -> String:
-	match v["kind"]:
-		Sim.Kind.HERO:
-			return Models.hero_key(_faction(v), v["cls"])
-		Sim.Kind.SOLDIER, Sim.Kind.WORKER:
-			return "%s/%s" % [_faction(v), Cfg.FACTION_UNITS[_faction(v)][v["sub"]]]
-		Sim.Kind.LEVY:
-			return _faction(v) + "/levy"
-	return Models.CREATURES + String(v["sub"])

@@ -112,20 +112,13 @@ func _find_spot(key: String) -> Vector2:
 
 
 func _command_army(soldiers: Array, keep) -> void:
-	var threat = null
-	var threat_d := DEFEND_RADIUS
-	for e in sim.ents.values():
-		if e.alive and e.team == 1 - team and e.kind in [sim.Kind.HERO, sim.Kind.LEVY, sim.Kind.SOLDIER]:
-			var d: float = e.pos.distance_to(keep.pos)
-			if d < threat_d:
-				threat_d = d
-				threat = e
+	var threat = sim.nearest(keep.pos, DEFEND_RADIUS, [sim.Kind.HERO, sim.Kind.LEVY, sim.Kind.SOLDIER], 1 - team)
 	var idle := soldiers.filter(func(s): return s.order == "idle")
 	if threat != null:
 		sim._order_units(team, soldiers, "amove", threat.pos, -1)
 		return
 	if idle.size() >= 3 and idle.size() < ATTACK_ARMY:
-		var creep = sim.nearest_creep(keep.pos, 45.0)
+		var creep = sim.nearest(keep.pos, 45.0, [sim.Kind.CREEP], Cfg.CREEP_TEAM)
 		if creep != null and creep.pos.distance_to(keep.pos) < creep.pos.distance_to(sim._keep(1 - team).pos):
 			sim._order_units(team, idle, "attack", creep.pos, creep.id)
 			return

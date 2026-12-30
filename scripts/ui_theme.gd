@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
-
 const Cfg = preload("res://scripts/config.gd")
 const Items = preload("res://scripts/items.gd")
 
@@ -14,7 +13,6 @@ const INK := Color(0.07, 0.06, 0.05, 0.94)
 const BODY := preload("res://ui/fonts/AlegreyaSans-Regular.ttf")
 const BOLD := preload("res://ui/fonts/AlegreyaSans-Bold.ttf")
 const TITLE := preload("res://ui/fonts/Cinzel.ttf")
-
 
 const BUTTONS := {"normal": "button", "hover": "button_hover", "pressed": "button_pressed", "disabled": "button_disabled"}
 # How much of a frame's rim keeps its size when it is stretched.
@@ -69,13 +67,71 @@ static func _note_statuses(part: Variant, picture: String) -> void:
 			_note_statuses(inner, picture)
 
 
-static func heading(text: String, pixels := 15) -> Label:
+static func label(parent: Node, text: String, pixels := 18, tint := PARCHMENT, font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", title_font(600))
 	l.add_theme_font_size_override("font_size", pixels)
-	l.add_theme_color_override("font_color", GOLD)
+	l.add_theme_color_override("font_color", tint)
+	if font != null:
+		l.add_theme_font_override("font", font)
+	parent.add_child(l)
 	return l
+
+
+static func heading(parent: Node, text: String, pixels := 15, weight := 600) -> Label:
+	return label(parent, text, pixels, GOLD, title_font(weight))
+
+
+static func button(parent: Node, text: String, on_press: Callable, height := 0.0) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size.y = height
+	if on_press.is_valid():
+		b.pressed.connect(on_press)
+	parent.add_child(b)
+	return b
+
+
+static func row(parent: Node, gap := 4) -> HBoxContainer:
+	return _box(HBoxContainer.new(), parent, gap)
+
+
+static func column(parent: Node, gap := 4) -> VBoxContainer:
+	return _box(VBoxContainer.new(), parent, gap)
+
+
+static func _box(box: BoxContainer, parent: Node, gap: int) -> BoxContainer:
+	box.add_theme_constant_override("separation", gap)
+	parent.add_child(box)
+	return box
+
+
+static func grid(parent: Node, columns: int, gap: Vector2i) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = columns
+	g.add_theme_constant_override("h_separation", gap.x)
+	g.add_theme_constant_override("v_separation", gap.y)
+	parent.add_child(g)
+	return g
+
+
+# Pushes whatever comes after it to the far end of a row or column.
+static func gap(parent: Node) -> void:
+	var filler := Control.new()
+	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(filler)
+
+
+static func picture(parent: Node, key: String, side := 0.0) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = icon(key)
+	pic.custom_minimum_size = Vector2(side, side)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(pic)
+	return pic
 
 
 # Makes a button the one to press.

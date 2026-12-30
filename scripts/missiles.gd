@@ -1,6 +1,7 @@
 extends Node3D
 
 const Effects = preload("res://scripts/effects.gd")
+const Shapes = preload("res://scripts/shapes.gd")
 const Models = preload("res://scripts/models.gd")
 const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
@@ -39,8 +40,7 @@ func _init(materials: Dictionary, effects: Effects) -> void:
 	_orb.height = 0.14
 	_orb.radial_segments = 12
 	_orb.rings = 6
-	_halo = QuadMesh.new()
-	_halo.size = Vector2.ONE * 1.1
+	_halo = Shapes.quad(Vector2.ONE * 1.1)
 	_streak = CylinderMesh.new()
 	_streak.top_radius = 0.035
 	_streak.bottom_radius = 0.0
@@ -102,17 +102,8 @@ func _model(weapon: String, rel: String) -> Node3D:
 func _orb_of(tint: Color, large: bool) -> Node3D:
 	var node := Node3D.new()
 	node.scale = Vector3.ONE * (1.7 if large else 1.0)
-	var core := MeshInstance3D.new()
-	core.mesh = _orb
-	core.material_override = mats["core"]
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.add_child(core)
-	var halo := MeshInstance3D.new()
-	halo.mesh = _halo
-	halo.material_override = mats["halo"]
-	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	halo.set_instance_shader_parameter("tint", tint)
-	node.add_child(halo)
+	node.add_child(Shapes.unlit(_orb, mats["core"]))
+	node.add_child(Shapes.unlit(_halo, mats["halo"], {"tint": tint}))
 	var light := OmniLight3D.new()
 	light.light_color = tint
 	light.light_energy = 1.6

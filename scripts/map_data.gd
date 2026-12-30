@@ -60,6 +60,21 @@ func set_occupied(cells: PackedByteArray) -> void:
 	occupied = cells
 
 
+# Whether a tile lies within the wall of trees at the edge.
+func _inside(x: int, y: int) -> bool:
+	return x >= 1 and y >= 1 and x < w - 1 and y < h - 1
+
+
+# The tiles inside the edge whose middle lies within `radius` of a point.
+func _round(at: Vector2, radius: float) -> Array:
+	var out := []
+	for y in range(int(at.y - radius), int(at.y + radius) + 1):
+		for x in range(int(at.x - radius), int(at.x + radius) + 1):
+			if _inside(x, y) and Vector2(x + 0.5, y + 0.5).distance_to(at) < radius:
+				out.append(y * w + x)
+	return out
+
+
 func _generate() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -71,12 +86,8 @@ func _generate() -> void:
 		var cy := 4.0 + rng.randf() * (h - 8)
 		var r := 1.0 + rng.randf() * 2.4
 		var kind := T_TREE if rng.randf() < 0.8 else T_ROCK
-		for y in range(int(cy - r), int(cy + r) + 1):
-			for x in range(int(cx - r), int(cx + r) + 1):
-				if x < 1 or y < 1 or x >= w - 1 or y >= h - 1:
-					continue
-				if Vector2(x + 0.5, y + 0.5).distance_to(Vector2(cx, cy)) < r:
-					tiles[y * w + x] = kind
+		for spot in _round(Vector2(cx, cy), r):
+			tiles[spot] = kind
 
 	for i in w:
 		tiles[i] = T_TREE
@@ -106,12 +117,9 @@ func _generate() -> void:
 		Vector3(46, 62, 3), Vector3(58, 42, 3), Vector3(26, 44, 4.5), Vector3(78, 60, 4.5),
 		Vector3(44, 68, 3.6), Vector3(60, 36, 3.6), Vector3(27, 25, 3.8), Vector3(77, 79, 3.8), Vector3(44, 25, 3.8), Vector3(60, 79, 3.8)]
 	for cp in clearings:
-		for y in range(int(cp.y - cp.z), int(cp.y + cp.z) + 1):
-			for x in range(int(cp.x - cp.z), int(cp.x + cp.z) + 1):
-				if x < 1 or y < 1 or x >= w - 1 or y >= h - 1:
-					continue
-				if Vector2(x + 0.5, y + 0.5).distance_to(Vector2(cp.x, cp.y)) < cp.z and blocks(tiles[y * w + x]):
-					tiles[y * w + x] = T_GRASS
+		for i in _round(Vector2(cp.x, cp.y), cp.z):
+			if blocks(tiles[i]):
+				tiles[i] = T_GRASS
 
 	var bush_seeds := [Vector2(26, 76), Vector2(30, 36), Vector2(17, 56), Vector2(44, 24), Vector2(48, 47),
 		Vector2(40, 60), Vector2(60, 80), Vector2(56, 14), Vector2(27, 17), Vector2(44, 87)]
@@ -121,9 +129,7 @@ func _generate() -> void:
 			for i in n:
 				var x := int(round(c.x + (rng.randf() - 0.5) * 3.4))
 				var y := int(round(c.y + (rng.randf() - 0.5) * 3.4))
-				if x < 1 or y < 1 or x >= w - 1 or y >= h - 1:
-					continue
-				if tiles[y * w + x] == T_GRASS:
+				if _inside(x, y) and tiles[y * w + x] == T_GRASS:
 					tiles[y * w + x] = T_BUSH
 
 	# Neither base may have the clearer roads: the map looks the same from both.

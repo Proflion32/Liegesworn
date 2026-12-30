@@ -143,23 +143,9 @@ func _build_left() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 56 if side == "left" else 24)
 	add_child(margin)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
-	margin.add_child(vb)
-
-	var title := Label.new()
-	title.text = "LIEGESWORN"
-	title.add_theme_font_override("font", Ui.title_font(800))
-	title.add_theme_font_size_override("font_size", 56)
-	title.add_theme_color_override("font_color", Ui.GOLD)
-	title.add_theme_constant_override("outline_size", 8)
-	vb.add_child(title)
-	var sub := Label.new()
-	sub.text = "WAR FOR THE SUNDERED VALE"
-	sub.add_theme_font_override("font", Ui.title_font(500))
-	sub.add_theme_font_size_override("font_size", 18)
-	sub.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.75))
-	vb.add_child(sub)
+	var column := Ui.column(margin, 8)
+	Ui.heading(column, "LIEGESWORN", 56, 800).add_theme_constant_override("outline_size", 8)
+	Ui.label(column, "WAR FOR THE SUNDERED VALE", 18, Color(Ui.PARCHMENT, 0.75), Ui.title_font(500))
 
 	name_edit = LineEdit.new()
 	name_edit.text = Net.steam.persona if Net.steam.persona != "" else "Commander"
@@ -167,108 +153,65 @@ func _build_left() -> void:
 	Net.profile["name"] = name_edit.text
 	name_edit.custom_minimum_size = Vector2(0, 40)
 	name_edit.placeholder_text = "Your name"
-	vb.add_child(name_edit)
+	column.add_child(name_edit)
 
-	vb.add_child(Ui.heading("Choose your role"))
-	var roles := HBoxContainer.new()
-	roles.add_theme_constant_override("separation", 12)
-	vb.add_child(roles)
-	_role_cards["hero"] = _choice_card(roles, "bastion/captain", "Hero", "Lead a champion in the lanes.",
-		_select_role.bind("hero"), Vector2(236, 78))
-	_role_cards["commander"] = _choice_card(roles, "bastion/keep", "Commander", "Build, train and command.",
-		_select_role.bind("commander"), Vector2(236, 78))
+	Ui.heading(column, "Choose your role")
+	var roles := Ui.row(column, 12)
+	_role_cards["hero"] = _choice_card(roles, "bastion/captain", "Hero", "Lead a champion in the lanes.", _select_role.bind("hero"))
+	_role_cards["commander"] = _choice_card(roles, "bastion/keep", "Commander", "Build, train and command.", _select_role.bind("commander"))
 
-	vb.add_child(Ui.heading("Choose your banner"))
-	var banners := HBoxContainer.new()
-	banners.add_theme_constant_override("separation", 8)
-	vb.add_child(banners)
+	Ui.heading(column, "Choose your banner")
+	var banners := Ui.row(column, 8)
 	for key in Cfg.FACTION_KEYS:
 		_faction_cards[key] = _portrait(banners, key + "/keep", Cfg.FACTIONS[key]["name"], _select_faction.bind(key), Vector2(159, 92))
 
-	_class_box = VBoxContainer.new()
-	_class_box.add_theme_constant_override("separation", 8)
-	vb.add_child(_class_box)
-	_class_box.add_child(Ui.heading("Hero class"))
-	_classes = HBoxContainer.new()
-	_classes.add_theme_constant_override("separation", 8)
-	_class_box.add_child(_classes)
-	_class_desc = Label.new()
-	_class_desc.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_class_box = Ui.column(column, 8)
+	Ui.heading(_class_box, "Hero class")
+	_classes = Ui.row(_class_box, 8)
+	_class_desc = _note(_class_box)
 	_class_desc.custom_minimum_size = Vector2(0, 46)
-	_class_desc.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
-	_class_box.add_child(_class_desc)
 
-	_start_btn = Button.new()
-	_start_btn.custom_minimum_size = Vector2(0, 58)
+	_start_btn = Ui.button(column, "", _toggle_search, 58)
 	Ui.gild(_start_btn)
 	_start_btn.add_theme_font_size_override("font_size", 24)
 	_start_btn.disabled = not Net.steam.ok
 	_start_btn.tooltip_text = "Matches you with players of your rank."
-	_start_btn.pressed.connect(_toggle_search)
-	vb.add_child(_start_btn)
-	status_lbl = Label.new()
-	status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	status_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
-	vb.add_child(status_lbl)
-	_rank_lbl = Label.new()
-	_rank_lbl.add_theme_font_size_override("font_size", 14)
-	_rank_lbl.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
-	vb.add_child(_rank_lbl)
+	status_lbl = _note(column)
+	_rank_lbl = _note(column, 14)
 
-	var other := HBoxContainer.new()
-	other.add_theme_constant_override("separation", 8)
-	vb.add_child(other)
-	var practice := _btn(other, "Practice vs bots")
-	practice.pressed.connect(func(): Net.start_solo(_name(), _cls, _role))
+	var other := Ui.row(column, 8)
+	_btn(other, "Practice vs bots", func(): Net.start_solo(_name(), _cls, _role))
 	var custom := _btn(other, "Custom game")
 	custom.toggle_mode = true
 	custom.toggled.connect(func(open: bool):
 		_custom_box.visible = open
 		_misc_row.visible = not open)
-	_build_custom(vb)
+	_build_custom(column)
 
-	_misc_row = HBoxContainer.new()
-	_misc_row.add_theme_constant_override("separation", 8)
-	vb.add_child(_misc_row)
-	var controls := _btn(_misc_row, "Controls")
-	controls.pressed.connect(func(): add_child(ControlsMenu.new()))
-	var sound := _btn(_misc_row, "Sound")
-	sound.pressed.connect(func(): add_child(SoundMenu.new()))
-	var graphics := _btn(_misc_row, "")
-	Ui.graphics_button(graphics)
-	var quit := _btn(_misc_row, "Quit")
-	quit.pressed.connect(func(): get_tree().quit())
+	_misc_row = Ui.row(column, 8)
+	_btn(_misc_row, "Controls", func(): add_child(ControlsMenu.new()))
+	_btn(_misc_row, "Sound", func(): add_child(SoundMenu.new()))
+	Ui.graphics_button(_btn(_misc_row, ""))
+	_btn(_misc_row, "Quit", func(): get_tree().quit())
 
 
 func _build_custom(parent: Control) -> void:
-	_custom_box = VBoxContainer.new()
-	_custom_box.add_theme_constant_override("separation", 8)
+	_custom_box = Ui.column(parent, 8)
 	_custom_box.visible = false
-	parent.add_child(_custom_box)
-	var steam_row := HBoxContainer.new()
-	steam_row.add_theme_constant_override("separation", 8)
-	_custom_box.add_child(steam_row)
-	var steam_host := _btn(steam_row, "Create on Steam")
-	steam_host.pressed.connect(func(): Net.steam_host(_name(), _cls, _role))
-	var steam_find := _btn(steam_row, "Find Steam games")
-	steam_find.pressed.connect(func():
+	var steam_row := Ui.row(_custom_box, 8)
+	_btn(steam_row, "Create on Steam", func(): Net.steam_host(_name(), _cls, _role)).disabled = not Net.steam.ok
+	_btn(steam_row, "Find Steam games", func():
 		steam_panel.visible = true
-		Net.steam_find())
-	for b in [steam_host, steam_find]:
-		b.disabled = not Net.steam.ok
-	var net_row := HBoxContainer.new()
-	net_row.add_theme_constant_override("separation", 8)
-	_custom_box.add_child(net_row)
-	var host := _btn(net_row, "Create (IP)")
-	host.pressed.connect(func(): Net.host(_name(), _cls, _role))
+		Net.steam_find()).disabled = not Net.steam.ok
+	var net_row := Ui.row(_custom_box, 8)
+	_btn(net_row, "Create (IP)", func(): Net.host(_name(), _cls, _role))
 	ip_edit = LineEdit.new()
 	ip_edit.text = "127.0.0.1"
 	ip_edit.placeholder_text = "IP address"
 	ip_edit.custom_minimum_size = Vector2(150, 42)
 	ip_edit.tooltip_text = "IP address of the game to join (port %d)." % Net.PORT
 	net_row.add_child(ip_edit)
-	var join := _btn(net_row, "Join")
-	join.pressed.connect(func(): Net.join(ip_edit.text.strip_edges(), _name(), _cls, _role))
+	_btn(net_row, "Join", func(): Net.join(ip_edit.text.strip_edges(), _name(), _cls, _role))
 
 
 # A new pick means a different place in the pool.
@@ -285,136 +228,100 @@ func _toggle_search() -> void:
 
 
 func _build_lobby() -> void:
-	lobby_panel = PanelContainer.new()
-	lobby_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	lobby_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	lobby_panel.offset_left = -440
-	lobby_panel.offset_right = -40
+	lobby_panel = _side_panel(Control.PRESET_TOP_RIGHT)
 	lobby_panel.offset_top = 40
-	add_child(lobby_panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	lobby_panel.add_child(vb)
-	var head := Ui.heading("War council")
-	head.add_theme_font_size_override("font_size", 22)
-	vb.add_child(head)
-	lobby_list = ItemList.new()
-	lobby_list.custom_minimum_size = Vector2(360, 260)
-	vb.add_child(lobby_list)
-	start_btn = _btn(vb, "Start match (empty slots become bots)")
-	start_btn.pressed.connect(func(): Net.host_start())
-	invite_btn = _btn(vb, "Invite Steam friends")
-	invite_btn.pressed.connect(func(): Net.steam.invite_friends())
+	var lobby := Ui.column(lobby_panel, 10)
+	Ui.heading(lobby, "War council", 22)
+	lobby_list = _list(lobby, 260)
+	start_btn = _btn(lobby, "Start match (empty slots become bots)", func(): Net.host_start())
+	invite_btn = _btn(lobby, "Invite Steam friends", func(): Net.steam.invite_friends())
 
-	steam_panel = PanelContainer.new()
-	steam_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	steam_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	steam_panel = _side_panel(Control.PRESET_BOTTOM_RIGHT)
 	steam_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	steam_panel.offset_left = -440
-	steam_panel.offset_right = -40
 	steam_panel.offset_top = -380
 	steam_panel.offset_bottom = -40
 	steam_panel.visible = false
-	add_child(steam_panel)
-	var svb := VBoxContainer.new()
-	svb.add_theme_constant_override("separation", 10)
-	steam_panel.add_child(svb)
-	var shead := Ui.heading("Steam games")
-	shead.add_theme_font_size_override("font_size", 22)
-	svb.add_child(shead)
-	steam_list = ItemList.new()
-	steam_list.custom_minimum_size = Vector2(360, 200)
+	var games := Ui.column(steam_panel, 10)
+	Ui.heading(games, "Steam games", 22)
+	steam_list = _list(games, 200)
 	steam_list.item_activated.connect(_join_steam)
-	svb.add_child(steam_list)
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", 8)
-	svb.add_child(srow)
-	var refresh := _btn(srow, "Refresh")
-	refresh.pressed.connect(func(): Net.steam_find())
-	var join_sel := _btn(srow, "Join")
-	join_sel.pressed.connect(func():
-		var sel := steam_list.get_selected_items()
-		if not sel.is_empty():
-			_join_steam(sel[0]))
-	var close := _btn(srow, "Close")
-	close.pressed.connect(func(): steam_panel.visible = false)
+	var choices := Ui.row(games, 8)
+	_btn(choices, "Refresh", func(): Net.steam_find())
+	_btn(choices, "Join", func():
+		var chosen := steam_list.get_selected_items()
+		if not chosen.is_empty():
+			_join_steam(chosen[0]))
+	_btn(choices, "Close", func(): steam_panel.visible = false)
 
 
-func _btn(parent: Control, t: String) -> Button:
-	var b := Button.new()
-	b.text = t
-	b.custom_minimum_size = Vector2(0, 42)
+func _side_panel(corner: Control.LayoutPreset) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(corner)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = -440
+	panel.offset_right = -40
+	add_child(panel)
+	return panel
+
+
+func _list(parent: Control, height: float) -> ItemList:
+	var list := ItemList.new()
+	list.custom_minimum_size = Vector2(360, height)
+	parent.add_child(list)
+	return list
+
+
+func _btn(parent: Control, text: String, on_press := Callable()) -> Button:
+	var b := Ui.button(parent, text, on_press, 42)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(b)
 	return b
 
 
-func _choice_card(parent: Control, icon_key: String, title: String, desc: String, on_pick: Callable, size: Vector2) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = size
+func _note(parent: Control, pixels := 18) -> Label:
+	var note := Ui.label(parent, "", pixels, Color(Ui.PARCHMENT, 0.7))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD
+	return note
+
+
+# A button that stays down while it is the one chosen.
+func _choice(parent: Control, on_pick: Callable, size_least: Vector2) -> Button:
+	var b := Ui.button(parent, "", on_pick)
+	b.custom_minimum_size = size_least
 	b.toggle_mode = true
-	b.pressed.connect(on_pick)
-	parent.add_child(b)
-	var hb := HBoxContainer.new()
-	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hb.offset_left = 8
-	hb.offset_right = -8
-	hb.add_theme_constant_override("separation", 10)
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(hb)
-	var pic := TextureRect.new()
-	pic.texture = Ui.icon(icon_key)
-	pic.custom_minimum_size = Vector2(62, 62)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(pic)
-	var text := VBoxContainer.new()
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(text)
-	var t := Label.new()
-	t.text = title
-	t.add_theme_font_override("font", Ui.title_font(700))
-	t.add_theme_font_size_override("font_size", 20)
-	text.add_child(t)
-	var d := Label.new()
-	d.text = desc
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD
-	d.add_theme_font_size_override("font_size", 15)
-	d.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
-	text.add_child(d)
 	return b
 
 
-func _portrait(parent: Control, icon_key: String, title: String, on_pick: Callable, size := Vector2(90, 104)) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = size
-	b.toggle_mode = true
+func _choice_card(parent: Control, icon_key: String, title: String, desc: String, on_pick: Callable) -> Button:
+	var b := _choice(parent, on_pick, Vector2(236, 78))
+	var sides := Ui.row(b, 10)
+	sides.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sides.offset_left = 8
+	sides.offset_right = -8
+	sides.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Ui.picture(sides, icon_key, 62).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var words := Ui.column(sides)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Ui.label(words, title, 20, Ui.PARCHMENT, Ui.title_font(700))
+	_note(words, 15).text = desc
+	return b
+
+
+func _portrait(parent: Control, icon_key: String, title: String, on_pick: Callable, size_least := Vector2(90, 104)) -> Button:
+	var b := _choice(parent, on_pick, size_least)
 	b.tooltip_text = title
-	b.pressed.connect(on_pick)
-	parent.add_child(b)
-	var pic := TextureRect.new()
-	pic.texture = Ui.icon(icon_key)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var pic := Ui.picture(b, icon_key)
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pic.offset_left = 4
 	pic.offset_top = 4
 	pic.offset_right = -4
 	pic.offset_bottom = -24
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(pic)
-	var l := Label.new()
-	l.text = title
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 14)
-	l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	l.offset_top = -24
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(l)
+	var caption := Ui.label(b, title, 14)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption.offset_top = -24
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
 
@@ -432,12 +339,16 @@ func _join_steam(index: int) -> void:
 		steam_panel.visible = false
 
 
+func _mark(cards: Dictionary, chosen: String) -> void:
+	for key in cards:
+		cards[key].button_pressed = key == chosen
+
+
 func _select_role(role: String) -> void:
 	_stop_search()
 	_role = role
 	Net.profile["role"] = role
-	for k in _role_cards:
-		_role_cards[k].button_pressed = k == role
+	_mark(_role_cards, role)
 	_rank_lbl.text = ("Rank as %s: %s" % [role, Net.rank.title(role)]) if Net.steam.ok else Net.steam.reason
 	_class_box.modulate.a = 1.0 if role == "hero" else 0.35
 	for k in _class_cards:
@@ -448,8 +359,7 @@ func _select_faction(key: String) -> void:
 	_stop_search()
 	Net.profile["faction"] = key
 	Net.set_faction(0, key)
-	for k in _faction_cards:
-		_faction_cards[k].button_pressed = k == key
+	_mark(_faction_cards, key)
 	for card in _classes.get_children():
 		card.queue_free()
 	for k in Cfg.CLASS_KEYS:
@@ -462,8 +372,7 @@ func _select_class(cls: String) -> void:
 	_stop_search()
 	_cls = cls
 	Net.profile["cls"] = cls
-	for k in _class_cards:
-		_class_cards[k].button_pressed = k == cls
+	_mark(_class_cards, cls)
 	var kit := Cfg.hero(Net.profile["faction"], cls)
 	_class_desc.text = "%s, %s. %s" % [kit["name"], kit.get("title", Cfg.HERO_CLASSES[cls]["name"]), kit.get("blurb", "")]
 

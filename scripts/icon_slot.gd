@@ -1,5 +1,8 @@
 extends Control
 
+const Cfg = preload("res://scripts/config.gd")
+const Sim = preload("res://scripts/sim.gd")
+const Models = preload("res://scripts/models.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
 
 # A framed square with a picture in it: a unit, a building, an ability or an item.
@@ -31,6 +34,22 @@ var can_learn := false
 var tip := ""
 # Heroes' portraits are edged in their team's colour.
 var team_edge := Color(0, 0, 0, 0)
+
+
+static func add(parent: Node, side: float, picture: Texture2D = null):
+	var slot := new()
+	slot.tex = picture
+	slot.custom_minimum_size = Vector2(side, side)
+	slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(slot)
+	return slot
+
+
+# Shows a hero's face, given their row in a snapshot and what each team plays.
+func show_hero(row: Array, factions: Array) -> void:
+	var team: int = row[Sim.Hero.TEAM]
+	tex = Ui.icon(Models.hero_key(factions[team], row[Sim.Hero.CLS]))
+	team_edge = Cfg.TEAM_DARK[team]
 
 
 func _make_custom_tooltip(_text: String) -> Object:

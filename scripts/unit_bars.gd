@@ -95,7 +95,7 @@ func _shown() -> Array:
 			continue
 		var frac := clampf(float(v["hp"]) / maxf(1.0, float(v["max_hp"])), 0.0, 1.0)
 		var hero := kind == Sim.Kind.HERO
-		var structure := kind in [Sim.Kind.TOWER, Sim.Kind.KEEP, Sim.Kind.STRUCT]
+		var structure := kind in Sim.BUILDING_KINDS
 		var rising: bool = kind == Sim.Kind.STRUCT and v["progress"] < 1.0
 		if frac >= 0.999 and not hero and not rising and not game.world.selected.has(v["id"]):
 			continue

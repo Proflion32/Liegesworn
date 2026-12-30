@@ -4,9 +4,12 @@ const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Models = preload("res://scripts/models.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const Shapes = preload("res://scripts/shapes.gd")
 const PAINTED := preload("res://shaders/painted.gdshader")
 const SHADE := preload("res://shaders/shade.gdshader")
 const GRASS := preload("res://shaders/grass.gdshader")
+const TERRAIN := preload("res://shaders/terrain.gdshader")
+const HORIZON := preload("res://shaders/horizon.gdshader")
 
 # The ground and everything that grows or lies on it.
 
@@ -38,7 +41,6 @@ const ANCIENT_OAK := Vector2(36, 48)
 # Samples a metre of the picture that tells how far each point is from the middle of a lane, and the most it can tell.
 const LANE_SAMPLES := 2
 const LANE_REACH := 4.0
-const HORIZON := preload("res://shaders/horizon.gdshader")
 
 var map: MapData
 var terrain_image: Image
@@ -97,15 +99,8 @@ func paint(model: Node3D) -> void:
 func _painted(own: BaseMaterial3D, sway := 0.0, relief := 2.0, planted := 0.0, height := 4.0) -> ShaderMaterial:
 	if _painted_as.has(own):
 		return _painted_as[own]
-	var mat := ShaderMaterial.new()
-	mat.shader = PAINTED
-	mat.set_shader_parameter("paint", own.albedo_texture)
-	mat.set_shader_parameter("relief", relief)
-	mat.set_shader_parameter("sway", sway)
-	mat.set_shader_parameter("height", height)
-	mat.set_shader_parameter("planted", planted)
-	_painted_as[own] = mat
-	return mat
+	_painted_as[own] = Shapes.shader_material(PAINTED, {"paint": own.albedo_texture, "relief": relief, "sway": sway, "height": height, "planted": planted})
+	return _painted_as[own]
 
 
 func _build_terrain() -> void:
@@ -129,23 +124,22 @@ func _build_terrain() -> void:
 					var n := rng.randf_range(-0.035, 0.035)
 					img.set_pixel(x * px + sx, y * px + sy, Color(c.r + n, c.g + n * 1.3, c.b + n))
 	terrain_image = img
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(map.w, map.h)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = _terrain_material(splat, img)
-	mi.position = Vector3(map.w / 2.0, 0.0, map.h / 2.0)
-	add_child(mi)
+	_lay_plane(1.0, 0.0, _terrain_material(splat, img))
 	var edge := StandardMaterial3D.new()
 	edge.albedo_color = Color("#2b3a24")
 	edge.roughness = 1.0
-	var under := MeshInstance3D.new()
-	var um := PlaneMesh.new()
-	um.size = Vector2(map.w * 4, map.h * 4)
-	under.mesh = um
-	under.material_override = edge
-	under.position = Vector3(map.w / 2.0, -0.05, map.h / 2.0)
-	add_child(under)
+	_lay_plane(4.0, -0.05, edge)
+
+
+# Ground under the middle of the map, `times` as large as it.
+func _lay_plane(times: float, lift: float, mat: Material) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(map.w, map.h) * times
+	var mi := MeshInstance3D.new()
+	mi.mesh = plane
+	mi.material_override = mat
+	mi.position = Vector3(map.w / 2.0, lift, map.h / 2.0)
+	add_child(mi)
 
 
 func _terrain_material(splat: Image, fallback: Image) -> Material:
@@ -159,16 +153,8 @@ func _terrain_material(splat: Image, fallback: Image) -> Material:
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			return mat
 		tex[name] = load(path)
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/terrain.gdshader")
-	sm.set_shader_parameter("splat", ImageTexture.create_from_image(splat))
-	sm.set_shader_parameter("grass_tex", tex["grass"])
-	sm.set_shader_parameter("sand_tex", tex["sand"])
-	sm.set_shader_parameter("cobble_tex", tex["cobble"])
-	sm.set_shader_parameter("lanes", ImageTexture.create_from_image(_lane_picture()))
-	sm.set_shader_parameter("lane_reach", LANE_REACH)
-	sm.set_shader_parameter("map_size", Vector2(map.w, map.h))
-	return sm
+	return Shapes.shader_material(TERRAIN, {"splat": ImageTexture.create_from_image(splat), "grass_tex": tex["grass"], "sand_tex": tex["sand"],
+		"cobble_tex": tex["cobble"], "lanes": ImageTexture.create_from_image(_lane_picture()), "lane_reach": LANE_REACH, "map_size": Vector2(map.w, map.h)})
 
 
 func _lane_picture() -> Image:
@@ -181,19 +167,7 @@ func _lane_picture() -> Image:
 
 
 func _build_horizon() -> void:
-	var ring := CylinderMesh.new()
-	ring.top_radius = 190.0
-	ring.bottom_radius = 190.0
-	ring.height = 62.0
-	ring.cap_top = false
-	ring.cap_bottom = false
-	ring.radial_segments = 64
-	var mat := ShaderMaterial.new()
-	mat.shader = HORIZON
-	var hills := MeshInstance3D.new()
-	hills.mesh = ring
-	hills.material_override = mat
-	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var hills := Shapes.unlit(Shapes.tube(190.0, 190.0, 62.0, 64), Shapes.shader_material(HORIZON))
 	hills.position = Vector3(map.w / 2.0, 24.0, map.h / 2.0)
 	add_child(hills)
 
@@ -354,10 +328,7 @@ func _build_plants() -> void:
 			continue
 		var height: float = meshes["near"].get_aabb().end.y
 		var mat := _plant_material(key, meshes["near"])
-		var shade := ShaderMaterial.new()
-		shade.shader = SHADE
-		shade.set_shader_parameter("sway", PLANTS[key][1])
-		shade.set_shader_parameter("height", height)
+		var shade := Shapes.shader_material(SHADE, {"sway": PLANTS[key][1], "height": height})
 		var chunks := {}
 		for spot in spots[key]:
 			var at: Vector3 = spot[0].origin
@@ -390,9 +361,7 @@ func _primitive_plants(key: String, spots: Array) -> void:
 func _build_grass() -> void:
 	if not ResourceLoader.exists("res://assets/textures/terrain/grass.png"):
 		return
-	var mat := ShaderMaterial.new()
-	mat.shader = GRASS
-	mat.set_shader_parameter("grass_tex", load("res://assets/textures/terrain/grass.png"))
+	var mat := Shapes.shader_material(GRASS, {"grass_tex": load("res://assets/textures/terrain/grass.png")})
 	var tuft := _tuft_mesh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.seed_value + 7

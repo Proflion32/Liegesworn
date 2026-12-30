@@ -62,10 +62,8 @@ const HEROES_PER_TEAM := 5
 const HERO_LANES := ["top", "top", "mid", "bot", "bot"]
 const MAX_LEVEL := 18
 
-const UNITS := {
-	"levy": {"name": "Levy", "hp": 60.0, "dmg": 6.0, "range": 1.2, "atk_cd": 1.0, "speed": 2.7,
-		"armor": 0.0, "sight": 6.0, "bounty": 14.0, "xp": 22.0, "radius": 0.3},
-}
+const LEVY := {"name": "Levy", "hp": 60.0, "dmg": 6.0, "range": 1.2, "atk_cd": 1.0, "speed": 2.7,
+	"armor": 0.0, "sight": 6.0, "bounty": 14.0, "xp": 22.0, "radius": 0.3}
 
 const BUILDINGS := {
 	"keep": {"name": "Keep", "hp": 2000.0, "armor": 3.0, "radius": 2.2, "sight": 9.0},

@@ -8,7 +8,7 @@ const Abilities = preload("res://scripts/abilities.gd")
 const Items = preload("res://scripts/items.gd")
 
 const THINK_EVERY := 5
-const LEARN_ORDER := [3, 0, 1, 2]
+const SLOT_ORDER := [3, 0, 1, 2]
 const FIGHT_RANGE := 9.0
 const FIGHTERS := [Sim.Kind.LEVY, Sim.Kind.SOLDIER, Sim.Kind.SUMMON]
 const SHOP_TRIP_GOLD := 1500.0
@@ -51,25 +51,34 @@ static func think(sim: Sim, e: Sim.Ent) -> void:
 		return
 	var prey := _weakest(e, foes, 7.0)
 	if prey != null:
-		e.order = "attack"
-		e.target_id = prey.id
+		_attack(e, prey)
 		return
 	if e.order == "attack" and sim.ents.has(e.target_id) and sim.ents[e.target_id].alive and sim.ents[e.target_id].kind != Sim.Kind.HERO:
 		return
-	var creep: Sim.Ent = sim.nearest_creep(e.pos, 40.0 if e.cls == "bruiser" and sim.time < GROUP_AT else 8.0)
+	var creep: Sim.Ent = sim.nearest(e.pos, 40.0 if e.cls == "bruiser" and sim.time < GROUP_AT else 8.0, [Sim.Kind.CREEP], Cfg.CREEP_TEAM)
 	if creep != null and hp > 0.65 and sim.nearest_enemy(e, 10.0, false) == null:
-		e.order = "attack"
-		e.target_id = creep.id
+		_attack(e, creep)
 		return
 	e.order = "amove"
 	var threat := _threat(sim, e)
 	e.order_pos = threat if threat != Vector2.INF else _front(sim, e)
 
 
+static func _attack(e: Sim.Ent, t: Sim.Ent) -> void:
+	e.order = "attack"
+	e.target_id = t.id
+
+
+static func _walk(e: Sim.Ent, to: Vector2) -> void:
+	e.order = "move"
+	e.order_pos = to
+	e.target_id = -1
+
+
 static func _learn(sim: Sim, e: Sim.Ent) -> void:
 	while e.points > 0:
 		var pick := -1
-		for k in LEARN_ORDER:
+		for k in SLOT_ORDER:
 			if Sim.can_learn(e, k) and (pick < 0 or (k < 3 and e.ranks[k] == 0 and e.ranks[pick] > 0 and pick != 3)):
 				pick = k
 		if pick < 0:
@@ -129,9 +138,8 @@ static func _weakest(e: Sim.Ent, foes: Array, within: float) -> Sim.Ent:
 static func _retreat(sim: Sim, e: Sim.Ent, foes: Array, home: float, hp: float) -> void:
 	var chaser := _closest(e, foes)
 	for i in e.items.size():
-		if e.items[i] == "draught" and hp < 0.5 and Abilities.ready(e, 10 + i):
-			Abilities.cast(sim, e, 10 + i, e.pos, -1)
-		elif chaser != null and hp < 0.25 and e.items[i] != "" and _tag(e, 10 + i) == "panic" and Abilities.ready(e, 10 + i):
+		var tag := _tag(e, 10 + i)
+		if (tag == "sip" and hp < 0.5) or (tag == "panic" and chaser != null and hp < 0.25):
 			Abilities.cast(sim, e, 10 + i, e.pos, -1)
 	if chaser != null and chaser.pos.distance_to(e.pos) < 6.0:
 		var away: Vector2 = e.pos + (Cfg.BASE_POS[e.team] - e.pos).normalized() * 6.0
@@ -147,9 +155,7 @@ static func _retreat(sim: Sim, e: Sim.Ent, foes: Array, home: float, hp: float) 
 		if e.recall <= 0.0:
 			sim.start_recall(e)
 		return
-	e.order = "move"
-	e.order_pos = Cfg.BASE_POS[e.team]
-	e.target_id = -1
+	_walk(e, Cfg.BASE_POS[e.team])
 
 
 static func _closest(e: Sim.Ent, units: Array) -> Sim.Ent:
@@ -191,7 +197,7 @@ static func _lead(e: Sim.Ent, t: Sim.Ent) -> Vector2:
 
 
 static func _use_abilities(sim: Sim, e: Sim.Ent, foes: Array, friends: Array, hp: float) -> bool:
-	var slots := [3, 0, 1, 2]
+	var slots := SLOT_ORDER.duplicate()
 	for i in e.items.size():
 		slots.append(10 + i)
 	var prey := _weakest(e, foes, FIGHT_RANGE)
@@ -265,7 +271,7 @@ static func _under_tower(sim: Sim, e: Sim.Ent, at: Vector2) -> bool:
 
 # Keeps out of a tower's range until enough troops are there to take its fire. Returns true if that decided what to do.
 static func _mind_tower(sim: Sim, e: Sim.Ent) -> bool:
-	var tower: Sim.Ent = sim.nearest_enemy_tower(e, 8.5)
+	var tower: Sim.Ent = sim.nearest(e.pos, 8.5, [Sim.Kind.TOWER], 1 - e.team)
 	if tower == null:
 		return false
 	var cover := 0
@@ -273,13 +279,10 @@ static func _mind_tower(sim: Sim, e: Sim.Ent) -> bool:
 		if o.alive and o.kind in FIGHTERS and o.team == e.team and o.pos.distance_to(tower.pos) < tower.atk_range + 0.5:
 			cover += 1
 	if cover < 2:
-		e.order = "move"
-		e.order_pos = tower.pos + (e.pos - tower.pos).normalized() * (tower.atk_range + 2.5)
-		e.target_id = -1
+		_walk(e, tower.pos + (e.pos - tower.pos).normalized() * (tower.atk_range + 2.5))
 		return true
 	if sim.nearest_enemy(e, 6.0, false) == null:
-		e.order = "attack"
-		e.target_id = tower.id
+		_attack(e, tower)
 		return true
 	return false
 

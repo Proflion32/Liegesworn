@@ -12,11 +12,13 @@ const Nature = preload("res://scripts/nature.gd")
 const BaseDressing = preload("res://scripts/base_dressing.gd")
 const Camps = preload("res://scripts/camps.gd")
 const Spells = preload("res://scripts/spells.gd")
+const Shapes = preload("res://scripts/shapes.gd")
 const BattleSound = preload("res://scripts/battle_sound.gd")
 const Ambience = preload("res://scripts/ambience.gd")
 
 const WATCHTOWER_HEIGHT := 5.5
 const RING := preload("res://shaders/ring.gdshader")
+const HALO := preload("res://shaders/halo.gdshader")
 const ORDER_MARKER = preload("res://shaders/order_marker.gdshader")
 const MARKER_TIME := 0.7
 # When a rigged unit's death clip reaches the ground, and when corpses start to sink.
@@ -48,7 +50,6 @@ signal struck(id: int, amount: int, color: Color)
 # The ground shook at a point, by up to about 1.
 signal shook(at: Vector3, strength: float)
 
-const STRUCTURES := [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.MINE]
 const MOBILE := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.CREEP, Sim.Kind.SUMMON]
 
 var map: MapData
@@ -67,7 +68,6 @@ var my_hero_id := -1:
 		if spells != null:
 			spells.my_hero_id = id
 var _markers := []
-var _marker_mat: ShaderMaterial
 var _hover: MeshInstance3D
 var _hover_id := -1
 var sfx: Sfx
@@ -122,10 +122,9 @@ func _make_materials() -> void:
 	mats["core"] = _mat(Color.WHITE)
 	mats["core"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mats["core"].albedo_color = Color(1.6, 1.6, 1.6)
-	mats["halo"] = ShaderMaterial.new()
-	mats["halo"].shader = preload("res://shaders/halo.gdshader")
-	mats["ring"] = ShaderMaterial.new()
-	mats["ring"].shader = RING
+	mats["halo"] = Shapes.shader_material(HALO)
+	mats["ring"] = Shapes.shader_material(RING)
+	mats["marker"] = Shapes.shader_material(ORDER_MARKER)
 	var clear := {"streak": Color(1.0, 0.95, 0.8, 0.35), "ghost_ok": Color(0.3, 1.0, 0.4, 0.35), "ghost_bad": Color(1.0, 0.25, 0.2, 0.35)}
 	for k in clear:
 		mats[k] = _mat(clear[k], 1.0)
@@ -193,6 +192,21 @@ func apply_graphics() -> void:
 	nature.apply_graphics()
 
 
+# Which model, and picture, shows a unit.
+func model_key(v: Dictionary) -> String:
+	if v["kind"] == Sim.Kind.CREEP:
+		return Models.CREATURES + String(v["sub"])
+	if v["kind"] == Sim.Kind.SUMMON:
+		return Cfg.summon(v["sub"])["model"]
+	var faction: String = factions[v["team"]]
+	match int(v["kind"]):
+		Sim.Kind.HERO:
+			return Models.hero_key(faction, v["cls"])
+		Sim.Kind.WORKER, Sim.Kind.SOLDIER:
+			return "%s/%s" % [faction, Cfg.FACTION_UNITS[faction][v["sub"]]]
+	return faction + "/levy"
+
+
 # Gives a team's base its faction's furnishings, in place of any it had.
 func dress_base(team: int) -> void:
 	if _bases.has(team):
@@ -203,10 +217,6 @@ func dress_base(team: int) -> void:
 
 # A plain shape for a model that has not been fetched.
 func _placeholder(team: int, width: float, height: float, solid := false) -> Node3D:
-	var root := Node3D.new()
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	root.add_child(body)
 	var mesh: PrimitiveMesh = BoxMesh.new() if solid else CapsuleMesh.new()
 	if solid:
 		mesh.size = Vector3(width, height, width)
@@ -217,59 +227,54 @@ func _placeholder(team: int, width: float, height: float, solid := false) -> Nod
 	shape.mesh = mesh
 	shape.material_override = _mat(Cfg.TEAM_COLORS[team] if team in [0, 1] else NEUTRAL_RING)
 	shape.position.y = height / 2.0
-	body.add_child(shape)
-	root.set_meta("height", height)
-	return root
+	return _stand(shape, height)
 
 
-func _rigged(key: String, height: float) -> Node3D:
-	var made := Models.rigged_unit(key, height)
-	if made.is_empty():
-		return null
+static func _stand(model: Node3D, height: float) -> Node3D:
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
-	body.add_child(made[0])
-	root.set_meta("rig", made[1])
+	body.add_child(model)
 	root.set_meta("height", height)
 	return root
 
 
+# A unit with its rig, or a plain shape of its size.
+func _figure(key: String, team: int, radius: float, height: float) -> Node3D:
+	var made := Models.rigged_unit(key, height)
+	if made.is_empty():
+		return _placeholder(team, radius * 2.0, height)
+	var root := _stand(made[0], height)
+	root.set_meta("rig", made[1])
+	return root
+
+
+# Any unit but a hero, with its ring.
+func _troop(key: String, team: int, info: Dictionary, strength := 0.5) -> Node3D:
+	var model := _figure(key, team, info["radius"], info["height"])
+	_ring(model, float(info["radius"]) + 0.2, Cfg.TEAM_COLORS[team] if team in [0, 1] else NEUTRAL_RING, strength)
+	return model
+
+
 # A flat ring on the ground around a unit; `strength` is how much it stands out.
 func _ring(root: Node3D, radius: float, color: Color, strength: float, notches := 0.0) -> MeshInstance3D:
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * radius * 2.0
-	quad.orientation = PlaneMesh.FACE_Y
-	var ring := MeshInstance3D.new()
-	ring.mesh = quad
-	ring.material_override = mats["ring"]
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ring := Shapes.unlit(Shapes.flat(Vector2.ONE * radius * 2.0), mats["ring"], {"tint": color, "strength": strength, "radius": radius, "notches": notches})
 	ring.position.y = 0.05
-	ring.set_instance_shader_parameter("tint", color)
-	ring.set_instance_shader_parameter("strength", strength)
-	ring.set_instance_shader_parameter("radius", radius)
-	ring.set_instance_shader_parameter("notches", notches)
 	root.add_child(ring)
 	return ring
 
 
 func make_hero(team: int, cls: String, radius: float, is_me: bool) -> Node3D:
 	var key := Models.hero_key(factions[team], cls)
-	var model := _rigged(key, Models.HERO_HEIGHT.get(key, 2.0))
-	if model == null:
-		model = _placeholder(team, radius * 2.0, 2.0)
+	var model := _figure(key, team, radius, Models.HERO_HEIGHT.get(key, 2.0))
 	_ring(model, radius + 0.32, HERO_RING if is_me else Cfg.TEAM_COLORS[team].lightened(0.15), 1.0 if is_me else 0.8, 4.0 if is_me else 0.0)
 	return model
 
 
 func make_levy(team: int) -> Node3D:
 	var faction: String = factions[team]
-	var model := _rigged(faction + "/levy", Models.LEVY_HEIGHT[faction])
-	if model == null:
-		model = _placeholder(team, 0.5, 1.2)
-	_ring(model, 0.42, Cfg.TEAM_COLORS[team], 0.4)
-	return model
+	return _troop(faction + "/levy", team, {"radius": Cfg.LEVY["radius"], "height": Models.LEVY_HEIGHT[faction]}, 0.4)
 
 
 func _building(team: int, kind: String) -> Node3D:
@@ -277,14 +282,9 @@ func _building(team: int, kind: String) -> Node3D:
 	var fit := Models.fitted(rel, WATCHTOWER_HEIGHT) if kind == "watchtower" else Models.fitted(rel, 0.0, Cfg.STRUCT_SIZE[kind])
 	if fit == null:
 		return null
-	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	body.add_child(fit)
 	nature.paint(fit)
-	body.rotation.y = _face_centre(Cfg.BASE_POS[team])
-	root.set_meta("height", Models.bounds(fit).size.y)
+	var root := _stand(fit, Models.bounds(fit).size.y)
+	root.get_node("Body").rotation.y = _face_centre(Cfg.BASE_POS[team])
 	return root
 
 
@@ -306,10 +306,7 @@ func make_keep(team: int) -> Node3D:
 func make_unit(team: int, role: String) -> Node3D:
 	var faction: String = factions[team]
 	var info: Dictionary = Cfg.WORKER if role == "worker" else Cfg.SOLDIERS[role]
-	var model := _rigged("%s/%s" % [faction, Cfg.FACTION_UNITS[faction][role]], info["height"])
-	if model == null:
-		model = _placeholder(team, float(info["radius"]) * 2.0, info["height"])
-	_ring(model, float(info["radius"]) + 0.2, Cfg.TEAM_COLORS[team], 0.5)
+	var model := _troop("%s/%s" % [faction, Cfg.FACTION_UNITS[faction][role]], team, info)
 	if role == "worker":
 		var sack := Models.fitted("env/gold-sack.glb", 0.42)
 		if sack != null:
@@ -332,35 +329,20 @@ func make_struct(team: int, key: String) -> Node3D:
 
 
 func make_creep(key: String) -> Node3D:
-	var info: Dictionary = Cfg.CREEPS[key]
-	var model := _rigged(Models.CREATURES + key, info["height"])
-	if model == null:
-		model = _placeholder(Cfg.CREEP_TEAM, float(info["radius"]) * 2.0, info["height"])
-	_ring(model, float(info["radius"]) + 0.2, NEUTRAL_RING, 0.5)
-	return model
+	return _troop(Models.CREATURES + key, Cfg.CREEP_TEAM, Cfg.CREEPS[key])
 
 
 func make_summon(team: int, key: String) -> Node3D:
 	var info := Cfg.summon(key)
-	var model := _rigged(String(info["model"]).get_basename(), info["height"])
-	if model == null:
-		model = _placeholder(team, float(info["radius"]) * 2.0, info["height"])
-	_ring(model, float(info["radius"]) + 0.2, Cfg.TEAM_COLORS[team], 0.5)
-	return model
+	return _troop(info["model"], team, info)
 
 
 func make_mine() -> Node3D:
 	var fit := Models.fitted("env/gold-mine.glb", 0.0, 4.2)
 	if fit == null:
 		return _placeholder(Cfg.CREEP_TEAM, 2.6, 1.2, true)
-	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	body.add_child(fit)
 	nature.paint(fit)
-	root.set_meta("height", 2.4)
-	return root
+	return _stand(fit, 2.4)
 
 
 func set_selection(ids: Array) -> void:
@@ -370,8 +352,7 @@ func set_selection(ids: Array) -> void:
 	for v in visuals.values():
 		var ring: Node3D = v["node"].get_node_or_null("Sel")
 		if ring == null and selected.has(v["id"]):
-			var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in STRUCTURES else float(v["radius"])
-			ring = _ring(v["node"], r + 0.38, SELECTED_RING, 1.0, 4.0)
+			ring = _ring(v["node"], _footing(v) + 0.38, SELECTED_RING, 1.0, 4.0)
 			ring.name = "Sel"
 		if ring != null:
 			ring.visible = selected.has(v["id"])
@@ -544,11 +525,7 @@ func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
 				mat.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
 				mat.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
 				if seen_through:
-					var ghost := ShaderMaterial.new()
-					ghost.shader = SEE_THROUGH
-					ghost.set_shader_parameter("tint", color)
-					ghost.set_shader_parameter("painting", own.albedo_texture)
-					mat.next_pass = ghost
+					mat.next_pass = Shapes.shader_material(SEE_THROUGH, {"tint": color, "painting": own.albedo_texture})
 				own.set_meta(key, mat)
 			mi.set_surface_override_material(i, own.get_meta(key))
 
@@ -704,9 +681,12 @@ func set_hover(id: int) -> void:
 	_hover = _ring(v["node"], _ring_size(v) * 0.4, _relation_color(v), 0.9)
 
 
+static func _footing(v: Dictionary) -> float:
+	return Sim.footprint(v["kind"], v["sub"], v["radius"])
+
+
 func _ring_size(v: Dictionary) -> float:
-	var r := Sim.footprint(v["kind"], v["sub"], v["radius"]) if int(v["kind"]) in STRUCTURES else float(v["radius"])
-	return r * 3.4 + 0.8
+	return _footing(v) * 3.4 + 0.8
 
 
 func flash_unit(id: int, color: Color) -> void:
@@ -717,20 +697,8 @@ func flash_unit(id: int, color: Color) -> void:
 
 
 func _marker(parent: Node3D, pos: Vector3, size: float, color: Color, arrows: float) -> MeshInstance3D:
-	if _marker_mat == null:
-		_marker_mat = ShaderMaterial.new()
-		_marker_mat.shader = ORDER_MARKER
-	var quad := QuadMesh.new()
-	quad.size = Vector2(size, size)
-	quad.orientation = PlaneMesh.FACE_Y
-	var mi := MeshInstance3D.new()
-	mi.mesh = quad
-	mi.material_override = _marker_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mi := Shapes.unlit(Shapes.flat(Vector2(size, size)), mats["marker"], {"tint": color, "arrows": arrows, "width": clampf(0.16 / size, 0.012, 0.06)})
 	mi.position = pos
-	mi.set_instance_shader_parameter("tint", color)
-	mi.set_instance_shader_parameter("arrows", arrows)
-	mi.set_instance_shader_parameter("width", clampf(0.16 / size, 0.012, 0.06))
 	parent.add_child(mi)
 	return mi
 

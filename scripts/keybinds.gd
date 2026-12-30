@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PATH := "user://controls.cfg"
+const ABILITIES := ["ability_q", "ability_w", "ability_e", "ability_r"]
 const ACTIONS := [
 	["pan_up", "Camera", "Pan up", [KEY_UP]],
 	["pan_down", "Camera", "Pan down", [KEY_DOWN]],

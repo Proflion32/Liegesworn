@@ -2,7 +2,6 @@ extends VBoxContainer
 
 const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
-const Models = preload("res://scripts/models.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
 const IconSlot = preload("res://scripts/icon_slot.gd")
 
@@ -43,26 +42,26 @@ func refresh() -> void:
 
 
 func fell(team: int, what: String) -> void:
-	_add([_name("%s of the %s has fallen" % [what, Cfg.FACTIONS[game.factions[team]]["name"]], team)])
+	_name(_add_line(), "%s of the %s has fallen" % [what, Cfg.FACTIONS[game.factions[team]]["name"]], team)
 
 
 func _tell(by, row: Array) -> void:
-	var mark := Label.new()
-	mark.text = "slew" if by != null else "has fallen"
-	mark.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.6))
-	var victim := [_face(row), _name(row[Sim.Hero.NAME], row[Sim.Hero.TEAM])]
-	_add([_name(by[Sim.Hero.NAME], by[Sim.Hero.TEAM]), _face(by), mark] + victim if by != null else victim + [mark])
+	var line := _add_line()
+	if by != null:
+		_name(line, by[Sim.Hero.NAME], by[Sim.Hero.TEAM])
+		_face(line, by)
+		_verb(line, "slew")
+	_face(line, row)
+	_name(line, row[Sim.Hero.NAME], row[Sim.Hero.TEAM])
+	if by == null:
+		_verb(line, "has fallen")
 
 
-func _add(cells: Array) -> void:
+func _add_line() -> Control:
 	var line := PanelContainer.new()
 	line.add_theme_stylebox_override("panel", Ui.frame("plain", 6))
 	line.size_flags_horizontal = Control.SIZE_SHRINK_END
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var row := HBoxContainer.new()
-	line.add_child(row)
-	for cell in cells:
-		row.add_child(cell)
 	add_child(line)
 	if get_child_count() > MOST:
 		get_child(0).queue_free()
@@ -70,20 +69,16 @@ func _add(cells: Array) -> void:
 	fade.tween_interval(STAYS)
 	fade.tween_property(line, "modulate:a", 0.0, 0.6)
 	fade.tween_callback(line.queue_free)
+	return Ui.row(line)
 
 
-func _face(row: Array) -> IconSlot:
-	var face := IconSlot.new()
-	face.tex = Ui.icon(Models.hero_key(game.factions[row[Sim.Hero.TEAM]], row[Sim.Hero.CLS]))
-	face.team_edge = Cfg.TEAM_DARK[row[Sim.Hero.TEAM]]
-	face.custom_minimum_size = Vector2(34, 34)
-	return face
+func _face(line: Control, row: Array) -> void:
+	IconSlot.add(line, 34).show_hero(row, game.factions)
 
 
-func _name(text: String, team: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_override("font", Ui.BOLD)
-	label.add_theme_font_size_override("font_size", 16)
-	label.add_theme_color_override("font_color", Cfg.TEAM_COLORS[team].lightened(0.35))
-	return label
+func _name(line: Control, text: String, team: int) -> void:
+	Ui.label(line, text, 16, Cfg.TEAM_COLORS[team].lightened(0.35), Ui.BOLD)
+
+
+func _verb(line: Control, text: String) -> void:
+	Ui.label(line, text, 18, Color(Ui.PARCHMENT, 0.6))

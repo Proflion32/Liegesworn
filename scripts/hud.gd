@@ -41,6 +41,7 @@ var lbl_end: Label
 
 class Minimap extends Control:
 	const PING_TIME := 3.0
+	const BUILDING_DOTS := {Sim.Kind.TOWER: 2.5, Sim.Kind.KEEP: 5.0}
 
 	var hud
 	var tex: Texture2D
@@ -83,15 +84,10 @@ class Minimap extends Control:
 				Sim.Kind.CREEP:
 					draw_circle(pt, 2.5, Color.BLACK)
 					draw_circle(pt, 1.8, Color("#f59e0b"))
-				Sim.Kind.STRUCT, Sim.Kind.MINE:
-					draw_rect(Rect2(pt - Vector2(3, 3), Vector2(6, 6)), Color.BLACK)
-					draw_rect(Rect2(pt - Vector2(2, 2), Vector2(4, 4)), col)
-				Sim.Kind.TOWER:
-					draw_rect(Rect2(pt - Vector2(3.5, 3.5), Vector2(7, 7)), Color.BLACK)
-					draw_rect(Rect2(pt - Vector2(2.5, 2.5), Vector2(5, 5)), col)
-				Sim.Kind.KEEP:
-					draw_rect(Rect2(pt - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
-					draw_rect(Rect2(pt - Vector2(5, 5), Vector2(10, 10)), col)
+				Sim.Kind.STRUCT, Sim.Kind.MINE, Sim.Kind.TOWER, Sim.Kind.KEEP:
+					var spot := Rect2(pt, Vector2.ZERO).grow(BUILDING_DOTS.get(int(v["kind"]), 2.0))
+					draw_rect(spot.grow(1.0), Color.BLACK)
+					draw_rect(spot, col)
 		var now := Time.get_ticks_msec() / 1000.0
 		_pings = _pings.filter(func(p: Array) -> bool: return now - float(p[1]) < PING_TIME)
 		for p in _pings:
@@ -125,17 +121,16 @@ func _ready() -> void:
 	minimap.position = Vector2(-242, -242)
 	add_child(minimap)
 
-	lbl_center = Label.new()
-	lbl_center.set_anchors_preset(Control.PRESET_CENTER)
-	lbl_center.position = Vector2(-300, -120)
-	lbl_center.custom_minimum_size = Vector2(600, 40)
+	lbl_center = Ui.label(self, "", 28)
+	lbl_center.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	lbl_center.offset_left = -300
+	lbl_center.offset_right = 300
+	lbl_center.offset_top = -120
+	lbl_center.offset_bottom = -80
 	lbl_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_center.add_theme_font_size_override("font_size", 28)
 	lbl_center.add_theme_color_override("font_outline_color", Color.BLACK)
 	lbl_center.add_theme_constant_override("outline_size", 6)
 	lbl_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(lbl_center)
-
 
 	end_panel = PanelContainer.new()
 	end_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -143,14 +138,11 @@ func _ready() -> void:
 	end_panel.custom_minimum_size = Vector2(420, 180)
 	end_panel.visible = false
 	add_child(end_panel)
-	var evb := VBoxContainer.new()
-	evb.alignment = BoxContainer.ALIGNMENT_CENTER
-	end_panel.add_child(evb)
-	lbl_end = Label.new()
+	var ending := Ui.column(end_panel)
+	ending.alignment = BoxContainer.ALIGNMENT_CENTER
+	lbl_end = Ui.heading(ending, "", 40, 800)
 	lbl_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_end.add_theme_font_override("font", Ui.title_font(800))
-	lbl_end.add_theme_font_size_override("font_size", 40)
-	evb.add_child(lbl_end)
+	Ui.button(ending, "Back to menu", leave_pressed.emit)
 	board = Scoreboard.new(game)
 	add_child(board)
 	if commander == null:
@@ -163,23 +155,15 @@ func _ready() -> void:
 		card.minimap = minimap
 		add_child(card)
 		move_child(card, end_panel.get_index())
-	var back := Button.new()
-	back.text = "Back to menu"
-	back.pressed.connect(func(): leave_pressed.emit())
-	evb.add_child(back)
 	_build_pause()
-	_alert = Label.new()
-	_alert.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_alert = Ui.label(self, "", 22, Color("#fca5a5"), Ui.BOLD)
+	_alert.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_alert.offset_left = -400
 	_alert.offset_right = 400
 	_alert.offset_top = -330 if commander != null else -240
 	_alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_alert.add_theme_font_override("font", Ui.BOLD)
-	_alert.add_theme_font_size_override("font_size", 22)
-	_alert.add_theme_color_override("font_color", Color("#fca5a5"))
 	_alert.add_theme_constant_override("outline_size", 6)
 	_alert.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_alert)
 
 
 func alert(text: String) -> void:
@@ -208,26 +192,13 @@ func _build_pause() -> void:
 	pause_panel.offset_bottom = 180
 	pause_panel.visible = false
 	add_child(pause_panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	pause_panel.add_child(vb)
-	var title := Label.new()
-	title.text = "Game menu" if Net.online else "Paused"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", Ui.title_font(700))
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override("font_color", Ui.GOLD)
-	vb.add_child(title)
-	for item in [["Resume", toggle_pause], ["Controls", func(): add_child(ControlsMenu.new())], ["Sound", func(): add_child(SoundMenu.new())], ["Graphics", Callable()],
-			[_leave_text(), func(): leave_pressed.emit()]]:
-		var b := Button.new()
-		b.text = item[0]
-		b.custom_minimum_size = Vector2(0, 46)
-		if item[0] == "Graphics":
-			Ui.graphics_button(b)
-		else:
-			b.pressed.connect(item[1])
-		vb.add_child(b)
+	var column := Ui.column(pause_panel, 12)
+	Ui.heading(column, "Game menu" if Net.online else "Paused", 30, 700).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.button(column, "Resume", toggle_pause, 46)
+	Ui.button(column, "Controls", func(): add_child(ControlsMenu.new()), 46)
+	Ui.button(column, "Sound", func(): add_child(SoundMenu.new()), 46)
+	Ui.graphics_button(Ui.button(column, "", Callable(), 46))
+	Ui.button(column, _leave_text(), leave_pressed.emit, 46)
 
 
 func _leave_text() -> String:
@@ -239,7 +210,7 @@ func show_waiting(roll: Dictionary) -> void:
 		UiSound.play("order_ping")
 		_waiting = WaitingScreen.new(_leave_text())
 		_waiting.continue_pressed.connect(Net.succession.ready_up)
-		_waiting.leave_pressed.connect(func(): leave_pressed.emit())
+		_waiting.leave_pressed.connect(leave_pressed.emit)
 		add_child(_waiting)
 	_waiting.show_roll(roll)
 
@@ -275,42 +246,27 @@ func _build_match_bar() -> void:
 	bar.offset_top = 6
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
-	var hb := HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 14)
-	bar.add_child(hb)
-	for team in 2:
-		var side := VBoxContainer.new()
-		side.custom_minimum_size = Vector2(110, 0)
-		side.add_theme_constant_override("separation", -4)
-		var faction := Label.new()
-		faction.text = Cfg.FACTIONS[game.factions[team]]["name"]
-		faction.add_theme_font_size_override("font_size", 13)
-		faction.add_theme_color_override("font_color", Cfg.TEAM_COLORS[team].lightened(0.3))
-		var kills := Label.new()
-		kills.add_theme_font_override("font", Ui.title_font(800))
-		kills.add_theme_font_size_override("font_size", 26)
-		kills.add_theme_color_override("font_color", Cfg.TEAM_COLORS[team].lightened(0.15))
-		kills.tooltip_text = "Hero kills"
-		for l in [faction, kills]:
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if team == 0 else HORIZONTAL_ALIGNMENT_LEFT
-			side.add_child(l)
-		lbl_kills.append(kills)
-		if team == 1:
-			var mid := VBoxContainer.new()
-			mid.add_theme_constant_override("separation", -4)
-			lbl_clock = Label.new()
-			lbl_clock.add_theme_font_override("font", Ui.title_font(700))
-			lbl_clock.add_theme_font_size_override("font_size", 24)
-			lbl_clock.add_theme_color_override("font_color", Ui.GOLD)
-			lbl_wave = Label.new()
-			lbl_wave.add_theme_font_size_override("font_size", 13)
-			lbl_wave.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.7))
-			for l in [lbl_clock, lbl_wave]:
-				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				mid.add_child(l)
-			hb.add_child(mid)
-		hb.add_child(side)
+	var sides := Ui.row(bar, 14)
+	sides.alignment = BoxContainer.ALIGNMENT_CENTER
+	_build_tally(sides, 0)
+	var middle := Ui.column(sides, -4)
+	lbl_clock = Ui.heading(middle, "", 24, 700)
+	lbl_wave = Ui.label(middle, "", 13, Color(Ui.PARCHMENT, 0.7))
+	for l in [lbl_clock, lbl_wave]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_build_tally(sides, 1)
+
+
+func _build_tally(sides: Control, team: int) -> void:
+	var tint: Color = Cfg.TEAM_COLORS[team]
+	var side := Ui.column(sides, -4)
+	side.custom_minimum_size = Vector2(110, 0)
+	var faction := Ui.label(side, Cfg.FACTIONS[game.factions[team]]["name"], 13, tint.lightened(0.3))
+	var kills := Ui.label(side, "", 26, tint.lightened(0.15), Ui.title_font(800))
+	kills.tooltip_text = "Hero kills"
+	for l in [faction, kills]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if team == 0 else HORIZONTAL_ALIGNMENT_LEFT
+	lbl_kills.append(kills)
 
 
 func refresh(snap: Dictionary) -> void:

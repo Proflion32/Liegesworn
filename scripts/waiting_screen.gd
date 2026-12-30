@@ -15,9 +15,9 @@ const STATUS := {
 signal continue_pressed
 signal leave_pressed
 
-var _players := GridContainer.new()
-var _continue := Button.new()
-var _hint := Label.new()
+var _players: GridContainer
+var _continue: Button
+var _hint: Label
 var _pressed := false
 
 
@@ -30,59 +30,30 @@ func _init(leave_text: String) -> void:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", Ui.frame("panel", 30))
 	centre.add_child(box)
-	var rows := VBoxContainer.new()
+	var rows := Ui.column(box, 14)
 	rows.custom_minimum_size = Vector2(480, 0)
-	rows.add_theme_constant_override("separation", 14)
-	box.add_child(rows)
-	var heading := _line(rows, Label.new(), 26, Ui.GOLD)
-	heading.text = "Waiting for players to connect"
-	heading.add_theme_font_override("font", Ui.title_font(700))
-	_players.columns = 2
-	_players.add_theme_constant_override("h_separation", 24)
-	_players.add_theme_constant_override("v_separation", 8)
-	rows.add_child(_players)
-	_continue.text = "Continue game"
-	_continue.custom_minimum_size = Vector2(0, 56)
+	Ui.heading(rows, "Waiting for players to connect", 26, 700).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_players = Ui.grid(rows, 2, Vector2i(24, 8))
+	_continue = Ui.button(rows, "Continue game", _continue_now, 56)
 	_continue.add_theme_font_size_override("font_size", 22)
 	_continue.disabled = true
-	_continue.pressed.connect(func():
-		_pressed = true
-		_continue.disabled = true
-		continue_pressed.emit())
-	rows.add_child(_continue)
-	_line(rows, _hint, 16, Color(1, 1, 1, 0.6))
-	var leave := Button.new()
-	leave.text = leave_text
-	leave.flat = true
-	leave.pressed.connect(func(): leave_pressed.emit())
-	rows.add_child(leave)
+	_hint = Ui.label(rows, "", 16, Color(1, 1, 1, 0.6))
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.button(rows, leave_text, leave_pressed.emit).flat = true
 
 
-func _line(parent: Control, label: Label, size_px: int, tint: Color) -> Label:
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", size_px)
-	label.add_theme_color_override("font_color", tint)
-	parent.add_child(label)
-	return label
+func _continue_now() -> void:
+	_pressed = true
+	_continue.disabled = true
+	continue_pressed.emit()
 
 
 func show_roll(roll: Dictionary) -> void:
 	for child in _players.get_children():
 		child.free()
 	for row in roll["missing"]:
-		var who := _cell(row[0], Cfg.TEAM_COLORS[row[1]].lightened(0.35))
-		who.add_theme_font_override("font", Ui.BOLD)
-		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_cell(STATUS[row[2]][0], STATUS[row[2]][1]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		Ui.label(_players, row[0], 20, Cfg.TEAM_COLORS[row[1]].lightened(0.35), Ui.BOLD).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Ui.label(_players, STATUS[row[2]][0], 20, STATUS[row[2]][1]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_pressed = _pressed and roll["open"]
 	_continue.disabled = _pressed or not roll["open"]
 	_hint.text = "%d of %d ready. Continues by itself in %d s" % [roll["ready"], roll["of"], ceili(roll["left"])] if roll["open"] else ""
-
-
-func _cell(text: String, tint: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 20)
-	label.add_theme_color_override("font_color", tint)
-	_players.add_child(label)
-	return label

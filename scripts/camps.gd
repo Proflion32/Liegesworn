@@ -3,6 +3,7 @@ extends Node3D
 const Cfg = preload("res://scripts/config.gd")
 const Nature = preload("res://scripts/nature.gd")
 const Effects = preload("res://scripts/effects.gd")
+const Shapes = preload("res://scripts/shapes.gd")
 const POND := preload("res://shaders/pond.gdshader")
 const EARTH := preload("res://shaders/bare_earth.gdshader")
 const SOIL := "res://assets/textures/terrain/sand.png"
@@ -60,15 +61,7 @@ func _build(at: Vector3, kind: String) -> void:
 
 
 func _patch(at: Vector3, size: float, lift: float, shader: Shader) -> MeshInstance3D:
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * size
-	quad.orientation = PlaneMesh.FACE_Y
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	var patch := MeshInstance3D.new()
-	patch.mesh = quad
-	patch.material_override = mat
-	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var patch := Shapes.unlit(Shapes.flat(Vector2.ONE * size), Shapes.shader_material(shader))
 	patch.position = at + Vector3(0, lift, 0)
 	add_child(patch)
 	return patch

@@ -30,77 +30,53 @@ func _init(of_game) -> void:
 	offset_right = 330
 	offset_top = -290
 	offset_bottom = 180
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	add_child(column)
-	var head := HBoxContainer.new()
-	column.add_child(head)
-	var title := Ui.heading("The Quartermaster", 24)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var close := Button.new()
-	close.text = "Close"
-	close.pressed.connect(toggle)
-	head.add_child(close)
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 18)
-	column.add_child(body)
+	var column := Ui.column(self, 8)
+	var head := Ui.row(column)
+	Ui.heading(head, "The Quartermaster", 24)
+	Ui.gap(head)
+	Ui.button(head, "Close", toggle)
+	var body := Ui.row(column, 18)
 	_build_shelves(body)
 	body.add_child(VSeparator.new())
 	_build_counter(body)
 
 
 func _build_shelves(body: Control) -> void:
-	var shelves := VBoxContainer.new()
-	shelves.add_theme_constant_override("separation", 4)
-	body.add_child(shelves)
+	var shelves := Ui.column(body)
 	for shelf in SHELVES:
-		shelves.add_child(Ui.heading(shelf[0], 14))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		shelves.add_child(row)
+		Ui.heading(shelves, shelf[0], 14)
+		var row := Ui.row(shelves, 6)
 		for key in Items.ALL:
 			if Items.ALL[key]["tag"] in shelf[1]:
-				var tile := IconSlot.new()
-				tile.custom_minimum_size = Vector2(60, 60)
-				tile.tex = Ui.icon("item/" + key)
-				tile.picked.connect(_picked.bind(key))
-				row.add_child(tile)
-				_tiles[key] = tile
+				_tiles[key] = _add_tile(row, 60, key)
+
+
+func _add_tile(row: Control, side: float, key: String) -> IconSlot:
+	var tile: IconSlot = IconSlot.add(row, side, Ui.icon("item/" + key))
+	tile.picked.connect(_picked.bind(key))
+	return tile
 
 
 func _build_counter(body: Control) -> void:
-	var counter := VBoxContainer.new()
+	var counter := Ui.column(body, 10)
 	counter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	counter.add_theme_constant_override("separation", 10)
-	body.add_child(counter)
 	_words = RichTextLabel.new()
 	_words.bbcode_enabled = true
 	_words.custom_minimum_size = Vector2(220, 170)
 	counter.add_child(_words)
 	_parts = _add_row(counter, "Made from")
 	_makes = _add_row(counter, "Builds into")
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	counter.add_child(gap)
-	_note = Label.new()
+	Ui.gap(counter)
+	_note = Ui.label(counter, "", 18, Color(Ui.PARCHMENT, 0.65))
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_note.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.65))
-	counter.add_child(_note)
-	_buy = Button.new()
-	_buy.custom_minimum_size = Vector2(0, 46)
+	_buy = Ui.button(counter, "", _buy_chosen, 46)
 	Ui.gild(_buy)
-	_buy.pressed.connect(_buy_chosen)
-	counter.add_child(_buy)
 
 
 func _add_row(counter: Control, title: String) -> HBoxContainer:
-	var block := VBoxContainer.new()
-	block.add_child(Ui.heading(title, 14))
-	var row := HBoxContainer.new()
-	block.add_child(row)
-	counter.add_child(block)
-	return row
+	var block := Ui.column(counter)
+	Ui.heading(block, title, 14)
+	return Ui.row(block)
 
 
 func toggle() -> void:
@@ -135,12 +111,7 @@ func _fill(row: HBoxContainer, keys: Array) -> void:
 	for old in row.get_children():
 		old.queue_free()
 	for key in keys:
-		var tile := IconSlot.new()
-		tile.custom_minimum_size = Vector2(40, 40)
-		tile.tex = Ui.icon("item/" + key)
-		tile.tooltip_text = Items.ALL[key]["name"]
-		tile.picked.connect(_picked.bind(key))
-		row.add_child(tile)
+		_add_tile(row, 40, key).tooltip_text = Items.ALL[key]["name"]
 
 
 func refresh() -> void:

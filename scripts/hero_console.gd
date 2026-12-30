@@ -5,7 +5,6 @@ const Sim = preload("res://scripts/sim.gd")
 const Items = preload("res://scripts/items.gd")
 const Abilities = preload("res://scripts/abilities.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
-const Models = preload("res://scripts/models.gd")
 const Ui = preload("res://scripts/ui_theme.gd")
 const IconSlot = preload("res://scripts/icon_slot.gd")
 const StatBar = preload("res://scripts/stat_bar.gd")
@@ -14,7 +13,6 @@ const StatBar = preload("res://scripts/stat_bar.gd")
 
 const WIDTH := 880.0
 const HEIGHT := 156.0
-const ABILITY_KEYS := ["ability_q", "ability_w", "ability_e", "ability_r"]
 const HEALTH := Color("#4fae5b")
 const MANA := Color("#4a86d8")
 const EXPERIENCE := Color("#a06bd6")
@@ -48,9 +46,7 @@ func _init(of_game) -> void:
 	offset_right = WIDTH / 2.0
 	offset_top = -HEIGHT - 8
 	offset_bottom = -8
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	add_child(row)
+	var row := Ui.row(self, 12)
 	_build_portrait(row)
 	_build_middle(row)
 	_build_items(row)
@@ -84,48 +80,34 @@ func _build_portrait(row: Control) -> void:
 
 
 func _build_middle(row: Control) -> void:
-	var column := VBoxContainer.new()
+	var column := Ui.column(row, 3)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 3)
-	row.add_child(column)
 	_health = StatBar.new(HEALTH, 22)
 	_mana = StatBar.new(MANA, 18)
 	_xp = StatBar.new(EXPERIENCE, 6)
 	for bar in [_health, _mana, _xp]:
 		column.add_child(bar)
-	var slots := HBoxContainer.new()
-	slots.add_theme_constant_override("separation", 7)
-	column.add_child(slots)
+	var slots := Ui.row(column, 7)
 	_passive = _slot(slots, 46)
-	_passive.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	for k in 4:
 		var slot := _slot(slots, 66)
 		slot.ranks = Cfg.BASIC_RANKS if k < 3 else Cfg.ULTIMATE_LEVELS.size()
 		slot.picked.connect(func(_button: int): game.cast_at_cursor(k))
 		slot.learned.connect(func(): Net.send_command({"t": "learn", "k": k}))
 		_abilities.append(slot)
-	_numbers = Label.new()
-	_numbers.add_theme_font_size_override("font_size", 16)
-	_numbers.add_theme_color_override("font_color", Color(Ui.PARCHMENT, 0.8))
+	_numbers = Ui.label(slots, "", 16, Color(Ui.PARCHMENT, 0.8))
 	_numbers.add_theme_constant_override("line_spacing", -2)
 	_numbers.mouse_filter = Control.MOUSE_FILTER_PASS
-	slots.add_child(_numbers)
 
 
 func _build_items(row: Control) -> void:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 5)
-	row.add_child(column)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 4)
-	column.add_child(grid)
+	var column := Ui.column(row, 5)
+	var grid := Ui.grid(column, 3, Vector2i(4, 4))
 	for i in Items.SLOTS:
 		var slot := _slot(grid, 43)
 		slot.picked.connect(_item_picked.bind(i))
 		_items.append(slot)
-	_gold = Button.new()
+	_gold = Ui.button(column, "", shop_pressed.emit)
 	_gold.icon = Ui.icon("env/gold-sack")
 	_gold.expand_icon = true
 	_gold.focus_mode = Control.FOCUS_NONE
@@ -133,15 +115,11 @@ func _build_items(row: Control) -> void:
 	_gold.add_theme_color_override("font_color", Ui.GOLD)
 	for state in ["normal", "hover", "pressed"]:
 		_gold.add_theme_stylebox_override(state, Ui.frame(Ui.BUTTONS[state], 3))
-	_gold.pressed.connect(func(): shop_pressed.emit())
-	column.add_child(_gold)
 
 
 func _slot(parent: Control, side: float) -> IconSlot:
-	var slot := IconSlot.new()
-	slot.custom_minimum_size = Vector2(side, side)
+	var slot: IconSlot = IconSlot.add(parent, side)
 	slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	parent.add_child(slot)
 	return slot
 
 
@@ -159,8 +137,7 @@ func refresh(me: Array, v: Dictionary) -> void:
 	var alive: bool = v.get("alive", true)
 	var hp: float = v.get("hp", 0.0)
 	var max_hp: float = v.get("max_hp", 1.0)
-	_portrait.tex = Ui.icon(Models.hero_key(faction, cls))
-	_portrait.team_edge = Cfg.TEAM_DARK[me[Sim.Hero.TEAM]]
+	_portrait.show_hero(me, game.factions)
 	_portrait.dim = not alive
 	_portrait.waits = 0.0 if alive else float(me[Sim.Hero.RESPAWN])
 	_portrait.cooldown = maxf(_portrait.cooldown, _portrait.waits) if not alive else 0.0
@@ -191,7 +168,7 @@ func _refresh_abilities(me: Array, kit: Dictionary, faction: String, cls: String
 		var rank: int = me[Sim.Hero.RANKS][k]
 		var mana := Abilities.val(ability.get("mana", 0.0), maxi(rank, 1))
 		slot.tex = Ui.icon("%s/%s/%d" % [faction, cls, k])
-		slot.hotkey = Keybinds.label(ABILITY_KEYS[k])
+		slot.hotkey = Keybinds.label(Keybinds.ABILITIES[k])
 		slot.rank = rank
 		slot.dim = rank == 0
 		slot.lacks_mana = rank > 0 and float(me[Sim.Hero.MANA]) < mana

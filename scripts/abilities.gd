@@ -18,7 +18,6 @@ const MOVES := ["dash", "blink"]
 const ENEMIES := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.SUMMON, Sim.Kind.CREEP, Sim.Kind.TOWER,
 	Sim.Kind.STRUCT]
 const FRIENDS := [Sim.Kind.HERO, Sim.Kind.LEVY, Sim.Kind.WORKER, Sim.Kind.SOLDIER, Sim.Kind.SUMMON]
-const STRUCTURES := [Sim.Kind.TOWER, Sim.Kind.STRUCT, Sim.Kind.KEEP]
 
 
 # A number from the data at a rank: either fixed or [at rank 1, more for each rank after].
@@ -334,11 +333,16 @@ static func fly(sim: Sim, p: Dictionary, dt: float) -> bool:
 
 static func _burst(sim: Sim, p: Dictionary) -> void:
 	sim.events.append(["burst", p["src"], p["code"], p["pos"].x, p["pos"].y])
-	if p["step"].has("end"):
-		var ctx: Dictionary = p["ctx"].duplicate()
-		ctx["at"] = p["pos"]
-		ctx["dir"] = p["dir"]
-		run(sim, p["step"]["end"], ctx)
+	_then(sim, p, p["pos"], p["dir"])
+
+
+# Runs what a shot or a dash ends in, where it ended.
+static func _then(sim: Sim, moved: Dictionary, at: Vector2, dir: Vector2) -> void:
+	if moved["step"].has("end"):
+		var ctx: Dictionary = moved["ctx"].duplicate()
+		ctx["at"] = at
+		ctx["dir"] = dir
+		run(sim, moved["step"]["end"], ctx)
 
 
 # --- movement ---
@@ -405,7 +409,7 @@ static func move(sim: Sim, e: Sim.Ent, dt: float) -> void:
 	if m.has("step") and m["step"].has("hit"):
 		var path := {"shape": "line", "length": stride, "width": val(m["step"].get("width", 1.0), m["ctx"]["rank"])}
 		for t: Sim.Ent in units_in(sim, path, e.pos, m["dir"], e.team, "enemy", 1):
-			if t.id in m["done"] or t.kind in STRUCTURES:
+			if t.id in m["done"] or t.kind in Sim.BUILDING_KINDS:
 				continue
 			m["done"].append(t.id)
 			_apply_all(sim, _around(m["ctx"], e.pos), t, m["step"]["hit"])
@@ -416,17 +420,15 @@ static func move(sim: Sim, e: Sim.Ent, dt: float) -> void:
 		return
 	e.motion = {}
 	e.path = PackedVector2Array()
-	if m.has("step") and m["step"].has("end"):
-		var ctx: Dictionary = m["ctx"].duplicate()
-		ctx["at"] = e.pos
-		run(sim, m["step"]["end"], ctx)
+	if m.has("step"):
+		_then(sim, m, e.pos, m["ctx"]["dir"])
 
 
 static func _blink(sim: Sim, e: Sim.Ent, step: Dictionary, ctx: Dictionary) -> void:
 	var from := e.pos
 	var t: Sim.Ent = sim.ents.get(ctx["target"])
 	if step.get("to", "point") == "swap":
-		if t == null or not t.alive or t.kind in STRUCTURES:
+		if t == null or not t.alive or t.kind in Sim.BUILDING_KINDS:
 			return
 		e.pos = t.pos
 		t.pos = from
@@ -461,31 +463,28 @@ static func _apply(sim: Sim, ctx: Dictionary, t: Sim.Ent, eff: Dictionary) -> bo
 	if eff.get("heroes", false) and t.kind != Sim.Kind.HERO:
 		return false
 	var kind: String = eff["do"]
-	if t.kind in STRUCTURES and kind != "damage":
+	if t.kind in Sim.BUILDING_KINDS and kind != "damage":
 		return false
 	var hostile: bool = t.team != ctx["team"]
 	var held: bool = hostile and (t.flags & (Sim.Flag.IMMUNE | Sim.Flag.STEADY)) != 0
 	var time := val(eff.get("time", 0.0), rank)
 	match kind:
 		"damage":
-			var amount: float = val(eff.get("amt", 0.0), rank) + val(eff.get("ad", 0.0), rank) * (src.dmg + src.mods.get("dmg", 0.0)) \
-				+ val(eff.get("ap", 0.0), rank) * power(src)
-			var share := val(eff.get("max_hp", 0.0), rank) * t.max_hp + val(eff.get("missing", 0.0), rank) * (t.max_hp - t.hp)
+			var amount: float = _flat(eff, src, rank) + val(eff.get("ad", 0.0), rank) * (src.dmg + src.mods.get("dmg", 0.0))
+			var share := _share(eff, t, rank)
 			amount += share if t.kind == Sim.Kind.HERO else minf(share, MAX_PERCENT_DAMAGE)
 			if eff.has("per"):
 				amount += stacks(t, eff["per"][0]) * val(eff["per"][1], rank)
 			if eff.has("self_per"):
 				amount += stacks(src, eff["self_per"][0]) * val(eff["self_per"][1], rank)
-			if t.kind in STRUCTURES:
+			if t.kind in Sim.BUILDING_KINDS:
 				amount *= STRUCTURE_SHARE
 			sim.damage(t, amount, src.id, eff.get("kind", "magic"), Sim.Hit.PROC if ctx.get("proc", false) else Sim.Hit.SPELL)
 			return true
 		"heal":
-			sim.heal(t, val(eff.get("amt", 0.0), rank) + val(eff.get("ap", 0.0), rank) * power(src) + val(eff.get("max_hp", 0.0), rank) * t.max_hp
-				+ val(eff.get("missing", 0.0), rank) * (t.max_hp - t.hp), src.id)
+			sim.heal(t, _flat(eff, src, rank) + _share(eff, t, rank))
 		"shield":
-			var amount: float = val(eff.get("amt", 0.0), rank) + val(eff.get("ap", 0.0), rank) * power(src) + val(eff.get("max_hp", 0.0), rank) * t.max_hp
-			add_status(t, {"id": "shield%d" % ctx["code"], "left": time, "n": 1, "src": src.id, "shield": amount})
+			add_status(t, {"id": "shield%d" % ctx["code"], "left": time, "n": 1, "src": src.id, "shield": _flat(eff, src, rank) + _share(eff, t, rank)})
 			sim.events.append(["shield", t.id, time])
 		"mana":
 			t.mana = minf(t.max_mana, t.mana + val(eff["amt"], rank))
@@ -526,22 +525,31 @@ static func _apply(sim: Sim, ctx: Dictionary, t: Sim.Ent, eff: Dictionary) -> bo
 				for key in eff["stats"]:
 					s["stats"][key] = val(eff["stats"][key], rank)
 			if eff.has("dot"):
-				s["dot"] = val(eff["dot"].get("amt", 0.0), rank) + val(eff["dot"].get("ap", 0.0), rank) * power(src)
+				s["dot"] = _flat(eff["dot"], src, rank)
 				s["dot_kind"] = eff["dot"].get("kind", "magic")
 			if eff.has("hot"):
-				s["hot"] = val(eff["hot"].get("amt", 0.0), rank) + val(eff["hot"].get("ap", 0.0), rank) * power(src)
+				s["hot"] = _flat(eff["hot"], src, rank)
 			for key in ["hidden", "immune", "steady"]:
 				if eff.get(key, false):
 					s["flag"] = key
 			add_status(t, s)
 			sim.events.append(["status", t.id, eff["id"], time])
 		"eat":
-			drop_status(t, eff["id"])
+			_keep_status(t, func(s: Dictionary) -> bool: return s["id"] != eff["id"])
 		"cleanse":
 			t.stun = 0.0
-			t.status = t.status.filter(func(s: Dictionary) -> bool: return s["src"] == t.id or not sim.ents.has(s["src"]) or sim.ents[s["src"]].team == t.team)
-			refresh(t)
+			_keep_status(t, func(s: Dictionary) -> bool: return s["src"] == t.id or not sim.ents.has(s["src"]) or sim.ents[s["src"]].team == t.team)
 	return false
+
+
+# What an effect amounts to before anything about its target: a number of its own and a part of the caster's power.
+static func _flat(eff: Dictionary, src: Sim.Ent, rank: int) -> float:
+	return val(eff.get("amt", 0.0), rank) + val(eff.get("ap", 0.0), rank) * power(src)
+
+
+# The part of an effect that goes by the target's health.
+static func _share(eff: Dictionary, t: Sim.Ent, rank: int) -> float:
+	return val(eff.get("max_hp", 0.0), rank) * t.max_hp + val(eff.get("missing", 0.0), rank) * (t.max_hp - t.hp)
 
 
 static func power(e: Sim.Ent) -> float:
@@ -578,15 +586,14 @@ static func add_status(e: Sim.Ent, s: Dictionary) -> void:
 	refresh(e)
 
 
-static func drop_status(e: Sim.Ent, id: String) -> void:
-	e.status = e.status.filter(func(s: Dictionary) -> bool: return s["id"] != id)
+static func _keep_status(e: Sim.Ent, which: Callable) -> void:
+	e.status = e.status.filter(which)
 	refresh(e)
 
 
 static func unhide(e: Sim.Ent) -> void:
 	if e.flags & Sim.Flag.HIDDEN:
-		e.status = e.status.filter(func(s: Dictionary) -> bool: return s.get("flag", "") != "hidden")
-		refresh(e)
+		_keep_status(e, func(s: Dictionary) -> bool: return s.get("flag", "") != "hidden")
 
 
 # Works out what a unit's statuses add up to.
@@ -614,10 +621,9 @@ static func tick_status(sim: Sim, e: Sim.Ent, dt: float) -> void:
 			if not e.alive:
 				return
 		if beat and s.has("hot"):
-			sim.heal(e, s["hot"] * s["n"] * 0.5, s["src"])
+			sim.heal(e, s["hot"] * s["n"] * 0.5)
 	if ended:
-		e.status = e.status.filter(func(s: Dictionary) -> bool: return s["left"] > 0.0)
-		refresh(e)
+		_keep_status(e, func(s: Dictionary) -> bool: return s["left"] > 0.0)
 
 
 # Takes damage out of a unit's shields, soonest to run out first in line, and returns what gets through.
@@ -627,8 +633,7 @@ static func absorb(e: Sim.Ent, amount: float) -> float:
 			var taken := minf(s["shield"], amount)
 			s["shield"] -= taken
 			amount -= taken
-	e.status = e.status.filter(func(s: Dictionary) -> bool: return s.get("shield", 1.0) > 0.0)
-	refresh(e)
+	_keep_status(e, func(s: Dictionary) -> bool: return s.get("shield", 1.0) > 0.0)
 	return amount
 
 

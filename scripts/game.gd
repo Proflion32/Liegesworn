@@ -18,7 +18,6 @@ const ALERT_AREA := 16.0
 const HELD_SNAPSHOT := 0.5
 const ALERT_COOLDOWN := 20.0
 
-const ABILITY_ACTIONS := ["ability_q", "ability_w", "ability_e", "ability_r"]
 const ITEM_ACTIONS := ["item_1", "item_2", "item_3", "item_4", "item_5", "item_6"]
 
 signal exit_to_menu
@@ -205,11 +204,15 @@ func _commander_keys() -> Array:
 
 func ping(at: Vector3, col: Color) -> void:
 	world.order_marker(at, col)
-	UiSound.play("order_attack" if col == ATTACK_COLOR else "order_move")
+	_confirm_order(col)
 
 
 func flash(id: int, col: Color) -> void:
 	world.flash_unit(id, col)
+	_confirm_order(col)
+
+
+func _confirm_order(col: Color) -> void:
 	UiSound.play("order_attack" if col == ATTACK_COLOR else "order_move")
 
 
@@ -220,8 +223,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if commander != null:
 		return
-	for k in ABILITY_ACTIONS.size():
-		if event.is_action_pressed(ABILITY_ACTIONS[k]):
+	for k in Keybinds.ABILITIES.size():
+		if event.is_action_pressed(Keybinds.ABILITIES[k]):
 			if event is InputEventWithModifiers and event.ctrl_pressed:
 				Net.send_command({"t": "learn", "k": k})
 			else:
@@ -324,7 +327,7 @@ func _on_hurt(id: int) -> void:
 	if now - float(_alerted.get(area, -ALERT_COOLDOWN)) < ALERT_COOLDOWN:
 		return
 	_alerted[area] = now
-	var base := int(v["kind"]) in [Sim.Kind.STRUCT, Sim.Kind.KEEP, Sim.Kind.TOWER, Sim.Kind.WORKER]
+	var base := int(v["kind"]) in Sim.BUILDING_KINDS or int(v["kind"]) == Sim.Kind.WORKER
 	hud.notice("Your base is under attack" if base else "Your army is under attack", "alarm_base" if base else "alarm_army")
 	hud.minimap.ping(Vector2(at.x, at.z))
 
