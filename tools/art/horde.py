@@ -4,11 +4,12 @@ Every figure in UNITS has a build (a scale for each part of the body, as x, y, z
 round the head), its paint, and a function that dresses it.
 """
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
-from build_humans import Piece, cloth, rgb
+from build_humans import Piece, cloth
+from meshes import borrow_weights, rgb
 
 UP = np.array([0.0, 1.0, 0.0])
 FINGERS = ("index", "middle", "pinky", "ring", "thumb")
@@ -72,14 +73,7 @@ class Flesh:
         self.tree = cKDTree(self.pos)
 
     def weigh(self, points, near=8):
-        gap, idx = self.tree.query(points, near)
-        share = 1 / (gap + 0.01) ** 2
-        full = np.zeros((len(points), len(self.h.names)))
-        rows = np.repeat(np.arange(len(points)), near * 4)
-        np.add.at(full, (rows, self.joints[idx].reshape(-1)), (self.weights[idx] * share[..., None]).reshape(-1))
-        top = np.argsort(-full, 1)[:, :4]
-        weights = np.take_along_axis(full, top, 1)
-        return top, weights / weights.sum(1, keepdims=True)
+        return borrow_weights(self.tree, self.joints, self.weights, points, near, len(self.h.names))
 
     def of(self, *bones):
         return np.isin(self.main, [self.h.bone(b) for b in bones])
@@ -1007,7 +1001,6 @@ def bonemender(h):
         for s in (-1, 1):
             pts = [surface_at(flesh, s * x, y + 0.03 * (x / 0.13) ** 2, True, 0.018) for x in (0.012, 0.05, 0.09, 0.118)]
             tube(h, curve(pts, 9), 0.011 * np.array([0.8, 1, 1, 1, 1, 0.95, 0.9, 0.7, 0.2]), "bone", flesh.weigh, 7)
-    neck = h.at("neck_01")
     for k, a in enumerate(np.linspace(-1.25, 1.25, 9)):
         at = np.array([0.13 * np.sin(a), 0, 0])
         at = surface_at(flesh, at[0], chest[1] + 0.105 + 0.045 * abs(np.sin(a)) ** 2, True, 0.02)
@@ -1082,7 +1075,6 @@ def brawler(h):
     """Fists first: a skull painted red, one heavy braid, a clawed chest and wrapped knuckles."""
     bare_feet(h)
     flesh = Flesh(h)
-    chest = h.at("spine_03")
     head = h.at("Head")
     braid(h, [head + [0, 0.17, -0.1], head + [0, 0.13, -0.18], head + [0, -0.05, -0.21], head + [0, -0.26, -0.2]], 0.034, "plait", "Hair6", tie="iron")
     turned(h, head + [0, 0.155, -0.085], [0, 0.6, -1], [(0.03, -0.01), (0.045, 0.0), (0.045, 0.022), (0.03, 0.03)], "iron", "Head", 12)
@@ -1156,7 +1148,7 @@ def charger(h):
 def drummer(h):
     """The heartbeat of the warband, behind a drum as wide as his chest."""
     flesh = Flesh(h)
-    head, chest, hips = h.at("Head"), h.at("spine_03"), h.at("pelvis")
+    chest, hips = h.at("spine_03"), h.at("pelvis")
     crest(h, 6, (1.3, 2.7), 0.1, 0.028, 3, droop=0.35, lean=-0.3)
     whiskers(h, 0.09, 0.022, 8)
     p = flesh.pos
@@ -1603,7 +1595,7 @@ def hide_rack(h):
     tops = []
     for s in (-1, 1):
         for z in (-1, 1):
-            top = post(h, [s * 0.75, 0, z * 0.32], 1.6, 0.045, (-s * 0.02, -z * 0.36), point=False)
+            post(h, [s * 0.75, 0, z * 0.32], 1.6, 0.045, (-s * 0.02, -z * 0.36), point=False)
         lashing(h, [s * 0.735, 1.5, 0], [1, 0, 0], 0.075, 0.12)
         tops.append([s * 0.95, 1.55, 0])
     tube(h, tops, 0.045, "wood", "root", 9)

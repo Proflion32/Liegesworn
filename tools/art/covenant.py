@@ -9,7 +9,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.spatial import cKDTree
 
-from build_humans import Piece, cloth, rgb
+from build_humans import Piece, cloth
+from meshes import borrow_weights, rgb
 
 # The bones each measurement of a "frame" stretches.
 LENGTHS = {"hips": ("thigh",), "legs": ("calf", "foot"), "torso": ("spine_01", "spine_02", "spine_03", "neck_01"),
@@ -74,16 +75,7 @@ def follow(h, names=None):
         pos, joints, weights = pos[sure], joints[sure], (weights * allowed)[sure]
     tree = cKDTree(pos)
 
-    def weigh_at(points):
-        gap, near = tree.query(points, 24)
-        share = (1 / (gap + 0.01) ** 2)[..., None] * weights[near]
-        total = np.zeros((len(points), len(h.names)))
-        rows = np.arange(len(points))[:, None, None]
-        np.add.at(total, (np.broadcast_to(rows, share.shape), joints[near]), share)
-        best = np.argsort(-total, 1)[:, :4]
-        w = np.take_along_axis(total, best, 1)
-        return best, w / w.sum(1, keepdims=True)
-    return weigh_at
+    return lambda points: borrow_weights(tree, joints, weights, points, 24, len(h.names))
 
 
 def between(h, *stops):

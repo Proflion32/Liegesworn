@@ -7,7 +7,7 @@ import sys
 import numpy as np
 
 import build_weapons as bw
-from build_weapons import Model, crossbow, hammer, lantern, pick, shaft
+from build_weapons import crossbow, hammer, pick, shaft
 
 bw.MATERIALS.update({"brass": ("#d3a04e", 0.4, 0.5, 0), "moon": ("#c9cfe6", 0.34, 0.55, 0), "dusk": ("#4b4270", 0.7, 0, 0)})
 bw.GRID = 6
@@ -182,10 +182,7 @@ ARMOURY = {
 def main():
     out, only = sys.argv[1], sys.argv[2:]
     for unit in only or ARMOURY:
-        for kind, build in ARMOURY[unit].items():
-            m = Model()
-            build(m)
-            m.save(f"{out}/covenant/{unit}-{kind}.glb")
+        bw.make(ARMOURY[unit], f"{out}/covenant/{unit}-")
 
 
 if __name__ == "__main__":

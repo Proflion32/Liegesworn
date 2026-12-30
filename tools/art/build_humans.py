@@ -7,21 +7,19 @@ humans.json pick the parts, colours, hair and headgear of each unit.
 """
 import argparse
 import importlib
-import io
 import json
 import os
-import struct
 
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy.ndimage import label
 from scipy.spatial.transform import Rotation
 
+from meshes import Glb, encode, face_normals, painted_material, read_array, rgb, unit, vertex_normals
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE = 1024
 STEEL = (0.62, 0.65, 0.70)
-COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-DTYPES = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 # Specks of trouser colour in a shirt smaller than this many pixels are shadows, not cloth.
 STAIN = 2500
 TEXTURES = {
@@ -39,10 +37,6 @@ TEXTURES = {
 MATERIALS = {"MI_Ranger": "ranger", "MI_Peasant": "peasant", "MI_Regular_Male": "hands_male",
              "MI_Regular_Female": "hands_female", "MI_Superhero_Male": "body_male",
              "MI_Superhero_Female": "body_female", "MI_Hair_1": "hair_1", "MI_Hair_2": "hair_2", "MI_Eyes": "eyes"}
-
-
-def rgb(value):
-    return np.array([int(value[i:i + 2], 16) / 255 for i in (1, 3, 5)]) if isinstance(value, str) else np.array(value)
 
 
 class Piece:
@@ -76,10 +70,7 @@ class Library:
     def read(self, name, index):
         doc, blob = self.gltf(name)
         acc = doc["accessors"][index]
-        view = doc["bufferViews"][acc["bufferView"]]
-        n = COMPONENTS[acc["type"]]
-        start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
-        data = np.frombuffer(blob, DTYPES[acc["componentType"]], acc["count"] * n, start).reshape(-1, n)
+        data = read_array(doc, blob, index)
         return data.astype(np.float64) / np.iinfo(data.dtype).max if acc.get("normalized") else data
 
     def binds(self, name):
@@ -165,14 +156,11 @@ class Human:
                 a, b = r * cols + c, r * cols + c + 1
                 tris += [[a, b, a + cols], [b, b + cols, a + cols]]
         tris = np.array(tris)
-        face = np.cross(pos[tris[:, 1]] - pos[tris[:, 0]], pos[tris[:, 2]] - pos[tris[:, 0]])
-        nrm = np.zeros_like(pos)
-        for k in range(3):
-            np.add.at(nrm, tris[:, k], face)
+        nrm = vertex_normals(pos, tris)
         if closed:
             left, right = np.arange(0, len(pos), cols), np.arange(cols - 1, len(pos), cols)
             nrm[left] = nrm[right] = nrm[left] + nrm[right]
-        nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+        nrm = unit(nrm)
         across, down = np.meshgrid(np.linspace(0, 1, cols), np.linspace(0, 1, rows))
         uv = np.stack([across.ravel(), down.ravel()], 1)
         joints, weights = weigh(uv)
@@ -485,10 +473,9 @@ def baked_light(h, rays=48, cells=192):
     """How much sky each point sees, with a brighter top, as painters shade miniatures. One array per piece."""
     pos = np.concatenate([p.pos for p in h.pieces])
     tris = np.concatenate([p.tris + n for p, n in zip(h.pieces, np.cumsum([0] + [len(p.pos) for p in h.pieces[:-1]]))])
-    nrm = np.concatenate([p.nrm for p in h.pieces])
-    nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+    nrm = unit(np.concatenate([p.nrm for p in h.pieces]))
     corners = pos[tris]
-    area = np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1)
+    area = np.linalg.norm(face_normals(pos, tris), axis=1)
     rng = np.random.default_rng(1)
     picked = rng.choice(len(tris), 400000, p=area / area.sum())
     a, b = rng.random((2, len(picked), 1))
@@ -529,7 +516,7 @@ def gather(h):
         used, inverse = np.unique(p.tris, return_inverse=True)
         x, y, s = boxes.get(p.tile, (0, 0, 1))
         cols["pos"].append(p.pos[used])
-        cols["nrm"].append(p.nrm[used] / np.maximum(np.linalg.norm(p.nrm[used], axis=1, keepdims=True), 1e-9))
+        cols["nrm"].append(unit(p.nrm[used]))
         cols["uv"].append(np.clip(p.uv[used], 0.002, 0.998) * s + [x, y])
         cols["joints"].append(p.joints[used])
         cols["weights"].append(p.weights[used] / p.weights[used].sum(1, keepdims=True))
@@ -542,22 +529,7 @@ def gather(h):
 
 def write(h, path):
     data, sheets = gather(h)
-    blob, views, accessors = bytearray(), [], []
-
-    def store(raw):
-        blob.extend(b"\0" * (-len(blob) % 4))
-        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw)})
-        blob.extend(raw)
-        return len(views) - 1
-
-    def accessor(array, dtype, component, kind, bounds=False):
-        a = np.ascontiguousarray(array, dtype)
-        acc = {"bufferView": store(a.tobytes()), "componentType": component, "count": len(a), "type": kind}
-        if bounds:
-            acc["min"], acc["max"] = a.min(0).tolist(), a.max(0).tolist()
-        accessors.append(acc)
-        return len(accessors) - 1
-
+    glb = Glb()
     doc, _ = h.lib.gltf(h.skeleton)
     keep = [i for i, n in enumerate(doc["nodes"]) if "mesh" not in n]
     new = {old: i for i, old in enumerate(keep)}
@@ -582,36 +554,15 @@ def write(h, path):
         skin.append(len(nodes) - 1)
     nodes.append({"name": "Body", "mesh": 0, "skin": 0})
     nodes[armature]["children"].append(len(nodes) - 1)
-    prim = {"attributes": {
-        "POSITION": accessor(data["pos"], np.float32, 5126, "VEC3", True), "NORMAL": accessor(data["nrm"], np.float32, 5126, "VEC3"),
-        "TEXCOORD_0": accessor(data["uv"], np.float32, 5126, "VEC2"), "JOINTS_0": accessor(data["joints"], np.uint8, 5121, "VEC4"),
-        "WEIGHTS_0": accessor(data["weights"], np.float32, 5126, "VEC4")},
-        "indices": accessor(data["tris"].reshape(-1), np.uint32, 5125, "SCALAR"), "material": 0}
-    if h.spec.get("baked"):
-        prim["attributes"]["COLOR_0"] = accessor(data["light"], np.float32, 5126, "VEC3")
-    binds = accessor(np.linalg.inv(h.rest).transpose(0, 2, 1).reshape(-1, 16), np.float32, 5126, "MAT4")
-    images = []
+    light = {"COLOR_0": data["light"]} if h.spec.get("baked") else {}
+    prim = glb.primitive(data["tris"], POSITION=data["pos"], NORMAL=data["nrm"], TEXCOORD_0=data["uv"], JOINTS_0=data["joints"],
+                         WEIGHTS_0=data["weights"], **light)
+    binds = glb.array(np.linalg.inv(h.rest).transpose(0, 2, 1).reshape(-1, 16))
     for sheet, side in zip(sheets, (2048, 1024, 1024, 1024)):
-        out = io.BytesIO()
-        sheet.resize((side, side), Image.LANCZOS).save(out, "JPEG", quality=90, subsampling=0)
-        images.append({"bufferView": store(out.getvalue()), "mimeType": "image/jpeg"})
-    gltf = {"asset": {"version": "2.0", "generator": "liegesworn build_humans"}, "scene": 0,
-            "scenes": [{"nodes": [armature]}], "nodes": nodes, "meshes": [{"primitives": [prim]}],
-            "skins": [{"joints": skin, "inverseBindMatrices": binds}],
-            "materials": [{"name": "Human", "normalTexture": {"index": 1}, "occlusionTexture": {"index": 2},
-                           "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}],
-            "textures": [{"source": i} for i in range(len(images))], "images": images, "accessors": accessors, "bufferViews": views,
-            "buffers": [{"byteLength": len(blob) + -len(blob) % 4}]}
-    if len(sheets) > 3:
-        gltf["materials"][0].update(emissiveTexture={"index": 3}, emissiveFactor=[1, 1, 1])
-    text = json.dumps(gltf, separators=(",", ":")).encode()
-    text += b" " * (-len(text) % 4)
-    blob.extend(b"\0" * (-len(blob) % 4))
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "wb") as f:
-        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(text) + len(blob)))
-        f.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
-        f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
+        glb.image(encode(sheet.resize((side, side), Image.LANCZOS), "JPEG"), "image/jpeg")
+    glb.doc.update(scenes=[{"nodes": [armature]}], nodes=nodes, meshes=[{"primitives": [prim]}],
+                   skins=[{"joints": skin, "inverseBindMatrices": binds}], materials=[{"name": "Human", **painted_material(len(sheets))}])
+    glb.save(path)
     return len(data["tris"])
 
 

@@ -5,11 +5,11 @@
 Godot imports the GLB onto its humanoid profile through anim/soma_map.tres, like the other clip libraries.
 """
 import argparse
-import json
-import struct
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+
+from meshes import Glb
 
 CM = 0.01
 
@@ -61,35 +61,10 @@ def clip_tracks(joints, channels, values):
     return rots, moves
 
 
-class Buffer:
-    def __init__(self):
-        self.data, self.views, self.accessors = bytearray(), [], []
-
-    def add(self, array, kind, minmax=False):
-        array = np.ascontiguousarray(array, dtype=np.float32)
-        while len(self.data) % 4:
-            self.data.append(0)
-        self.views.append({"buffer": 0, "byteOffset": len(self.data), "byteLength": array.nbytes})
-        self.data += array.tobytes()
-        acc = {"bufferView": len(self.views) - 1, "componentType": 5126, "count": len(array), "type": kind}
-        if minmax:
-            acc["min"], acc["max"] = array.min(0).reshape(-1).tolist(), array.max(0).reshape(-1).tolist()
-        self.accessors.append(acc)
-        return len(self.accessors) - 1
-
-    def add_raw(self, raw, count, kind, component):
-        while len(self.data) % 4:
-            self.data.append(0)
-        self.views.append({"buffer": 0, "byteOffset": len(self.data), "byteLength": len(raw)})
-        self.data += raw
-        self.accessors.append({"bufferView": len(self.views) - 1, "componentType": component, "count": count, "type": kind})
-        return len(self.accessors) - 1
-
-
 def build(clips, out):
     joints = clips[0][1][0]
     names = [j["name"] for j in joints]
-    buf = Buffer()
+    glb = Glb()
     nodes = [{"name": j["name"], "translation": (j["offset"] * CM).tolist(), "children": []} for j in joints]
     world = []
     for i, j in enumerate(joints):
@@ -103,38 +78,27 @@ def build(clips, out):
     ibm[:, 3, :3] = -np.array(world)
     tri = np.array([[0, 0, 0], [0.01, 0, 0], [0, 0.01, 0]], np.float32) + np.array(world[0], np.float32)
     mesh = {"primitives": [{"attributes": {
-        "POSITION": buf.add(tri, "VEC3", minmax=True),
-        "JOINTS_0": buf.add_raw(np.zeros((3, 4), np.uint16).tobytes(), 3, "VEC4", 5123),
-        "WEIGHTS_0": buf.add(np.tile([1, 0, 0, 0], (3, 1)), "VEC4")}}]}
-    skin = {"joints": list(range(len(joints))), "skeleton": 0, "inverseBindMatrices": buf.add(ibm.reshape(-1, 16), "MAT4")}
+        "POSITION": glb.array(tri, bounds=True), "JOINTS_0": glb.array(np.zeros((3, 4)), np.uint16), "WEIGHTS_0": glb.array(np.tile([1, 0, 0, 0], (3, 1)))}}]}
+    skin = {"joints": list(range(len(joints))), "skeleton": 0, "inverseBindMatrices": glb.array(ibm.reshape(-1, 16))}
     animations = []
     for name, (clip_joints, channels, values, frame_time) in clips:
         if [j["name"] for j in clip_joints] != names:
             raise SystemExit(f"{name}: skeleton differs from the first clip")
         rots, moves = clip_tracks(clip_joints, channels, values)
-        times = buf.add((np.arange(len(values)) * frame_time).reshape(-1, 1), "SCALAR", minmax=True)
+        times = glb.array(np.arange(len(values)) * frame_time, bounds=True)
         samplers, targets = [], []
         for j, q in rots.items():
-            samplers.append({"input": times, "output": buf.add(q, "VEC4")})
+            samplers.append({"input": times, "output": glb.array(q)})
             targets.append({"node": j, "path": "rotation"})
         for j, p in moves.items():
-            samplers.append({"input": times, "output": buf.add(p, "VEC3")})
+            samplers.append({"input": times, "output": glb.array(p)})
             targets.append({"node": j, "path": "translation"})
         animations.append({"name": name, "samplers": samplers,
                            "channels": [{"sampler": i, "target": t} for i, t in enumerate(targets)]})
     nodes.append({"name": "SomaBody", "mesh": 0, "skin": 0})
     nodes.append({"name": "Armature", "children": [0, len(nodes) - 1]})
-    gltf = {"asset": {"version": "2.0", "generator": "liegesworn motion_glb"}, "scene": 0,
-            "scenes": [{"nodes": [len(nodes) - 1]}], "nodes": nodes, "meshes": [mesh], "skins": [skin],
-            "animations": animations, "buffers": [{"byteLength": len(buf.data)}], "bufferViews": buf.views,
-            "accessors": buf.accessors}
-    js = json.dumps(gltf, separators=(",", ":")).encode()
-    js += b" " * (-len(js) % 4)
-    buf.data += b"\0" * (-len(buf.data) % 4)
-    with open(out, "wb") as f:
-        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(buf.data)))
-        f.write(struct.pack("<II", len(js), 0x4E4F534A) + js)
-        f.write(struct.pack("<II", len(buf.data), 0x004E4942) + bytes(buf.data))
+    glb.doc.update(scenes=[{"nodes": [len(nodes) - 1]}], nodes=nodes, meshes=[mesh], skins=[skin], animations=animations)
+    glb.save(out)
 
 
 def main():

@@ -122,7 +122,6 @@ class Suit(Shapes):
     def skin(self, points):
         """Moves with the body underneath."""
         pieces = self.under
-        count = np.cumsum([0] + [len(p.pos) for p in pieces])
         pos, joints, weights = (np.concatenate([getattr(p, k) for p in pieces]) for k in ("pos", "joints", "weights"))
         return forge.nearest_weights(points, pos, joints, weights, len(self.h.names))
 
@@ -625,7 +624,6 @@ def knight(m):
 
 
 def archer(m):
-    blue = cloth("blue", "cream", 0.02, hem_only=False)
     m.tunic(cloth("blue", "cream", 0.02), hem=0.93, flare=0.02)
     m.skirt(cloth("blue", "gold", 0.03, folds=3), 0.62, 1.02, (0.15, 0.135), (0.09, 0.14), 7, 4, 4, span=(0.95, np.pi - 0.06), kind="Skirt")
     m.skirt(cloth("blue", "gold", 0.03, folds=3), 0.62, 1.02, (0.15, 0.135), (0.09, 0.14), 7, 4, 4, span=(np.pi + 0.06, 2 * np.pi - 0.95), kind="Skirt")

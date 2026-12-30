@@ -1507,6 +1507,15 @@ func _worker_ai(e: Ent, dt: float) -> void:
 				e.order = "idle"
 
 
+# The living people of a unit's own side within reach of it.
+func _people_near(e: Ent, within: float) -> Array[Ent]:
+	var out: Array[Ent] = []
+	for o: Ent in ents.values():
+		if o.alive and o.team == e.team and o.kind in PEOPLE and o.pos.distance_to(e.pos) < within:
+			out.append(o)
+	return out
+
+
 func _soldier_ai(e: Ent, dt: float) -> void:
 	var role: Dictionary = Cfg.SUPPORT_ROLE[e.faction]
 	if e.sub == "support" and role["kind"] == "heal":
@@ -1514,9 +1523,8 @@ func _soldier_ai(e: Ent, dt: float) -> void:
 		if e.heal_t <= 0.0:
 			var best: Ent = null
 			var worst := 0.98
-			for o: Ent in ents.values():
-				if o.alive and o.team == e.team and o.kind in PEOPLE \
-						and o.pos.distance_to(e.pos) < e.atk_range and o.hp / o.max_hp < worst:
+			for o in _people_near(e, e.atk_range):
+				if o.hp / o.max_hp < worst:
 					worst = o.hp / o.max_hp
 					best = o
 			if best != null:
@@ -1540,10 +1548,8 @@ func _struct_ai(e: Ent, dt: float) -> void:
 			if e.heal_t <= 0.0:
 				e.heal_t = 1.0
 				var b: Dictionary = Cfg.STRUCTURES["shrine"]
-				for o: Ent in ents.values():
-					if o.alive and o.team == e.team and o.kind in PEOPLE \
-							and o.pos.distance_to(e.pos) < b["heal_radius"]:
-						o.hp = minf(o.max_hp, o.hp + b["heal"])
+				for o in _people_near(e, b["heal_radius"]):
+					o.hp = minf(o.max_hp, o.hp + b["heal"])
 		"workshop":
 			if e.research != "":
 				e.research_t += dt

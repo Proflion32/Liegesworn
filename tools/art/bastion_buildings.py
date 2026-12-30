@@ -4,10 +4,7 @@
 
 The source models are final/bastion on the `assets` branch.
 """
-import io
-import json
 import os
-import struct
 import sys
 import tempfile
 
@@ -16,49 +13,24 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
 
 import forge
-from bastion import Prop, halves, kite_shield
+from bastion import Prop, kite_shield
 from bastion_base import beam, heraldry, hanging, masonry, post, shingles, stand
 from forge import Sheet, metal, plain, wood
+from meshes import Glb, encode, read_array, read_glb, read_image
 
 ROOF = (0.605, 0.7, 0.6)
-FORMATS = {5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 
 
-def load(path):
-    raw = open(path, "rb").read()
-    size = struct.unpack("<I", raw[12:16])[0]
-    return json.loads(raw[20:20 + size]), bytearray(raw[28 + size:])
-
-
-def array(doc, blob, index):
-    acc = doc["accessors"][index]
-    view = doc["bufferViews"][acc["bufferView"]]
-    wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[acc["type"]]
-    return np.frombuffer(bytes(blob), FORMATS[acc["componentType"]], acc["count"] * wide, view.get("byteOffset", 0) + acc.get("byteOffset", 0)).reshape(-1, wide)
-
-
-def picture(doc, blob, index=0):
-    view = doc["bufferViews"][doc["images"][index]["bufferView"]]
-    start = view.get("byteOffset", 0)
-    return Image.open(io.BytesIO(blob[start:start + view["byteLength"]])).convert("RGB")
-
-
-def store(doc, blob, data):
-    blob.extend(b"\0" * (-len(blob) % 4))
-    doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
-    blob.extend(data)
-    return len(doc["bufferViews"]) - 1
-
-
-def repaint(doc, blob, dome=None):
+def repaint(glb, dome=None):
     """Brings every blue roof to the same hue and brightness; `dome` picks more triangles, by their centres, to roof."""
-    image = picture(doc, blob)
+    doc = glb.doc
+    image = read_image(doc, glb.blob)
     hsv = np.asarray(image.convert("HSV"), float) / 255
     hue, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
     blue = ((hue > 0.5) & (hue < 0.72) & (sat > 0.36)).astype(float)
     if dome:
         prim = doc["meshes"][0]["primitives"][0]
-        pos, uv, tris = (array(doc, blob, i) for i in (prim["attributes"]["POSITION"], prim["attributes"]["TEXCOORD_0"], prim["indices"]))
+        pos, uv, tris = (read_array(doc, glb.blob, i) for i in (prim["attributes"]["POSITION"], prim["attributes"]["TEXCOORD_0"], prim["indices"]))
         tris = tris.reshape(-1, 3)
         mark = Image.new("L", image.size)
         pen = ImageDraw.Draw(mark)
@@ -72,20 +44,19 @@ def repaint(doc, blob, dome=None):
     new = np.stack([np.full_like(hue, ROOF[0]) - 0.02 * (detail - 1), np.clip(ROOF[1] * (1.25 - 0.3 * detail), 0, 1), np.clip(ROOF[2] * detail ** 0.9, 0, 1)], -1)
     new = np.asarray(Image.fromarray((np.clip(new, 0, 1) * 255).astype(np.uint8), "HSV").convert("RGB"), float)
     old = np.asarray(image, float)
-    buffer = io.BytesIO()
-    Image.fromarray((old * (1 - blue) + new * blue).astype(np.uint8)).save(buffer, "PNG")
-    doc["images"][0] = {"bufferView": store(doc, blob, buffer.getvalue()), "mimeType": "image/png"}
+    doc["images"][0] = {"bufferView": glb.store(encode(Image.fromarray((old * (1 - blue) + new * blue).astype(np.uint8)))), "mimeType": "image/png"}
 
 
-def attach(doc, blob, prop, scale, at):
+def attach(glb, prop, scale, at):
     """Adds a prop to a building as one more mesh of its scene."""
     with tempfile.TemporaryDirectory() as folder:
         prop.save(os.path.join(folder, "extra.glb"))
-        extra, body = load(os.path.join(folder, "extra.glb"))
+        extra, body = read_glb(os.path.join(folder, "extra.glb"))
+    doc = glb.doc
     first = {k: len(doc.setdefault(k, [])) for k in ("bufferViews", "accessors", "images", "textures", "materials", "meshes")}
-    blob.extend(b"\0" * (-len(blob) % 4))
-    start = len(blob)
-    blob.extend(body)
+    glb.pad()
+    start = len(glb.blob)
+    glb.blob.extend(body)
     doc["bufferViews"] += [{**v, "byteOffset": v.get("byteOffset", 0) + start} for v in extra["bufferViews"]]
     doc["accessors"] += [{**a, "bufferView": a["bufferView"] + first["bufferViews"]} for a in extra["accessors"]]
     doc["images"] += [{**i, "bufferView": i["bufferView"] + first["bufferViews"]} for i in extra["images"]]
@@ -103,16 +74,6 @@ def attach(doc, blob, prop, scale, at):
         doc["meshes"].append(mesh)
         doc["nodes"].append({"name": "Extra", "mesh": len(doc["meshes"]) - 1, "scale": [scale] * 3, "translation": list(at)})
         doc["scenes"][0]["nodes"].append(len(doc["nodes"]) - 1)
-
-
-def save(doc, blob, path):
-    doc["buffers"] = [{"byteLength": len(blob)}]
-    head = json.dumps(doc).encode()
-    head += b" " * (-len(head) % 4)
-    blob.extend(b"\0" * (-len(blob) % 4))
-    with open(path, "wb") as f:
-        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(head) + len(blob)) + struct.pack("<I4s", len(head), b"JSON") + head)
-        f.write(struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
 
 def window(m, at, wide, tall, turn=0.0):
@@ -206,12 +167,12 @@ DOMES = {"shrine": lambda p: (p[:, 1] > 0.2) & (np.abs(p[:, [0, 2]]).max(1) < 0.
 def main():
     source, out, only = sys.argv[1], sys.argv[2], sys.argv[3:]
     for name in only or ("keep", "barracks", "workshop", "supply", "tower", "watchtower", "shrine"):
-        doc, blob = load(f"{source}/{name}.glb")
-        repaint(doc, blob, DOMES.get(name))
+        glb = Glb(*read_glb(f"{source}/{name}.glb"))
+        repaint(glb, DOMES.get(name))
         if name in EXTRAS:
             make, scale, at = EXTRAS[name]
-            attach(doc, blob, make(), scale, at)
-        save(doc, blob, f"{out}/bastion/{name}.glb")
+            attach(glb, make(), scale, at)
+        glb.save(f"{out}/bastion/{name}.glb")
 
 
 if __name__ == "__main__":

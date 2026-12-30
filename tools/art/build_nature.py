@@ -1,17 +1,17 @@
 """Turn the painted trees, rocks and undergrowth into game models: smooth normals, evened-out light and three meshes each,
 `near`, `far` and `shadow`. Vertex colours carry how leafy a point is (red) and how much daylight reaches it (green)."""
 import argparse
-import io
 import os
 import tempfile
 
 import cv2
 import fast_simplification
 import numpy as np
-import pygltflib
 import pymeshlab
 from PIL import Image
 from scipy.spatial import ConvexHull
+
+from meshes import Glb, encode, read_array, read_glb, read_image
 
 # source, height in metres, triangles near / far / shadow, crown light kept, crease angle, greens to paint over
 MODELS = {
@@ -28,22 +28,10 @@ CREASE = np.cos(np.radians(48))
 
 
 def read(path):
-    g = pygltflib.GLTF2().load(path)
-    blob = g.binary_blob()
-
-    def array(index, dtype, width):
-        a = g.accessors[index]
-        v = g.bufferViews[a.bufferView]
-        start = (v.byteOffset or 0) + (a.byteOffset or 0)
-        return np.frombuffer(blob, dtype, a.count * width, start).reshape(-1, width) if width > 1 else np.frombuffer(
-            blob, dtype, a.count, start)
-
-    p = g.meshes[0].primitives[0]
-    kind = {5123: np.uint16, 5125: np.uint32}[g.accessors[p.indices].componentType]
-    v = g.bufferViews[g.images[0].bufferView]
-    image = Image.open(io.BytesIO(blob[v.byteOffset or 0:(v.byteOffset or 0) + v.byteLength])).convert("RGB")
-    return (array(p.attributes.POSITION, np.float32, 3).astype(float), array(p.attributes.TEXCOORD_0, np.float32, 2).astype(float),
-            array(p.indices, kind, 1).reshape(-1, 3).astype(int), np.asarray(image))
+    doc, blob = read_glb(path)
+    prim = doc["meshes"][0]["primitives"][0]
+    points, uvs = (read_array(doc, blob, prim["attributes"][k]).astype(float) for k in ("POSITION", "TEXCOORD_0"))
+    return points, uvs, read_array(doc, blob, prim["indices"]).reshape(-1, 3).astype(int), np.asarray(read_image(doc, blob))
 
 
 def weld(points):
@@ -170,38 +158,12 @@ def mesh(points, faces, uvs, normals, spec, image):
 
 
 def write(path, meshes, image):
-    g = pygltflib.GLTF2(asset=pygltflib.Asset(version="2.0"), scenes=[pygltflib.Scene(nodes=list(range(len(meshes))))], scene=0)
-    blob = b""
-
-    def view(data, target=None):
-        nonlocal blob
-        g.bufferViews.append(pygltflib.BufferView(buffer=0, byteOffset=len(blob), byteLength=len(data), target=target))
-        blob += data + b"\0" * (-len(data) % 4)
-        return len(g.bufferViews) - 1
-
-    def accessor(data, kind, component, target, **bounds):
-        g.accessors.append(pygltflib.Accessor(bufferView=view(data.tobytes(), target), componentType=component, count=len(data),
-                                              type=kind, **bounds))
-        return len(g.accessors) - 1
-
-    for i, (name, (rows, index)) in enumerate(meshes.items()):
-        p, vec = rows[:, :3], pygltflib.ARRAY_BUFFER
-        attributes = pygltflib.Attributes(
-            POSITION=accessor(p, "VEC3", pygltflib.FLOAT, vec, min=p.min(0).tolist(), max=p.max(0).tolist()),
-            NORMAL=accessor(rows[:, 3:6], "VEC3", pygltflib.FLOAT, vec), TEXCOORD_0=accessor(rows[:, 6:8], "VEC2", pygltflib.FLOAT, vec),
-            COLOR_0=accessor(rows[:, 8:], "VEC4", pygltflib.FLOAT, vec))
-        indices = accessor(index, "SCALAR", pygltflib.UNSIGNED_INT, pygltflib.ELEMENT_ARRAY_BUFFER)
-        g.meshes.append(pygltflib.Mesh(name=name, primitives=[pygltflib.Primitive(attributes=attributes, indices=indices, material=0)]))
-        g.nodes.append(pygltflib.Node(name=name, mesh=i))
-    png = io.BytesIO()
-    Image.fromarray(image).save(png, "PNG")
-    g.images = [pygltflib.Image(bufferView=view(png.getvalue()), mimeType="image/png")]
-    g.textures = [pygltflib.Texture(source=0)]
-    g.materials = [pygltflib.Material(pbrMetallicRoughness=pygltflib.PbrMetallicRoughness(
-        baseColorTexture=pygltflib.TextureInfo(index=0), metallicFactor=0.0, roughnessFactor=0.9))]
-    g.buffers = [pygltflib.Buffer(byteLength=len(blob))]
-    g.set_binary_blob(blob)
-    g.save_binary(path)
+    glb = Glb()
+    glb.models({name: [glb.primitive(index, POSITION=rows[:, :3], NORMAL=rows[:, 3:6], TEXCOORD_0=rows[:, 6:8], COLOR_0=rows[:, 8:])]
+                for name, (rows, index) in meshes.items()})
+    glb.image(encode(Image.fromarray(image)))
+    glb.doc["materials"] = [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9}}]
+    glb.save(path)
 
 
 def build(name, src, out):

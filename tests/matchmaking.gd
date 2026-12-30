@@ -387,13 +387,23 @@ func _host_quits() -> void:
 
 func _host_vanishes() -> void:
 	print("== the host's machine dies without a word")
+	await _vanish(1, 60.0, "the others notice and carry on, even if one never presses Continue")
+
+
+func _two_hosts_vanish() -> void:
+	print("== the host and the next in line die together")
+	await _vanish(2, 90.0, "the third takes over")
+
+
+# Cuts off the first `gone` players of a match, whose last player never presses Continue, and sees the rest carry on.
+func _vanish(gone: int, patience: float, expected: String) -> void:
 	var hub := FakeSteam.Hub.new()
 	var clients := await _match_of_four(hub)
 	clients[3].presses = false
-	hub.unreachable = [clients[0].id]
-	var rest := clients.slice(1)
-	var took := await _wait(60.0, func() -> bool: return _in_step(rest, clients[1]))
-	check(_in_step(rest, clients[1]), "the others notice and carry on, even if one never presses Continue (%.1f s)" % took)
+	hub.unreachable = clients.slice(0, gone).map(func(c: Client) -> int: return c.id)
+	var rest := clients.slice(gone)
+	var took := await _wait(patience, func() -> bool: return _in_step(rest, rest[0]))
+	check(_in_step(rest, rest[0]), "%s (%.1f s)" % [expected, took])
 	await _clear(clients)
 
 
@@ -408,17 +418,6 @@ func _straggler() -> void:
 	check(clients[2].roll["missing"].map(func(row: Array) -> String: return row[0]) == ["P0", "P3"], "and both missing names are shown")
 	await _wait(20.0, func() -> bool: return _in_step([clients[1], clients[2]], clients[1]))
 	check(_in_step([clients[1], clients[2]], clients[1]), "the rest continue once that player counts as disconnected")
-	await _clear(clients)
-
-
-func _two_hosts_vanish() -> void:
-	print("== the host and the next in line die together")
-	var hub := FakeSteam.Hub.new()
-	var clients := await _match_of_four(hub)
-	hub.unreachable = [clients[0].id, clients[1].id]
-	var rest := clients.slice(2)
-	var took := await _wait(90.0, func() -> bool: return _in_step(rest, clients[2]))
-	check(_in_step(rest, clients[2]), "the third takes over (%.1f s)" % took)
 	await _clear(clients)
 
 

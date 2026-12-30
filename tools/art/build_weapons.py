@@ -4,14 +4,12 @@ An edge faces +X, a shield's front and a crossbow's top face +Z. ARMOURY at the 
 
 Usage: python3 tools/art/build_weapons.py <out dir> [faction/unit ...]
 """
-import io
-import json
-import os
-import struct
 import sys
 
 import numpy as np
 from PIL import Image, ImageFilter
+
+from meshes import Glb, encode, face_normals, rgb, vertex_normals
 
 # Swatch: colour, roughness, metalness, glow.
 MATERIALS = {
@@ -42,15 +40,13 @@ class Model:
     def faces(self, points, tris, mat, smooth=False):
         """Adds triangles; hard-edged ones get their own corners so each face stays flat."""
         points, tris = np.asarray(points, float), np.asarray(tris)
-        cross = np.cross(points[tris[:, 1]] - points[tris[:, 0]], points[tris[:, 2]] - points[tris[:, 0]])
+        cross = face_normals(points, tris)
         keep = np.linalg.norm(cross, axis=1) > 1e-10
         tris, cross = tris[keep], cross[keep]
         span = np.ptp(points, axis=0).max() or 1.0
         grain = np.stack([(points[:, 0] + points[:, 2]) / span * 1.5 + 0.5, (points[:, 1] - points[:, 1].min()) / span], 1)
         if smooth:
-            nrm = np.zeros_like(points)
-            for k in range(3):
-                np.add.at(nrm, tris[:, k], cross)
+            nrm = vertex_normals(points, tris)
         else:
             points, grain, nrm = points[tris].reshape(-1, 3), grain[tris].reshape(-1, 2), np.repeat(cross, 3, 0)
             tris = np.arange(len(points)).reshape(-1, 3)
@@ -143,40 +139,18 @@ class Model:
         self.loft(rings[-2:], edge)
 
     def save(self, path, sheets=None):
-        views, accessors, meshes, body = [], [], [], b""
-
-        def store(blob):
-            nonlocal body
-            views.append({"buffer": 0, "byteOffset": len(body), "byteLength": len(blob)})
-            body += blob + b"\0" * (-len(blob) % 4)
-            return len(views) - 1
-
-        def access(array, kind, code):
-            accessors.append({"bufferView": store(array.tobytes()), "componentType": code, "count": len(array), "type": kind})
-            return len(accessors) - 1
-
-        for name, (pos, nrm, uv, tris) in self.layers.items():
-            pos, nrm, uv = (np.concatenate(a).astype("<f4") for a in (pos, nrm, uv))
-            attributes = {"POSITION": access(pos, "VEC3", 5126), "NORMAL": access(nrm, "VEC3", 5126), "TEXCOORD_0": access(uv, "VEC2", 5126)}
-            accessors[attributes["POSITION"]].update(min=pos.min(0).tolist(), max=pos.max(0).tolist())
-            indices = access(np.concatenate(tris).astype("<u4").ravel(), "SCALAR", 5125)
-            meshes.append({"name": name, "primitives": [{"attributes": attributes, "indices": indices, "material": 0}]})
-        images = [{"bufferView": store(sheet), "mimeType": "image/png"} for sheet in sheets or SHEETS]
-        doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}],
-               "nodes": [{"mesh": i, "name": name} for i, name in enumerate(self.layers)], "meshes": meshes,
-               "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}},
-                              "emissiveTexture": {"index": 2}, "emissiveFactor": [1, 1, 1]}],
-               "textures": [{"source": i} for i in range(len(images))],
-               "images": images,
-               "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(body)}]}
-        if len(images) > 3:
-            doc["materials"][0]["normalTexture"] = {"index": 3}
-        head = json.dumps(doc).encode()
-        head += b" " * (-len(head) % 4)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "wb") as f:
-            f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(head) + len(body)))
-            f.write(struct.pack("<I4s", len(head), b"JSON") + head + struct.pack("<I4s", len(body), b"BIN\0") + body)
+        glb = Glb()
+        glb.models({name: [glb.primitive(np.concatenate(tris), POSITION=np.concatenate(pos), NORMAL=np.concatenate(nrm), TEXCOORD_0=np.concatenate(uv))]
+                    for name, (pos, nrm, uv, tris) in self.layers.items()})
+        pictures = sheets or SHEETS
+        for picture in pictures:
+            glb.image(picture)
+        material = {"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}},
+                    "emissiveTexture": {"index": 2}, "emissiveFactor": [1, 1, 1]}
+        if len(pictures) > 3:
+            material["normalTexture"] = {"index": 3}
+        glb.doc["materials"] = [material]
+        glb.save(path)
 
 
 def sheets():
@@ -190,17 +164,15 @@ def sheets():
         noise = Image.fromarray((rng.random((TILE, TILE)) * 255).astype(np.uint8)).resize((TILE, TILE * 6)).crop((0, 0, TILE, TILE))
         grain = np.asarray(noise.filter(ImageFilter.GaussianBlur(0.8)), float)[..., None] / 255 - 0.5
         fall = np.linspace(-0.07, 0.07, TILE)[:, None, None]
-        rgb = np.array([int(tone[k:k + 2], 16) for k in (1, 3, 5)]) / 255
-        colour[box] = np.clip(rgb * (1 + grain * 0.35 + fall * (1 - lit)), 0, 1)
+        plain = rgb(tone)
+        colour[box] = np.clip(plain * (1 + grain * 0.35 + fall * (1 - lit)), 0, 1)
         orm[box] = np.concatenate([np.ones_like(grain), np.clip(rough + grain * 0.2, 0, 1), np.full_like(grain, metal)], 2)
-        glow[box] = rgb * lit
+        glow[box] = plain * lit
     return [png(a) for a in (colour, orm, glow)]
 
 
 def png(a):
-    buf = io.BytesIO()
-    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(buf, "PNG")
-    return buf.getvalue()
+    return encode(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)))
 
 
 SHEETS = sheets()
@@ -406,33 +378,6 @@ def quarrel(m, at=(0, 0, 0)):
                 for h, k in (([0, 0.01, 0], 1), ([0, 0.08, 0], 1), ([0, 0.13, 0], 0.35))], "red")
 
 
-def round_shield(m, r=0.3, face="blue", rim="steel", boss="gold", planks=False):
-    dome = lambda q: 0.07 * (1 - (q / r) ** 2)
-    ang = np.linspace(0, 2 * np.pi, 33)[:-1]
-    rows = [r * k for k in (0.03, 0.3, 0.6, 0.85, 1)]
-    pts = np.array([(q * np.cos(a), q * np.sin(a), dome(q)) for q in rows for a in ang])
-    tris = []
-    for i in range(len(rows) - 1):
-        for c in range(32):
-            a, b = i * 32 + c, i * 32 + (c + 1) % 32
-            tris += [[a, a + 32, b], [b, a + 32, b + 32]]
-    tris = np.array(tris)
-    if planks:
-        m.faces(pts, tris, "wood")
-    else:
-        quarter = (np.arange(len(tris)) // 2 % 32) // 8 % 2 == 0
-        m.faces(pts, tris[quarter], face, True)
-        m.faces(pts, tris[~quarter], "white" if face != "white" else "blue", True)
-    m.faces(pts - [0, 0, 0.022], tris[:, ::-1], "darkwood", True)
-    ring = np.linspace(0, 2 * np.pi, 33)
-    m.tube([(r * np.cos(a), r * np.sin(a), -0.008) for a in ring], 0.02, rim, 8)
-    q = np.linspace(0, np.pi / 2, 6)
-    m.loft([[(0.075 * np.cos(t) * np.cos(a) + 1e-4 * np.cos(a), 0.075 * np.cos(t) * np.sin(a) + 1e-4 * np.sin(a), 0.06 + 0.055 * np.sin(t)) for a in ang] for t in q], boss, True)
-    for k in range(8):
-        a = k * np.pi / 4 + 0.39
-        m.ball(0.013, boss, (r * 0.87 * np.cos(a), r * 0.87 * np.sin(a), dome(r * 0.87)))
-
-
 def sling(m):
     m.grip(-0.05, 0.05, 0.013)
     for z in (-0.012, 0.012):
@@ -482,17 +427,19 @@ ARMOURY = {
 AMMO = {"quarrel": quarrel, "stone": lambda m: boulder(m, 0.05)}
 
 
+def make(builders, stem):
+    """Builds and saves a model for each entry of a dictionary, under `stem` and the entry's name."""
+    for name, build in builders.items():
+        m = Model()
+        build(m)
+        m.save(f"{stem}{name}.glb")
+
+
 def main():
     out, only = sys.argv[1], sys.argv[2:]
     for unit in only or ARMOURY:
-        for kind, build in ARMOURY[unit].items():
-            m = Model()
-            build(m)
-            m.save(f"{out}/{unit}-{kind}.glb")
-    for name, build in AMMO.items():
-        m = Model()
-        build(m)
-        m.save(f"{out}/projectiles/{name}.glb")
+        make(ARMOURY[unit], f"{out}/{unit}-")
+    make(AMMO, f"{out}/projectiles/")
     print(sum(len(k) for u, k in ARMOURY.items() if not only or u in only), "weapons")
 
 

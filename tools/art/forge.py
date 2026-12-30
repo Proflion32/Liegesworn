@@ -9,6 +9,8 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
+from meshes import face_normals, rgb, unit, vertex_normals
+
 # Shadow, body, light and glint of each material; painted light moves along the row.
 RAMPS = {
     "steel": ("#384258", "#8c99ad", "#d6dee8", "#ffffff"), "dark": ("#1b2136", "#45536f", "#8c9dba", "#eaf2fc"),
@@ -33,13 +35,8 @@ def hexes(row):
 
 
 def ramp(name, value):
-    stops = hexes(RAMPS[name])
+    stops = np.array([rgb(c) for c in RAMPS[name]])
     return np.stack([np.interp(value, (0.12, 0.48, 0.76, 1.0), stops[:, k]) for k in range(3)], -1)
-
-
-def unit(v):
-    v = np.asarray(v, float)
-    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
 def step(lo, hi, x):
@@ -294,13 +291,8 @@ class Sheet:
             a, b, c, d = (x[:, ::2] for x in (a, b, c, d))
         tris = np.concatenate([np.stack([a, c, b], -1).reshape(-1, 3), np.stack([b, c, d], -1).reshape(-1, 3)])
         pts = grid.reshape(-1, 3)
-        face = np.cross(pts[tris[:, 1]] - pts[tris[:, 0]], pts[tris[:, 2]] - pts[tris[:, 0]])
-        keep = np.linalg.norm(face, axis=1) > 1e-12
-        self.tris, face = tris[keep], face[keep]
-        nrm = np.zeros_like(pts)
-        for k in range(3):
-            np.add.at(nrm, self.tris[:, k], face)
-        nrm = nrm.reshape(grid.shape)
+        self.tris = tris[np.linalg.norm(face_normals(pts, tris), axis=1) > 1e-12]
+        nrm = vertex_normals(pts, self.tris).reshape(grid.shape)
         if closed and not facets:
             nrm[:, 0] = nrm[:, -1] = nrm[:, 0] + nrm[:, -1]
         for row in (0, -1):

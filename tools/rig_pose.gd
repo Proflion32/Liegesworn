@@ -247,23 +247,32 @@ func solve(name: String, frames: Array, fps: float, looping: bool) -> Animation:
 			clipped[1] += int(deep > TOLERANCE)
 		for bone in frames[f]:
 			if frames[f][bone] is Quaternion:
-				if not tracks.has(bone):
-					tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
-				anim.rotation_track_insert_key(tracks[bone], f / fps, skeleton.get_bone_pose_rotation(skeleton.find_bone(bone)))
+				_key_turn(anim, tracks, bone, f / fps, skeleton.get_bone_pose_rotation(skeleton.find_bone(bone)))
 		for bone in _pleats:
-			if not tracks.has(bone):
-				tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
-			anim.rotation_track_insert_key(tracks[bone], f / fps, _pleat(bone))
+			_key_turn(anim, tracks, bone, f / fps, _pleat(bone))
 		for bone in _follows:
-			if not tracks.has(bone):
-				tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
-			anim.rotation_track_insert_key(tracks[bone], f / fps, _follow(bone))
+			_key_turn(anim, tracks, bone, f / fps, _follow(bone))
 		if not tracks.has("hips"):
 			tracks["hips"] = _track(anim, Animation.TYPE_POSITION_3D, "Hips")
 		anim.position_track_insert_key(tracks["hips"], f / fps, frames[f]["hips"] / skeleton.motion_scale)
 	_close_hands(anim)
 	_tally.append([name, frames.size() * held.size(), clipped, before, after])
 	return anim
+
+
+func _key_turn(anim: Animation, tracks: Dictionary, bone: String, at: float, turn: Quaternion) -> void:
+	if not tracks.has(bone):
+		tracks[bone] = _track(anim, Animation.TYPE_ROTATION_3D, bone)
+	anim.rotation_track_insert_key(tracks[bone], at, turn)
+
+
+# Poses an arm with `pose`, then goes only as far towards it as `weight` says.
+func _ease_arm(side: String, weight: float, pose: Callable) -> void:
+	var arm := ["UpperArm", "LowerArm", "Hand"].map(func(part: String) -> int: return skeleton.find_bone(side + part))
+	var was := arm.map(func(b: int) -> Quaternion: return skeleton.get_bone_pose_rotation(b))
+	pose.call()
+	for i in 3:
+		skeleton.set_bone_pose_rotation(arm[i], was[i].slerp(skeleton.get_bone_pose_rotation(arm[i]), weight))
 
 
 func report() -> String:
@@ -339,7 +348,7 @@ func _apply(fixes: Dictionary, frame: int) -> void:
 
 # Carries the shield in front of the body: its face along `facing`, its top up and the forearm across its back.
 func _cover(at: Vector3, facing: Vector3, shove: float) -> void:
-	var between := (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+	var between := _chest()
 	var out := (_axes() * facing).normalized()
 	var up := (Vector3.UP - out * out.y).normalized()
 	var hand := Basis(-up, out.cross(up), -out)
@@ -349,7 +358,7 @@ func _cover(at: Vector3, facing: Vector3, shove: float) -> void:
 
 # Holds the load of the right hand between both palms, as far as `weight` asks.
 func _heft(at: Vector3, weight: float) -> void:
-	var between := (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+	var between := _chest()
 	var centre := between + _axes() * at * _arm_length("Right")
 	var reach := 0.17
 	for entry in held:
@@ -359,25 +368,27 @@ func _heft(at: Vector3, weight: float) -> void:
 		var out := _axes().x * (1.0 if side == "Right" else -1.0)
 		var fingers := (_axes() * Vector3(0, 0.75, 0.65)).normalized()
 		var hand := Basis(fingers.cross(-out), fingers, -out)
-		var arm := [side + "UpperArm", side + "LowerArm", side + "Hand"].map(func(b: String) -> int: return skeleton.find_bone(b))
-		var was := arm.map(func(b: int) -> Quaternion: return skeleton.get_bone_pose_rotation(b))
-		_reach(side, centre + out * reach - hand * (_grips[side] as Vector3), out - _axes().y * 0.6, hand)
-		for i in 3:
-			skeleton.set_bone_pose_rotation(arm[i], was[i].slerp(skeleton.get_bone_pose_rotation(arm[i]), weight))
+		_ease_arm(side, weight, func() -> void:
+			_reach(side, centre + out * reach - hand * (_grips[side] as Vector3), out - _axes().y * 0.6, hand))
 
 
 # Puts the empty left hand at `at`, from between the shoulders in arm lengths, the elbow out and the thumb up.
 func _free(at: Vector3) -> void:
-	var between := (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+	var between := _chest()
 	var target := between + _axes() * at * _arm_length("Left")
 	var pole := _axes() * Vector3(-1.0, -0.35, -0.5)
 	for i in 2:
 		_reach("Left", target, pole, _hand_basis((_at("LeftHand") - _at("LeftLowerArm")).normalized(), Vector3.DOWN))
 
 
+# The middle between the shoulders.
+func _chest() -> Vector3:
+	return (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+
+
 func _hold(rear: Vector3, dir: Vector3, thrust: float) -> void:
 	var reach := _arm_length("Right")
-	var between := (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
+	var between := _chest()
 	var shaft := (_axes() * dir).normalized()
 	var at := between + _axes() * rear * reach + shaft * thrust * reach * THRUST_REACH
 	_grasp("Right", at, shaft)
@@ -399,11 +410,7 @@ func _second_hand() -> void:
 	var weight := 1.0 - smoothstep(1.02, 1.3, shoulder.distance_to(best) / reach)
 	if weight <= 0.0:
 		return
-	var arm := ["LeftUpperArm", "LeftLowerArm", "LeftHand"].map(func(b: String) -> int: return skeleton.find_bone(b))
-	var was := arm.map(func(b: int) -> Quaternion: return skeleton.get_bone_pose_rotation(b))
-	_grasp("Left", best, shaft)
-	for i in 3:
-		skeleton.set_bone_pose_rotation(arm[i], was[i].slerp(skeleton.get_bone_pose_rotation(arm[i]), weight))
+	_ease_arm("Left", weight, func() -> void: _grasp("Left", best, shaft))
 
 
 # Closes `side`'s fist on a shaft at `point`, the thumb towards the weapon's head and the wrist as straight as it goes.
