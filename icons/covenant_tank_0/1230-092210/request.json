@@ -1,0 +1,16 @@
+{
+  "name": "icons/covenant_tank_0",
+  "prompt": "Hand-painted fantasy game ability icon. One bold subject, large and centred, filling most of the square, with a strong clear silhouette that reads at tiny size. Thick confident brush strokes, chunky simplified forms, crisp warm rim light, deep shadows, rich saturated colour. Simple softly blurred background with a coloured glow behind the subject, darker towards the corners. Correct anatomy and one single weapon unless more are named. No text, no letters, no border, no frame. Subject: a large bronze bell swinging, with teal rings of sound around it. Colour scheme: moonlit violet, teal and pale silver, on a dark indigo background.",
+  "width": 512,
+  "height": 512,
+  "count": 4,
+  "seed": 7,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7,
+    8,
+    9,
+    10
+  ],
+  "errors": []
+}

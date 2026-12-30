@@ -1,0 +1,16 @@
+{
+  "name": "icons/item_veil",
+  "prompt": "Hand-painted fantasy game ability icon. One bold subject, large and centred, filling most of the square, with a strong clear silhouette that reads at tiny size. Thick confident brush strokes, chunky simplified forms, crisp warm rim light, deep shadows, rich saturated colour. Simple softly blurred background with a coloured glow behind the subject, darker towards the corners. Correct anatomy and one single weapon unless more are named. No text, no letters, no border, no frame. Subject: a shimmering silver veil of cloth reflecting light like a mirror, floating. Colour scheme: natural materials with one accent colour, on a dark warm brown background.",
+  "width": 512,
+  "height": 512,
+  "count": 4,
+  "seed": 7,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7,
+    8,
+    9,
+    10
+  ],
+  "errors": []
+}
