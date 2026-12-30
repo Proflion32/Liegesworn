@@ -27,7 +27,8 @@ const ENEMY_RING := Color("#ef4444")
 const NEUTRAL_RING := Color("#f59e0b")
 const HERO_RING := Color("#ffd34d")
 const SELECTED_RING := Color("#9dffb8")
-# Kept in the stencil buffer wherever a unit is drawn, so that outlines only show through scenery.
+const SEE_THROUGH := preload("res://shaders/see_through.gdshader")
+# Kept in the stencil buffer wherever a unit is drawn, so that outlines only show through scenery (see SEE_THROUGH).
 const UNIT_STENCIL := 1
 const HURT_NUMBER := Color("#ff8a72")
 const BLOW_NUMBER := Color("#ffe9a8")
@@ -420,9 +421,9 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 	for ev in snap["events"]:
 		if ev[0] == "atk" and visuals.has(ev[1]):
 			var rig = visuals[ev[1]]["rig"]
-			if rig != null:
+			if rig != null and not rig.gesturing():
 				rig.combo += 1
-			visuals[ev[1]]["lunge"] = 1.0
+				visuals[ev[1]]["lunge"] = 1.0
 			visuals[ev[1]]["fight_t"] = Time.get_ticks_msec() / 1000.0
 			_attack_fx(visuals[ev[1]], visuals.get(ev[2], {}))
 			if rig != null:
@@ -538,13 +539,16 @@ func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
 			var key := "outline_%s" % (color.to_html(false) if seen_through else "none")
 			if not own.has_meta(key):
 				var mat: BaseMaterial3D = own.duplicate()
-				mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_XRAY if seen_through else BaseMaterial3D.STENCIL_MODE_CUSTOM
+				mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
 				mat.stencil_reference = UNIT_STENCIL
+				mat.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+				mat.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
 				if seen_through:
-					mat.stencil_color = Color(color, 0.62)
-				else:
-					mat.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
-					mat.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+					var ghost := ShaderMaterial.new()
+					ghost.shader = SEE_THROUGH
+					ghost.set_shader_parameter("tint", color)
+					ghost.set_shader_parameter("painting", own.albedo_texture)
+					mat.next_pass = ghost
 				own.set_meta(key, mat)
 			mi.set_surface_override_material(i, own.get_meta(key))
 

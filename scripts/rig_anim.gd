@@ -7,6 +7,7 @@ const Cloth = preload("res://scripts/cloth.gd")
 
 const MOVES := "res://anim/units/%s.res"
 const FADE := 0.15
+const GESTURE_SHOWN := 0.65
 const ATTACK_FADE := 0.06
 # The share of its galloping pace above which a creature breaks into a gallop.
 const BREAK_INTO := 0.55
@@ -96,6 +97,14 @@ func pose_attack() -> void:
 	act = ""
 	player.play(clip + ("~" if player.current_animation == clip and clip.begins_with("Attack") else ""), ATTACK_FADE)
 	attack_time = player.current_animation_length
+
+
+# Whether a shout or a guard is still being shown, which the next blow should not cut short.
+func gesturing() -> bool:
+	var clip := act if act != "" else String(player.current_animation)
+	if not clip in ["Shout", "Guard"] or not player.has_animation(clip):
+		return false
+	return act != "" or player.current_animation_position < player.current_animation_length * GESTURE_SHOWN
 
 
 func pose_dead() -> void:
