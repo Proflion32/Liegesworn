@@ -1,0 +1,14 @@
+{
+  "name": "icons/covenant_ranged_3",
+  "prompt": "Hand-painted fantasy game ability icon. One bold subject, large and centred, filling most of the square, with a strong clear silhouette that reads at tiny size. Thick confident brush strokes, chunky simplified forms, crisp warm rim light, deep shadows, rich saturated colour. Dark, softly blurred, almost empty background. No text, no letters, no border, no frame. Subject: one huge moth with spread wings, a full moon behind it. Colour scheme: moonlit violet, teal and pale silver, on a dark indigo background.",
+  "width": 512,
+  "height": 512,
+  "count": 2,
+  "seed": 7,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7,
+    8
+  ],
+  "errors": []
+}
