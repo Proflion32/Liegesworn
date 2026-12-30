@@ -1,0 +1,18 @@
+{
+  "name": "icons/horde_ranged_2",
+  "prompt": "Hand-painted fantasy game ability icon. One bold subject, large and centred, filling most of the square, with a strong clear silhouette that reads at tiny size. Thick confident brush strokes, chunky simplified forms, crisp warm rim light, deep shadows, rich saturated colour. Simple softly blurred background with a coloured glow behind the subject, darker towards the corners. Correct anatomy and one single weapon unless more are named. No text, no letters, no border, no frame. Subject: a laced leather boot leaping off a burst of orange sparks. Colour scheme: burning orange, ember red and weathered bone, on a dark brown-red background.",
+  "width": 512,
+  "height": 512,
+  "count": 6,
+  "seed": 7,
+  "model": "flux-2-klein-4b",
+  "seeds": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "errors": []
+}
