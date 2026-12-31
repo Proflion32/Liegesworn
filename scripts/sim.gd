@@ -109,6 +109,7 @@ class Ent:
 	var kills := 0
 	var deaths := 0
 	var bot_retreat := false
+	var bot_goal := ""
 	var spawn := Vector2.ZERO
 	var sub := ""
 	var progress := 1.0
@@ -135,7 +136,7 @@ const STATS := {"hp": "max_hp", "dmg": "dmg", "range": "atk_range", "atk_cd": "a
 const SAVED := ["time", "tick", "next_id", "projectiles", "_next_projectile", "next_wave", "winner", "team_kills", "gold", "upgrades",
 	"commander_peer", "gold_mined", "camp_respawn", "factions", "pending", "zones", "next_zone", "bots"]
 const ID_GAP := 1000
-const LOOK_EVERY := 4
+const LOOK_EVERY := Cfg.TICK_RATE / 5
 const REPATH_EVERY := 2.0
 const STRIP := 2.0
 # How far apart heroes like to stand, and how much of the way there they shuffle each step.
@@ -164,6 +165,9 @@ var _builders := {}
 # Who each team, creeps included, can be set against: gathered once a tick, or again when units come or go.
 var _rivals := [[], [], []]
 var _creeps := []
+# What cannot be walked through, by the strips of the map it reaches into.
+var _fixed := {}
+var _fixed_of := Vector2i(-1, -1)
 var _rivals_of := Vector2i(-1, -1)
 var _heroes: Array[Array] = [[] as Array[Ent], [] as Array[Ent]]
 # What each side's bot heroes play by.
@@ -182,7 +186,7 @@ func save() -> PackedByteArray:
 	for key in SAVED:
 		state[key] = get(key)
 	state["ents"] = ents.values().map(func(e: Ent) -> Array: return _ent_fields().map(func(key: String) -> Variant: return e.get(key)))
-	state["ai"] = _ai.map(func(ai: CommanderAI) -> int: return ai.attack_lane if ai != null else -1)
+	state["ai"] = _ai.map(func(ai: CommanderAI) -> bool: return ai != null)
 	return var_to_bytes(state)
 
 
@@ -201,9 +205,7 @@ static func restore(bytes: PackedByteArray) -> RefCounted:
 			e.set(fields[i], row[i])
 		sim.ents[e.id] = e
 	for team in 2:
-		sim._ai[team] = CommanderAI.new(sim, team) if state["ai"][team] >= 0 else null
-		if sim._ai[team] != null:
-			sim._ai[team].attack_lane = state["ai"][team]
+		sim._ai[team] = CommanderAI.new(sim, team) if state["ai"][team] else null
 	return sim
 
 
@@ -624,11 +626,9 @@ func _tower_ai(e: Ent) -> void:
 	if t == null and _looks(e):
 		var best: Ent = null
 		var best_d := INF
-		for o: Ent in ents.values():
-			if not o.alive or o.team == e.team or o.kind in FIXED_KINDS:
-				continue
+		for o: Ent in rivals(e.team):
 			var d := e.pos.distance_to(o.pos) - o.radius
-			if d > e.atk_range or o.flags & Flag.IMMUNE:
+			if d > e.atk_range or not o.alive or o.kind in FIXED_KINDS or o.flags & Flag.IMMUNE:
 				continue
 			var score := d + (20.0 if o.kind == Kind.HERO else 0.0)
 			if score < best_d:
@@ -778,6 +778,19 @@ func _gather() -> void:
 			elif e.kind != Kind.MINE:
 				_rivals[1 - e.team].append(e)
 				_rivals[Cfg.CREEP_TEAM].append(e)
+		_sort_fixed()
+
+
+func _sort_fixed() -> void:
+	var now := Vector2i(next_id, ents.size())
+	if _fixed_of == now:
+		return
+	_fixed_of = now
+	_fixed = {}
+	for e: Ent in ents.values():
+		if e.kind in FIXED_KINDS:
+			for x in range(int((e.pos.x - e.radius - 1.0) / STRIP), int((e.pos.x + e.radius + 1.0) / STRIP) + 1):
+				_fixed.get_or_add(x, []).append(e)
 
 
 func heroes(team: int) -> Array[Ent]:
@@ -837,12 +850,14 @@ func _respawn_camps(dt: float) -> void:
 
 # Creeps stay home until someone hits them or their campmates, chase within a leash, then walk home healed.
 func _creep_ai(e: Ent, dt: float) -> void:
+	if e.target_id < 0 and e.last_hitter < 0 and e.hp >= e.max_hp and e.order == "idle" and not _looks(e) and e.pos.distance_to(e.spawn) <= 0.3:
+		return
 	var t := _valid_target(e)
 	if t == null and e.last_hitter >= 0 and ents.has(e.last_hitter):
 		t = ents[e.last_hitter]
 	if t == null and _looks(e):
-		for o: Ent in ents.values():
-			if o.kind == Kind.CREEP and o.camp == e.camp and o.alive and o.target_id >= 0 and ents.has(o.target_id):
+		for o: Ent in creeps():
+			if o.camp == e.camp and o.alive and o.target_id >= 0 and ents.has(o.target_id):
 				t = ents[o.target_id]
 				break
 	if t != null and (not t.alive or t.pos.distance_to(e.spawn) > Cfg.CREEP_LEASH or e.pos.distance_to(e.spawn) > Cfg.CREEP_LEASH):
@@ -1118,14 +1133,8 @@ func _move_toward(e: Ent, goal: Vector2, dt: float) -> void:
 # Pushes apart units that overlap, and out of buildings. Units are sorted into strips so that each is only held against its neighbours.
 func _separate() -> void:
 	var strips := {}
-	var statics := {}
-	for e: Ent in ents.values():
-		if not e.alive or e.kind == Kind.CREEP or not e.motion.is_empty():
-			continue
-		if e.kind in FIXED_KINDS:
-			for x in range(int((e.pos.x - e.radius - 1.0) / STRIP), int((e.pos.x + e.radius + 1.0) / STRIP) + 1):
-				statics.get_or_add(x, []).append(e)
-		else:
+	for e: Ent in rivals(Cfg.CREEP_TEAM):
+		if e.alive and not e.kind in FIXED_KINDS and e.motion.is_empty():
 			strips.get_or_add(int(e.pos.x / STRIP), []).append(e)
 	for x in strips:
 		var here: Array = strips[x]
@@ -1146,7 +1155,9 @@ func _separate() -> void:
 						a.pos -= push
 					if map.is_walkable(b.pos + push):
 						b.pos += push
-			for s: Ent in statics.get(x, []):
+			for s: Ent in _fixed.get(x, []):
+				if not s.alive:
+					continue
 				var d := a.pos - s.pos
 				var min_d := a.radius + s.radius
 				if absf(d.x) < min_d and absf(d.y) < min_d:
@@ -1554,8 +1565,8 @@ func _worker_ai(e: Ent, dt: float) -> void:
 # The living people of a unit's own side within reach of it.
 func _people_near(e: Ent, within: float) -> Array[Ent]:
 	var out: Array[Ent] = []
-	for o: Ent in ents.values():
-		if o.alive and o.team == e.team and o.kind in PEOPLE and o.pos.distance_to(e.pos) < within:
+	for o: Ent in rivals(1 - e.team):
+		if o.alive and o.kind in PEOPLE and o.pos.distance_to(e.pos) < within:
 			out.append(o)
 	return out
 

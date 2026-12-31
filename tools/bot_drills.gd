@@ -5,7 +5,7 @@ extends RefCounted
 
 const Sim = preload("res://scripts/sim.gd")
 const Cfg = preload("res://scripts/config.gd")
-const Items = preload("res://scripts/items.gd")
+const Shop = preload("res://scripts/bot_shop.gd")
 
 const PAIRS := [["bastion", "horde"], ["bastion", "covenant"], ["horde", "covenant"]]
 const FIGHT_SECS := 30.0
@@ -13,10 +13,10 @@ const PUSH_SECS := 210.0
 const GOLD_PER_LEVEL := 280.0
 
 
-# Two teams of the same level face each other in the middle, with nothing else about but a few levies.
-static func fight(number: int) -> Sim:
+# `sides` holds the numbers each team plays by. Two teams of the same level face each other in the middle, with nothing else about but a few levies.
+static func fight(number: int, sides: Array) -> Sim:
 	var rng := _rng(number)
-	var sim := _match(number)
+	var sim := _match(number, sides)
 	for id in sim.ents.keys():
 		if not sim.ents[id].kind in [Sim.Kind.HERO, Sim.Kind.KEEP, Sim.Kind.MINE]:
 			sim.ents.erase(id)
@@ -51,9 +51,9 @@ static func fight(number: int) -> Sim:
 
 
 # A match picked up somewhere between its second and sixteenth minute, with both sides level.
-static func push(number: int) -> Sim:
+static func push(number: int, sides: Array) -> Sim:
 	var rng := _rng(number)
-	var sim := _match(number)
+	var sim := _match(number, sides)
 	sim.time = rng.randf_range(120.0, 960.0)
 	sim.next_wave = sim.time + 1.0
 	_raise(sim, 1 + int(sim.time / 90.0))
@@ -65,7 +65,13 @@ static func push(number: int) -> Sim:
 			towers.sort_custom(func(a: Sim.Ent, b: Sim.Ent) -> bool: return a.pos.distance_to(Cfg.BASE_POS[team]) > b.pos.distance_to(Cfg.BASE_POS[team]))
 			sim.ents.erase(towers[0].id)
 	for team in 2:
-		sim.gold[team] = 500.0
+		sim.gold[team] = 300.0
+		for i in mini(9, int(sim.time / 60.0)):
+			sim._spawn_worker(team, Sim.hero_spawn(team))
+		for key in ["supply", "barracks"] + (["supply", "supply", "workshop"] if sim.time > 480.0 else []):
+			var post := sim.place_struct(team, key, sim._ai[team]._find_spot(key))
+			post.progress = 1.0
+			post.hp = post.max_hp
 		for role in ["tank", "melee", "ranged", "melee"]:
 			sim._spawn_soldier(team, role, Sim.hero_spawn(team))
 	return sim
@@ -102,11 +108,13 @@ static func _standing(sim: Sim, team: int) -> int:
 	return sim.heroes(team).filter(func(h: Sim.Ent) -> bool: return h.alive).size()
 
 
-static func _match(number: int) -> Sim:
+static func _match(number: int, sides: Array) -> Sim:
 	var teams: Array = PAIRS[number % PAIRS.size()].duplicate()
 	if number / PAIRS.size() % 2 == 1:
 		teams.reverse()
-	return Sim.new(1 + number % 40, [], teams)
+	var sim := Sim.new(1 + number % 40, [], teams)
+	sim.bots = sides
+	return sim
 
 
 static func _rng(number: int) -> RandomNumberGenerator:
@@ -115,17 +123,15 @@ static func _rng(number: int) -> RandomNumberGenerator:
 	return rng
 
 
-# Gives every hero a level and the part of its build that a hero of that level could have bought.
+# Gives every hero a level and lets it spend what a hero of that level would have earned.
 static func _raise(sim: Sim, level: int) -> void:
 	for h in sim.heroes(0) + sim.heroes(1):
 		h.level = level
 		h.points = level
-		var purse := GOLD_PER_LEVEL * level
-		for key in Cfg.hero(h.faction, h.cls).get("build", Items.BUILDS[h.cls]):
-			var price: float = Items.price(key, [])[0]
-			if price > purse:
-				break
-			purse -= price
-			h.items.append(key)
-			h.item_cds.append(0.0)
 		sim._apply_hero_stats(h, true)
+		Sim.HeroAI._learn(sim, h)
+	for h in sim.heroes(0) + sim.heroes(1):
+		h.gold = GOLD_PER_LEVEL * level
+		Shop.visit(sim, h)
+		h.hp = h.max_hp
+		h.mana = h.max_mana

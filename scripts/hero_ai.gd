@@ -6,10 +6,10 @@ extends RefCounted
 const Cfg = preload("res://scripts/config.gd")
 const Sim = preload("res://scripts/sim.gd")
 const Abilities = preload("res://scripts/abilities.gd")
-const Items = preload("res://scripts/items.gd")
 const Sense = preload("res://scripts/bot_sense.gd")
+const Shop = preload("res://scripts/bot_shop.gd")
 
-const THINK_EVERY := 4
+const THINK_EVERY := Cfg.TICK_RATE / 5
 const SLOT_ORDER := [3, 0, 1, 2]
 const FIGHTERS := [Sim.Kind.LEVY, Sim.Kind.SOLDIER, Sim.Kind.SUMMON]
 const FIGHT_RANGE := 10.0
@@ -28,7 +28,7 @@ const TOGETHER := 11.0
 static func think(sim: Sim, e: Sim.Ent) -> void:
 	_learn(sim, e)
 	if Sim.can_shop(e):
-		_shop(sim, e)
+		Shop.visit(sim, e)
 	if not e.alive or e.flags & Sim.Flag.TAUNT or not e.casting.is_empty() or not e.motion.is_empty() or e.stun > 0.0:
 		return
 	var n: Dictionary = sim.bots[e.team]
@@ -53,7 +53,7 @@ static func think(sim: Sim, e: Sim.Ent) -> void:
 	if not brave or (e.bot_retreat and (home > HOME_GROUND or foes.is_empty())):
 		_retreat(sim, e, foes, friends, home, hp, n)
 		return
-	if foes.is_empty() and home > 25.0 and e.gold >= n["trip_gold"] and _wanted(e) != "" and sim.nearest_enemy(e, 9.0, true) == null:
+	if foes.is_empty() and home > 25.0 and e.gold >= n["trip_gold"] and Shop.wanted(sim, e) != "" and sim.nearest_enemy(e, 9.0, true) == null:
 		sim.start_recall(e)
 		return
 	if _use_abilities(sim, e, prey, foes, friends, true, kill, n):
@@ -112,38 +112,6 @@ static func _learn(sim: Sim, e: Sim.Ent) -> void:
 		if pick < 0:
 			return
 		sim.learn(e, pick)
-
-
-# The next thing to save for: the first item of the build not owned yet, or the next piece that goes into it.
-static func _wanted(e: Sim.Ent) -> String:
-	var build: Array = Cfg.hero(e.faction, e.cls).get("build", Items.BUILDS[e.cls])
-	var owned := e.items.duplicate()
-	for key in build:
-		var at := owned.find(key)
-		if at >= 0:
-			owned[at] = ""
-			continue
-		if _made_from(key, owned):
-			continue
-		var need: Array = Items.ALL[key].get("from", []).duplicate()
-		for part in e.items:
-			need.erase(part)
-		return key if need.is_empty() or e.gold >= Items.price(key, e.items)[0] else need[0]
-	return ""
-
-
-# Whether something already bought was built out of `key`, which is then done with.
-static func _made_from(key: String, owned: Array) -> bool:
-	return owned.any(func(have: String) -> bool: return have != "" and key in Items.ALL[have].get("from", []))
-
-
-static func _shop(sim: Sim, e: Sim.Ent) -> void:
-	for i in Items.SLOTS:
-		var key := _wanted(e)
-		if key == "" or not sim.buy(e, key):
-			break
-	if e.level < 9 and e.items.size() < Items.SLOTS and e.items.count("draught") == 0 and e.gold >= 50.0:
-		sim.buy(e, "draught")
 
 
 static func _heroes_near(sim: Sim, e: Sim.Ent, team: int) -> Array:
@@ -530,14 +498,24 @@ static func group_lane(sim: Sim) -> String:
 	return Cfg.LANES[(int(sim.time / GATHER_LANE_TIME) + sim.map.seed_value) % Cfg.LANES.size()]
 
 
-# Just behind the leading troops of the hero's lane, or back at the inner tower while the gathered team is short of heroes.
 static func _front(sim: Sim, e: Sim.Ent, n: Dictionary) -> Vector2:
-	var lane := e.lane if sim.time < n["gather_at"] else group_lane(sim)
-	var wps := sim.map.lane_waypoints_for(lane, e.team)
-	if sim.time >= n["gather_at"] and _edge(sim, e.team) < 0:
+	return front_of(sim, e.team, e.lane) if sim.time < n["gather_at"] else gathered_front(sim, e.team)
+
+
+# Where the whole team goes: the front of its lane, or back to the inner tower while it is short of heroes.
+static func gathered_front(sim: Sim, team: int) -> Vector2:
+	var lane := group_lane(sim)
+	if _edge(sim, team) < 0:
+		var wps := sim.map.lane_waypoints_for(lane, team)
 		return wps[int(wps.size() * 0.2)]
+	return front_of(sim, team, lane)
+
+
+# Just behind the leading troops of a lane.
+static func front_of(sim: Sim, team: int, lane: String) -> Vector2:
+	var wps := sim.map.lane_waypoints_for(lane, team)
 	var best := 0
-	for o: Sim.Ent in sim.ents.values():
-		if o.alive and o.kind == Sim.Kind.LEVY and o.team == e.team and o.lane == lane:
+	for o: Sim.Ent in sim.rivals(1 - team):
+		if o.alive and o.kind == Sim.Kind.LEVY and o.lane == lane:
 			best = maxi(best, o.wp_i - 1)
 	return wps[clampi(best + 3, int(wps.size() * 0.2), wps.size() - 1)]

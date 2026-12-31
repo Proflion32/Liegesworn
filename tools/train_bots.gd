@@ -7,21 +7,25 @@ extends SceneTree
 # drill with the sides swapped. How far one is ahead says which way every number should move. Now and then the numbers so
 # far play the best earlier ones, and take their place only if they are clearly ahead. The file keeps everything, so a
 # run that was stopped goes on from where it was.
+#
+# Learning goes on in a rough copy of the game that takes half as many steps a second; only the checks use the real one.
 
+const Cfg = preload("res://scripts/config.gd")
 const Numbers = preload("res://scripts/bot_numbers.gd")
 const Drills = preload("res://tools/bot_drills.gd")
 const Sim = preload("res://scripts/sim.gd")
 
-const FIGHTS := 48
-const PUSHES := 12
+const FIGHTS := 96
+const PUSHES := 24
 const NUDGE := 0.14
 const STEP := 0.025
 const MEMORY := 0.8
 const CHECK_EVERY := 16
-const CHECK_FIGHTS := 120
-const CHECK_PUSHES := 24
+const CHECK_FIGHTS := 200
+const CHECK_PUSHES := 64
 # How many times its own error a lead has to be before it is believed.
 const SURE := 1.7
+const ROUGH_STEPS := 10
 
 var _args := {"out": "bots.json", "hours": "8", "workers": str(OS.get_processor_count())}
 
@@ -43,9 +47,10 @@ func _work(job: Dictionary) -> void:
 	for duel in job["duels"]:
 		var sum := 0.0
 		for team in 2:
-			var sim: Sim = Drills.push(duel["drill"]) if duel["push"] else Drills.fight(duel["drill"])
-			sim.bots[team] = _numbers(duel["a"])
-			sim.bots[1 - team] = _numbers(duel["b"])
+			var sides := [_numbers(duel["a"]), _numbers(duel["b"])]
+			if team == 1:
+				sides.reverse()
+			var sim: Sim = Drills.push(duel["drill"], sides) if duel["push"] else Drills.fight(duel["drill"], sides)
 			Drills.play(sim, Drills.PUSH_SECS if duel["push"] else Drills.FIGHT_SECS)
 			sum += Drills.lead(sim, team) * 0.5
 		leads.append(sum)
@@ -53,14 +58,14 @@ func _work(job: Dictionary) -> void:
 
 
 # Plays duels on every core and returns how far `a` came out ahead in each.
-func _play(duels: Array) -> Array:
+func _play(duels: Array, game: String) -> Array:
 	var workers := int(_args["workers"])
 	var running := []
 	for w in workers:
 		var share := range(w, duels.size(), workers).map(func(i: int) -> Dictionary: return duels[i])
 		var path: String = "%s.job%d" % [ProjectSettings.globalize_path(_args["out"]), w]
 		_write(path, {"duels": share})
-		running.append([path, OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
+		running.append([path, OS.create_process(OS.get_executable_path(), ["--headless", "--path", game,
 			"-s", "tools/train_bots.gd", "--", "--job=" + path])])
 	var leads := []
 	leads.resize(duels.size())
@@ -77,32 +82,58 @@ func _play(duels: Array) -> Array:
 
 # --- the side that learns ---
 
+func _make_rough() -> String:
+	var rough: String = ProjectSettings.globalize_path(_args["out"]).get_base_dir().path_join("rough_game")
+	for folder in ["scripts", "scripts/kits", "tools"]:
+		DirAccess.make_dir_recursive_absolute(rough.path_join(folder))
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.ends_with(".gd"):
+				DirAccess.copy_absolute(ProjectSettings.globalize_path("res://%s/%s" % [folder, file]), rough.path_join(folder).path_join(file))
+	var config := FileAccess.get_file_as_string("res://scripts/config.gd")
+	var steps := "const TICK_RATE := %d" % Cfg.TICK_RATE
+	assert(steps in config)
+	FileAccess.open(rough.path_join("scripts/config.gd"), FileAccess.WRITE).store_string(config.replace(steps, "const TICK_RATE := %d" % ROUGH_STEPS))
+	FileAccess.open(rough.path_join("project.godot"), FileAccess.WRITE).store_string("config_version=5\n[application]\nconfig/name=\"rough\"\n")
+	return rough
+
+
 func _train() -> void:
+	var rough := _make_rough()
 	var stop := Time.get_ticks_msec() + int(float(_args["hours"]) * 3600000.0)
 	var keys: Array = Numbers.ALL.keys()
 	var start := keys.map(func(key: String) -> float: return _to_share(key, Numbers.standard()[key]))
-	var state := {"round": 0, "now": start.duplicate(), "best": start.duplicate(), "drift": _zeros(keys.size()), "spread": _zeros(keys.size()), "history": []}
+	var state := {"keys": keys, "round": 0, "now": start.duplicate(), "best": start.duplicate(), "drift": _zeros(keys.size()), "spread": _zeros(keys.size()), "history": []}
 	if FileAccess.file_exists(_args["out"]):
-		state = _read(_args["out"])
+		var earlier := _read(_args["out"])
+		if earlier.get("keys") == keys:
+			state = earlier
+		else:
+			# The bots have learnt to use other numbers since: those they share are taken over, and the count starts again.
+			for k in keys.size():
+				if earlier["numbers"].has(keys[k]):
+					state["now"][k] = clampf(_to_share(keys[k], earlier["numbers"][keys[k]]), 0.0, 1.0)
+			state["best"] = state["now"].duplicate()
 	var rng := RandomNumberGenerator.new()
 	while Time.get_ticks_msec() < stop:
 		state["round"] += 1
 		rng.seed = int(state["round"])
-		_learn(state, keys, rng)
+		_learn(state, keys, rng, rough)
 		if int(state["round"]) % CHECK_EVERY == 0:
 			_check(state, start)
 		state["numbers"] = _numbers(state["best"])
 		_write(_args["out"], state)
 
 
-func _learn(state: Dictionary, keys: Array, rng: RandomNumberGenerator) -> void:
+func _learn(state: Dictionary, keys: Array, rng: RandomNumberGenerator, rough: String) -> void:
 	var duels := []
 	var nudges := []
 	for i in FIGHTS + PUSHES:
-		var nudge := keys.map(func(_key: String) -> float: return NUDGE * (1.0 if rng.randf() < 0.5 else -1.0))
+		var nudge := keys.map(func(key: String) -> float:
+			var way := NUDGE if rng.randf() < 0.5 else -NUDGE
+			return 0.0 if i < FIGHTS and key in Numbers.OVER_A_MATCH else way)
 		nudges.append(nudge)
 		duels.append({"drill": rng.randi_range(1000, 1000000), "push": i >= FIGHTS, "a": _moved(state["now"], nudge, 1.0), "b": _moved(state["now"], nudge, -1.0)})
-	var leads := _play(duels)
+	var leads := _play(duels, rough)
 	var wins := _zeros(keys.size())
 	for kind in [range(FIGHTS), range(FIGHTS, FIGHTS + PUSHES)]:
 		var size := sqrt(_mean(kind.map(func(i: int) -> float: return leads[i] * leads[i]))) + 0.001
@@ -124,7 +155,7 @@ func _check(state: Dictionary, start: Array) -> void:
 	for foe in [["best", state["best"]], ["start", start]]:
 		var duels := range(CHECK_FIGHTS + CHECK_PUSHES).map(func(i: int) -> Dictionary:
 			return {"drill": i, "push": i >= CHECK_FIGHTS, "a": state["now"], "b": foe[1]})
-		var leads := _play(duels)
+		var leads := _play(duels, ProjectSettings.globalize_path("res://"))
 		var fights := _summed(leads.slice(0, CHECK_FIGHTS))
 		var pushes := _summed(leads.slice(CHECK_FIGHTS))
 		line[foe[0]] = {"fights": fights, "pushes": pushes}

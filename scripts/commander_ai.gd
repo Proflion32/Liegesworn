@@ -1,14 +1,16 @@
 extends RefCounted
 
 const Cfg = preload("res://scripts/config.gd")
+const Sense = preload("res://scripts/bot_sense.gd")
 
-const ROLE_MIX := {"melee": 0.3, "ranged": 0.25, "tank": 0.15, "support": 0.1, "elite": 0.1, "siege": 0.1}
-const ATTACK_ARMY := 8
 const DEFEND_RADIUS := 26.0
+const MOST_BARRACKS := 4
+const SHRINE_AT := 6.0
+const BATTLE := 10.0
+const CAMP_REACH := 45.0
 
 var sim
 var team := 0
-var attack_lane := 1
 
 
 func _init(owner, t: int) -> void:
@@ -20,39 +22,43 @@ func think() -> void:
 	var keep = sim._keep(team)
 	if keep == null or not keep.alive:
 		return
+	var n: Dictionary = sim.bots[team]
 	var workers := _units(sim.Kind.WORKER)
 	var soldiers := _units(sim.Kind.SOLDIER)
-	var minutes: float = sim.time / 60.0
-
 	for w in workers:
 		if w.task == "" and w.order == "idle":
 			sim._set_task(w, "mine", sim.mine_of(team).id)
-
-	if workers.size() < 8 and keep.queue.size() < 1:
+	if workers.size() + keep.queue.size() < roundi(n["workers"]) and keep.queue.size() < 2:
 		_train(keep, "worker")
-
-	var cap: int = sim.supply_cap(team)
-	var building_supply: bool = sim.structs(team, "supply").size() > sim.structs(team, "supply", true).size()
-	if sim.supply_reserved(team) + 4 >= cap and cap < Cfg.MAX_SUPPLY and not building_supply:
-		_build("supply", workers)
-	elif sim.structs(team, "barracks").size() < (2 if minutes > 5.0 else 1):
-		_build("barracks", workers)
-	elif sim.structs(team, "barracks", true).size() > 0 and sim.structs(team, "workshop").is_empty():
-		_build("workshop", workers)
-	elif minutes > 4.0 and sim.structs(team, "tower").size() < 2:
-		_build("tower", workers)
-	elif minutes > 6.0 and sim.structs(team, "shrine").is_empty():
-		_build("shrine", workers)
-
-	for b in sim.structs(team, "barracks", true):
+	var barracks: Array = sim.structs(team, "barracks", true)
+	_raise_base(workers, barracks, sim.time / 60.0, n)
+	for b in barracks:
 		if b.queue.size() < 2:
-			_train(b, _next_role(soldiers))
+			_train(b, _next_role(soldiers, n))
 	for b in sim.structs(team, "workshop", true):
-		if b.research == "" and sim.gold[team] > 220.0:
-			var key := "weapons" if sim.upgrades[team]["weapons"] <= sim.upgrades[team]["armor"] else "armor"
-			sim._commander_command(team, {"t": "research", "b": b.id, "k": key})
+		if b.research == "":
+			var weapons_first: bool = sim.upgrades[team]["weapons"] <= sim.upgrades[team]["armor"]
+			sim._commander_command(team, {"t": "research", "b": b.id, "k": "weapons" if weapons_first else "armor"})
+	if not soldiers.is_empty():
+		_command_army(soldiers, keep, n)
 
-	_command_army(soldiers, keep)
+
+# Puts up what is missing: room for the troops on order first, then more barracks whenever those there are cannot spend the gold.
+func _raise_base(workers: Array, barracks: Array, minutes: float, n: Dictionary) -> void:
+	var cap: int = sim.supply_cap(team)
+	var posts: Array = sim.structs(team, "supply")
+	if sim.supply_reserved(team) + 4 + 3 * barracks.size() >= cap and cap < Cfg.MAX_SUPPLY and posts.all(func(p) -> bool: return p.progress >= 1.0):
+		_build("supply", workers)
+	elif sim.structs(team, "barracks").is_empty():
+		_build("barracks", workers)
+	elif not barracks.is_empty() and minutes > n["study_at"] and sim.structs(team, "workshop").is_empty():
+		_build("workshop", workers)
+	elif sim.structs(team, "barracks").size() == barracks.size() and barracks.size() < MOST_BARRACKS and barracks.all(func(b) -> bool: return b.queue.size() >= 2):
+		_build("barracks", workers)
+	elif minutes > SHRINE_AT and sim.structs(team, "tower").size() < roundi(n["walls"]):
+		_build("tower", workers)
+	elif minutes > SHRINE_AT and sim.structs(team, "shrine").is_empty():
+		_build("shrine", workers)
 
 
 func _units(kind: int) -> Array:
@@ -67,15 +73,18 @@ func _train(b, key: String) -> void:
 	sim._commander_command(team, {"t": "train", "b": b.id, "u": key})
 
 
-func _next_role(soldiers: Array) -> String:
+func _next_role(soldiers: Array, n: Dictionary) -> String:
 	var counts := {}
 	for s in soldiers:
 		counts[s.sub] = counts.get(s.sub, 0) + 1
 	var total := maxf(1.0, float(soldiers.size()))
+	var mix := 0.01
+	for role in Cfg.ROLE_KEYS:
+		mix += n["mix_" + role]
 	var best := "melee"
 	var best_gap := -INF
-	for role in ROLE_MIX:
-		var gap: float = ROLE_MIX[role] - counts.get(role, 0) / total
+	for role in Cfg.ROLE_KEYS:
+		var gap: float = n["mix_" + role] / mix - counts.get(role, 0) / total
 		if gap > best_gap:
 			best_gap = gap
 			best = role
@@ -111,21 +120,32 @@ func _find_spot(key: String) -> Vector2:
 	return Vector2.INF
 
 
-func _command_army(soldiers: Array, keep) -> void:
+# Keeps the soldiers together: home while the keep is threatened or a battle goes badly, out with the team once there are
+# enough of them, and after creatures until then.
+func _command_army(soldiers: Array, keep, n: Dictionary) -> void:
 	var threat = sim.nearest(keep.pos, DEFEND_RADIUS, [sim.Kind.HERO, sim.Kind.LEVY, sim.Kind.SOLDIER], 1 - team)
-	var idle := soldiers.filter(func(s): return s.order == "idle")
 	if threat != null:
-		sim._order_units(team, soldiers, "amove", threat.pos, -1)
+		_send(soldiers, "amove", threat.pos)
 		return
-	if idle.size() >= 3 and idle.size() < ATTACK_ARMY:
-		var creep = sim.nearest(keep.pos, 45.0, [sim.Kind.CREEP], Cfg.CREEP_TEAM)
-		if creep != null and creep.pos.distance_to(keep.pos) < creep.pos.distance_to(sim._keep(1 - team).pos):
-			sim._order_units(team, idle, "attack", creep.pos, creep.id)
-			return
-	if idle.size() >= ATTACK_ARMY:
-		var lane: String = Cfg.LANES[attack_lane]
-		attack_lane = (attack_lane + 1) % Cfg.LANES.size()
-		if sim.time > sim.bots[team]["gather_at"]:
-			lane = sim.HeroAI.group_lane(sim)
-		var wps: PackedVector2Array = sim.map.lane_waypoints_for(lane, team)
-		sim._order_units(team, idle, "amove", wps[wps.size() - 1], -1)
+	var middle: Vector2 = soldiers.reduce(func(sum: Vector2, s) -> Vector2: return sum + s.pos, Vector2.ZERO) / soldiers.size()
+	var heart = soldiers.reduce(func(best, s): return s if s.pos.distance_to(middle) < best.pos.distance_to(middle) else best)
+	var fighting: bool = sim.nearest_enemy(heart, BATTLE, true) != null
+	if fighting and Sense.balance(sim, heart, BATTLE) < n["stand"]:
+		_send(soldiers, "move", keep.pos.lerp(heart.pos, 0.2))
+		return
+	var out: bool = heart.pos.distance_to(keep.pos) > DEFEND_RADIUS
+	if soldiers.size() >= n["march"] * (0.5 if out else 1.0):
+		_send(soldiers, "amove", sim.HeroAI.gathered_front(sim, team))
+		return
+	var creep = sim.nearest(keep.pos, CAMP_REACH, [sim.Kind.CREEP], Cfg.CREEP_TEAM)
+	if soldiers.size() >= 3 and creep != null and creep.pos.distance_to(keep.pos) < creep.pos.distance_to(sim._keep(1 - team).pos):
+		sim._order_units(team, soldiers.filter(func(s) -> bool: return s.order == "idle"), "attack", creep.pos, creep.id)
+	elif out:
+		_send(soldiers, "move", keep.pos.lerp(heart.pos, 0.2))
+
+
+# Only those not already on their way are told, so that nobody stops in the middle of a blow.
+func _send(soldiers: Array, order: String, to: Vector2) -> void:
+	var idle := soldiers.filter(func(s) -> bool: return s.pos.distance_to(to) > 5.0 and (s.order != order or s.order_pos.distance_to(to) > 6.0))
+	if not idle.is_empty():
+		sim._order_units(team, idle, order, to, -1)

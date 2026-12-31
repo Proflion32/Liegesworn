@@ -98,7 +98,7 @@ func _init() -> void:
 			for e in sim.ents.values():
 				if e.kind == Sim.Kind.HERO and e.peer == 0:
 					var at: Array = stayed.get(e.id, [e.pos, 0, false])
-					if not e.alive or e.pos.distance_to(at[0]) >= 1.0:
+					if not e.alive or e.atk_timer > 0.0 or e.pos.distance_to(at[0]) >= 1.0:
 						at = [e.pos, 0, false]
 					var facing := sim.nearest(e.pos, 7.0, [Sim.Kind.HERO], 1 - e.team) != null
 					stayed[e.id] = [at[0], at[1] + 1, at[2] or facing]

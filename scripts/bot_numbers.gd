@@ -1,6 +1,6 @@
 extends RefCounted
 
-# The numbers a bot hero plays by, as [value, least, most]. tools/train_bots.gd looks for better ones by playing matches
+# The numbers bots play by, as [value, least, most]. tools/train_bots.gd looks for better ones by playing matches
 # and writes what it finds to TRAINED.
 
 const ALL := {
@@ -36,7 +36,7 @@ const ALL := {
 	"kite": [0.75, 0.3, 1.0],
 	"chase": [7.0, 4.0, 11.0],
 	# How many seconds of a wave it would miss to finish a jungle camp.
-	"stray": [2.0, -8.0, 25.0],
+	"stray": [9.0, -8.0, 25.0],
 	# The match: seconds at which the team gathers and a jungler stops, gold worth a trip home, and when to group or guard.
 	"gather_at": [600.0, 240.0, 1200.0],
 	# The share of the team that has to be there before it moves on.
@@ -44,7 +44,32 @@ const ALL := {
 	"trip_gold": [1300.0, 500.0, 3000.0],
 	"guard": [30.0, 15.0, 50.0],
 	"press_edge": [2.0, 1.0, 4.0],
+	# The commander: workers and guard towers to have, the minute to start on upgrades, the soldiers it wants before
+	# marching, how a battle has to stand for them to stay in it, and how many of each kind it trains.
+	"workers": [12.0, 4.0, 24.0],
+	"walls": [1.0, 0.0, 4.0],
+	"study_at": [3.0, 0.0, 12.0],
+	"march": [12.0, 3.0, 25.0],
+	"stand": [0.9, 0.2, 1.5],
+	"mix_melee": [0.5, 0.0, 1.0],
+	"mix_ranged": [0.5, 0.0, 1.0],
+	"mix_tank": [0.3, 0.0, 1.0],
+	"mix_support": [0.2, 0.0, 1.0],
+	"mix_elite": [0.4, 0.0, 1.0],
+	"mix_siege": [0.2, 0.0, 1.0],
+	# Shopping: how much each class cares for staying alive over dealing damage, what walking faster is worth, and how
+	# much a low price counts for.
+	"guard_tank": [0.75, 0.1, 0.95],
+	"guard_melee": [0.45, 0.05, 0.95],
+	"guard_bruiser": [0.55, 0.05, 0.95],
+	"guard_ranged": [0.3, 0.05, 0.95],
+	"guard_mage": [0.3, 0.05, 0.95],
+	"haste_worth": [1.0, 0.0, 3.0],
+	"thrift": [0.8, 0.0, 1.2],
 }
+# These only show over a longer stretch of a match, not in a single fight.
+const OVER_A_MATCH := ["return_at", "rest_at", "dive_at", "cover", "siege", "clear_mana", "stray", "gather_at", "muster", "trip_gold", "guard",
+	"press_edge", "workers", "walls", "study_at", "march", "stand", "mix_melee", "mix_ranged", "mix_tank", "mix_support", "mix_elite", "mix_siege"]
 const TRAINED := {}
 
 

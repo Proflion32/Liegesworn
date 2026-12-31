@@ -1,7 +1,7 @@
 extends RefCounted
 
 const TICK_RATE := 20
-const TICK_DT := 1.0 / 20.0
+const TICK_DT := 1.0 / TICK_RATE
 const ATTACK_POINT := 0.15
 const MELEE_SLACK := 0.6
 const SNAPSHOT_EVERY := 2
