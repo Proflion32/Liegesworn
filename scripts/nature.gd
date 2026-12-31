@@ -41,6 +41,8 @@ const ANCIENT_OAK := Vector2(36, 48)
 # Samples a metre of the picture that tells how far each point is from the middle of a lane, and the most it can tell.
 const LANE_SAMPLES := 2
 const LANE_REACH := 4.0
+# How far the branches of a tree reach past its trunk.
+const CROWN := 1.3
 
 var map: MapData
 var terrain_image: Image
@@ -79,11 +81,12 @@ func reveal(spots: PackedVector4Array) -> void:
 		mat.set_shader_parameter("revealed_count", count)
 
 
-# Whether trees or rocks stand between a spot on the map and a camera looking north.
+# Whether trees or rocks stand between a spot on the map and a camera looking north, or beside it with their crowns over it.
 func covered(at: Vector3) -> bool:
 	for step in range(1, 4):
-		if MapData.blocks(map.tile_at(int(at.x), int(at.z) + step)):
-			return true
+		for side in [0.0, -CROWN, CROWN]:
+			if MapData.blocks(map.tile_at(int(at.x + side), int(at.z) + step)):
+				return true
 	return false
 
 

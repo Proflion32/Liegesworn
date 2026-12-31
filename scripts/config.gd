@@ -166,9 +166,9 @@ const ROLE_DESC := {
 	"siege": "Long-range splash, deals 2.5x damage to buildings.",
 }
 const FACTION_PERKS := {
-	"bastion": {"desc": "Hearthlight: buildings have +8% health.", "struct_hp": 1.08},
-	"horde": {"desc": "Warpath: soldiers deal +7% damage.", "soldier_dmg": 1.07},
-	"covenant": {"desc": "Lanternstep: soldiers move 12% faster.", "soldier_speed": 1.12},
+	"bastion": {"desc": "Hearthlight: buildings have +4% health.", "struct_hp": 1.04},
+	"horde": {"desc": "Warpath: soldiers deal +8% damage.", "soldier_dmg": 1.08},
+	"covenant": {"desc": "Lanternstep: soldiers move 15% faster.", "soldier_speed": 1.15},
 }
 
 const STRUCTURES := {

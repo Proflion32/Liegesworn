@@ -11,23 +11,27 @@ const FLAME := preload("res://shaders/flame.gdshader")
 const EMBER := [Color("#fff0a8"), Color("#ff8f24"), Color("#b52a08")]
 const LANTERN := [Color("#f0fff8"), Color("#5fe8d2"), Color("#157a78")]
 const TRAIL := preload("res://shaders/trail.gdshader")
+const BLOW := preload("res://shaders/blow.gdshader")
+const BLOW_LIFE := 0.24
 const SPARKS := 48
 const LIGHTS := 8
 # How long a swing leaves a trail, and how long one point of it lasts.
 const SWING := 0.34
 const TRAIL_LIFE := 0.17
+const HERO_TRAIL_LIFE := 0.21
 const TRAIL_STEPS := 6
 # Where the ribbon starts, as a share of the way from grip to tip.
 const TRAIL_ROOT := 0.4
 const TRAILING := ["sword", "dagger", "axe", "hammer", "maul", "club", "scythe", "spear", "pike", "lance", "pickaxe"]
 const TRAIL_TINT := {"bastion": Color("#cfe3ff"), "horde": Color("#ffc48a"), "covenant": Color("#cdb0ff")}
-const FLASH_TIME := 0.09
+const FLASH_TIME := 0.11
 
 var _soft: Texture2D
 var _dust_mat: StandardMaterial3D
 var _spark_mat: StandardMaterial3D
 var _shock_mat: ShaderMaterial
 var _trail_mat: ShaderMaterial
+var _blow_mat: ShaderMaterial
 var _flash_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D
 var _star_mat: StandardMaterial3D
@@ -52,6 +56,7 @@ func _init() -> void:
 	_spark_mat.albedo_texture = null
 	_shock_mat = Shapes.shader_material(SHOCKWAVE)
 	_trail_mat = Shapes.shader_material(TRAIL)
+	_blow_mat = Shapes.shader_material(BLOW)
 	_glow_mat = _particle_material(BaseMaterial3D.BLEND_MODE_ADD)
 	_star_mat = _particle_material(BaseMaterial3D.BLEND_MODE_MIX)
 	_star_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -204,8 +209,13 @@ func motes(at: Vector3, color: Color, amount: int, spread: float, life := 1.0) -
 # A ring running outwards over the ground, with glowing cracks for heavy blows.
 func shockwave(at: Vector3, color: Color, size: float, life: float, cracks := 0.0) -> void:
 	var mi := Shapes.unlit(Shapes.flat(Vector2.ONE * size), _shock_mat, {"tint": color, "cracks": cracks})
-	mi.position = at + Vector3(0, 0.07, 0)
 	mi.rotation.y = randf() * TAU
+	_wave(mi, at + Vector3(0, 0.07, 0), life)
+
+
+# Shows something for as long as it lives, its shader told its age from 0 to 1.
+func _wave(mi: MeshInstance3D, at: Vector3, life: float) -> void:
+	mi.position = at
 	add_child(mi)
 	_waves.append({"node": mi, "t": 0.0, "life": life})
 
@@ -350,15 +360,21 @@ func flash(rig: RefCounted) -> void:
 		_flashes.append([rig.body, FLASH_TIME])
 
 
-# Leaves a ribbon behind the unit's weapon while it swings.
-func swing(rig: RefCounted) -> void:
+# A hero's weapon biting: a bright cut across the target, and sparks.
+func blow(at: Vector3, tint: Color) -> void:
+	_wave(Shapes.unlit(Shapes.quad(Vector2(2.5, 1.1)), _blow_mat, {"tint": tint, "roll": randf_range(-0.9, 0.9) + PI * (randi() % 2)}), at, BLOW_LIFE)
+	sparks(at, tint.lerp(Color("#ffd27a"), 0.6), 12, 5.5)
+
+
+# Leaves a ribbon behind the unit's weapon while it swings, longer and brighter for a hero.
+func swing(rig: RefCounted, hero: bool) -> void:
 	if rig.weapon == "" or not Models.kind_of(rig.weapon) in TRAILING:
 		return
 	var model: Node3D = rig.skeleton.get_node("RightHeld/Model")
-	var mi := Shapes.unlit(ImmediateMesh.new(), _trail_mat, {"tint": TRAIL_TINT.get(rig.faction, Color.WHITE)})
+	var mi := Shapes.unlit(ImmediateMesh.new(), _trail_mat, {"tint": TRAIL_TINT.get(rig.faction, Color.WHITE), "strength": 1.35 if hero else 1.0})
 	add_child(mi)
 	var tip := Models.bounds(model).end.y
-	_trails.append({"node": mi, "model": model, "tip": tip, "t": 0.0, "points": []})
+	_trails.append({"node": mi, "model": model, "root": tip * TRAIL_ROOT, "tip": tip, "life": HERO_TRAIL_LIFE if hero else TRAIL_LIFE, "t": 0.0, "points": []})
 
 
 func _build_motes() -> void:
@@ -410,14 +426,13 @@ func _update_trails(delta: float) -> void:
 	_trails = _trails.filter(func(trail: Dictionary) -> bool:
 		trail["t"] += delta
 		var points: Array = trail["points"]
-		if not is_instance_valid(trail["model"]) or float(trail["t"]) > SWING + TRAIL_LIFE:
+		if not is_instance_valid(trail["model"]) or float(trail["t"]) > SWING + float(trail["life"]):
 			trail["node"].queue_free()
 			return false
 		if trail["t"] < SWING:
 			var at: Transform3D = trail["model"].global_transform
-			var tip: float = trail["tip"]
-			points.append([at * Vector3(0, tip * TRAIL_ROOT, 0), at * Vector3(0, tip, 0), trail["t"]])
-		while not points.is_empty() and float(trail["t"]) - float(points[0][2]) > TRAIL_LIFE:
+			points.append([at * Vector3(0, trail["root"], 0), at * Vector3(0, trail["tip"], 0), trail["t"]])
+		while not points.is_empty() and float(trail["t"]) - float(points[0][2]) > float(trail["life"]):
 			points.pop_front()
 		_draw_ribbon(trail["node"].mesh, points)
 		return true)

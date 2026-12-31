@@ -136,6 +136,9 @@ const SAVED := ["time", "tick", "next_id", "projectiles", "_next_projectile", "n
 const ID_GAP := 1000
 const LOOK_EVERY := 4
 const STRIP := 2.0
+# How far apart heroes like to stand, and how much of the way there they shuffle each step.
+const HERO_ROOM := 1.7
+const HERO_EASE := 0.25
 
 static var _fields := []
 
@@ -1093,11 +1096,12 @@ func _separate() -> void:
 				var b: Ent = near[j]
 				var d := b.pos - a.pos
 				var min_d := a.radius + b.radius
-				if absf(d.y) >= min_d or absf(d.x) >= min_d:
+				var room := HERO_ROOM if a.kind == Kind.HERO and b.kind == Kind.HERO else min_d
+				if absf(d.y) >= room or absf(d.x) >= room:
 					continue
 				var l := d.length()
-				if l < min_d and l > 0.0001:
-					var push := d / l * (min_d - l) * 0.5
+				if l < room and l > 0.0001:
+					var push := d / l * maxf(min_d - l, (room - l) * HERO_EASE if room > min_d else 0.0) * 0.5
 					if map.is_walkable(a.pos - push):
 						a.pos -= push
 					if map.is_walkable(b.pos + push):

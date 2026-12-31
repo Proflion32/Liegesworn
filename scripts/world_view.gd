@@ -44,6 +44,11 @@ const THROWN := 3.0
 # How long blade and target stop dead when your hero's blow lands, in seconds.
 const HIT_STOP := 0.055
 const REVEAL_EVERY := 0.05
+# How much wider the scenery opens round a hero in a fight, and how many seconds after its last blow it stays open.
+const FIGHT_VIEW := 1.1
+const FIGHT_LASTS := 2.5
+# How much harder a hero's weapon knocks a body about than anything else does.
+const HERO_FORCE := 1.7
 signal hurt(id: int)
 # A blow landed on a unit whose numbers are worth showing.
 signal struck(id: int, amount: int, color: Color)
@@ -406,9 +411,8 @@ func apply_snapshot(snap: Dictionary, hero_info: Dictionary) -> void:
 				rig.combo += 1
 				visuals[ev[1]]["lunge"] = 1.0
 			visuals[ev[1]]["fight_t"] = Time.get_ticks_msec() / 1000.0
-			_attack_fx(visuals[ev[1]], visuals.get(ev[2], {}))
 			if rig != null:
-				effects.swing(rig)
+				effects.swing(rig, visuals[ev[1]]["kind"] == Sim.Kind.HERO)
 		elif ev[0] == "cast" and visuals.has(ev[1]):
 			_strike_pose(visuals[ev[1]], Cfg.ability(ev[2]).get("look", {}).get("anim", "attack"), ev[5])
 		elif ev[0] == "lvl" and visuals.has(ev[1]):
@@ -450,11 +454,6 @@ func _blast(at: Vector3, reach: float, magic: bool) -> void:
 	if not magic:
 		effects.dust(at + Vector3(0, 0.3, 0), Color("#6b5a48"), 14, 3.5, 0.5, 1.1)
 	shook.emit(at, 0.35)
-
-
-func _attack_fx(v: Dictionary, target: Dictionary) -> void:
-	if v["kind"] == Sim.Kind.HERO and not Cfg.HERO_CLASSES[v.get("cls", "melee")]["ranged"]:
-		effects.sparks(target.get("target", v["target"]) + Vector3(0, 1.0, 0), Color("#ffd27a"), 9, 5.0)
 
 
 func _death_fx(v: Dictionary) -> void:
@@ -544,20 +543,23 @@ func _reveal(delta: float) -> void:
 	if _reveal_in > 0.0 or cam == null:
 		return
 	_reveal_in = REVEAL_EVERY
+	var now := Time.get_ticks_msec() / 1000.0
 	var buildings := visuals.values().filter(func(v: Dictionary) -> bool: return v["alive"] and not v["kind"] in MOBILE)
 	var found := []
 	for v in visuals.values():
 		if not v["alive"] or not v["kind"] in MOBILE:
 			continue
 		var at: Vector3 = v["node"].position
+		var fighting: bool = v["kind"] == Sim.Kind.HERO and now - float(v.get("fight_t", -INF)) < FIGHT_LASTS
+		v["view"] = move_toward(v.get("view", 0.0), float(fighting), REVEAL_EVERY * 3.0)
 		if nature.covered(at) or v["team"] != my_team and buildings.any(func(b: Dictionary) -> bool: return _stands_before(b, at)):
 			var off := cam.unproject_position(at).distance_to(get_viewport().get_visible_rect().size / 2.0)
-			found.append([off - (2000.0 if v["id"] == my_hero_id or selected.has(v["id"]) else 0.0), at, float(v["height"])])
+			found.append([off - (2000.0 if v["id"] == my_hero_id or selected.has(v["id"]) else 0.0), at, float(v["height"]), 1.0 + FIGHT_VIEW * float(v["view"])])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var spots := PackedVector4Array()
 	for f in found.slice(0, Nature.REVEALED):
 		var middle: Vector3 = f[1] + Vector3(0, f[2] * 0.42, 0)
-		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.56))
+		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.56 * f[3]))
 	nature.reveal(spots)
 
 
@@ -735,20 +737,24 @@ func _strike_pose(v: Dictionary, manner: String, wind_up: float) -> void:
 	v["wind_up"] = wind_up
 	v["wind_up_speed"] = minf(1.0, Cfg.ATTACK_POINT / maxf(wind_up, 0.01))
 	if manner in ["attack", "slam"]:
-		effects.swing(rig)
+		effects.swing(rig, true)
 
 
 func _hit_fx(v: Dictionary, amount: int, by: Dictionary, magic: bool, attack: bool) -> void:
 	var at: Vector3 = v["node"].position + Vector3(0, float(v["height"]) * 0.55, 0)
 	var structure: bool = not v["kind"] in MOBILE
+	var heavy: bool = attack and by.get("kind") == Sim.Kind.HERO and not Cfg.HERO_CLASSES[by["cls"]]["ranged"]
 	effects.hit(at, Color("#d6c7a1") if structure else Color("#c9b0ff") if magic else Color("#ffe2a6"))
+	if heavy:
+		effects.blow(at, Effects.TRAIL_TINT[factions[by["team"]]])
+		v["fight_t"] = Time.get_ticks_msec() / 1000.0
 	if v["id"] == my_hero_id or by.get("id", -1) == my_hero_id or selected.has(by.get("id", -1)):
 		struck.emit(v["id"], amount, HURT_NUMBER if v["team"] == my_team else SPELL_NUMBER if magic else BLOW_NUMBER)
 	if structure:
 		return
 	v["hit_t"] = 1.0
 	if not by.is_empty() and by["id"] != v["id"]:
-		v["push"] = v["node"].global_basis.inverse() * (v["node"].position - by["node"].position).normalized()
+		v["push"] = v["node"].global_basis.inverse() * (v["node"].position - by["node"].position).normalized() * (HERO_FORCE if heavy else 1.0)
 		if attack and (by["id"] == my_hero_id or v["id"] == my_hero_id) and by["node"].position.distance_to(v["node"].position) < 3.0:
 			by["held"] = HIT_STOP
 			v["held"] = HIT_STOP

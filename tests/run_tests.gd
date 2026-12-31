@@ -53,6 +53,7 @@ func _init() -> void:
 		sim.step()
 	check(me.pos.distance_to(goal) < start.distance_to(goal) - 3.0, "move order: hero walked toward the goal (%.1f -> %.1f)" % [start.distance_to(goal), me.pos.distance_to(goal)])
 
+	_elbow_room()
 	_kits()
 	_effects()
 	_hero_growth()
@@ -416,6 +417,18 @@ func _effects() -> void:
 	d[2].stun = 5.0
 	_wait(d[0], 2.5)
 	check(absf(5000.0 - d[2].hp - 400.0) < 15.0 and d[0].zones.is_empty(), "a zone ticks four times and goes (%.0f)" % (5000.0 - d[2].hp))
+
+
+func _elbow_room() -> void:
+	print("== heroes keep apart")
+	var sim := Sim.new(7)
+	var two: Array = sim.ents.values().filter(func(e: Sim.Ent) -> bool: return e.kind == Sim.Kind.HERO and e.team == 0).slice(0, 2)
+	two[0].pos = Cfg.BASE_POS[0] + Vector2(5, -5)
+	two[1].pos = two[0].pos + Vector2(0.1, 0)
+	for i in 20:
+		sim._separate()
+	check(two[0].pos.distance_to(two[1].pos) > Sim.HERO_ROOM * 0.9, "two heroes on one spot step apart (%.2f m)" % two[0].pos.distance_to(two[1].pos))
+	check(Sim.HERO_ROOM < Cfg.HERO_CLASSES["melee"]["range"] + Cfg.HERO_CLASSES["melee"]["radius"] * 2.0, "a sword still reaches across the gap")
 
 
 func _hero_growth() -> void:
