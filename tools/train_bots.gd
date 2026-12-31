@@ -81,7 +81,7 @@ func _train() -> void:
 	var stop := Time.get_ticks_msec() + int(float(_args["hours"]) * 3600000.0)
 	var keys: Array = Numbers.ALL.keys()
 	var start := keys.map(func(key: String) -> float: return _to_share(key, Numbers.standard()[key]))
-	var state := {"round": 0, "now": start, "best": start, "drift": _zeros(keys.size()), "spread": _zeros(keys.size()), "history": []}
+	var state := {"round": 0, "now": start.duplicate(), "best": start.duplicate(), "drift": _zeros(keys.size()), "spread": _zeros(keys.size()), "history": []}
 	if FileAccess.file_exists(_args["out"]):
 		state = _read(_args["out"])
 	var rng := RandomNumberGenerator.new()
