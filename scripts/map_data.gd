@@ -9,6 +9,10 @@ const T_ROCK := 3
 const T_PLAZA := 4
 const T_BUSH := 5
 
+# What cutting through a tile of trees counts for against walking round, in tiles, and how wide a trail is cut.
+const CUT_COST := 12.0
+const TRAIL_WIDTH := 1.4
+
 var seed_value: int
 var w := Cfg.MAP_W
 var h := Cfg.MAP_H
@@ -135,6 +139,7 @@ func _generate() -> void:
 	# Neither base may have the clearer roads: the map looks the same from both.
 	for i in tiles.size() / 2:
 		tiles[tiles.size() - 1 - i] = tiles[i]
+	_open_camps()
 
 	for lane in Cfg.LANES:
 		lane_waypoints[lane] = _resample(Cfg.LANE_PATHS[lane], 3.0)
@@ -146,6 +151,47 @@ func _generate() -> void:
 			towers.append({"team": 1, "lane": Cfg.MIRRORED_LANE[lane], "pos": Vector2(w, h) - p})
 
 	_build_astar()
+
+
+# Cuts a trail to every camp the trees have closed off, the same on both sides, and grows over ground nobody can reach.
+func _open_camps() -> void:
+	var trails := AStarGrid2D.new()
+	trails.region = Rect2i(0, 0, w, h)
+	trails.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	trails.update()
+	for i in tiles.size():
+		if not _inside(i % w, i / w):
+			trails.set_point_solid(Vector2i(i % w, i / w))
+		elif blocks(tiles[i]):
+			trails.set_point_weight_scale(Vector2i(i % w, i / w), CUT_COST)
+	var reached := _reachable()
+	for camp in Cfg.CREEP_CAMPS:
+		var at := Vector2i(camp[0])
+		if reached.has(at.y * w + at.x):
+			continue
+		for c in trails.get_id_path(at, Vector2i(Cfg.BASE_POS[0])):
+			for i in _round(Vector2(c) + Vector2(0.5, 0.5), TRAIL_WIDTH):
+				for side in [i, tiles.size() - 1 - i]:
+					if blocks(tiles[side]):
+						tiles[side] = T_GRASS
+		reached = _reachable()
+	for i in tiles.size():
+		if not blocks(tiles[i]) and not reached.has(i):
+			tiles[i] = T_TREE
+
+
+# Every tile that can be walked to from a base.
+func _reachable() -> Dictionary:
+	var start := Vector2i(Cfg.BASE_POS[0])
+	var out := {start.y * w + start.x: true}
+	var edge := out.keys()
+	while not edge.is_empty():
+		var i: int = edge.pop_back()
+		for next in [i - 1, i + 1, i - w, i + w]:
+			if not out.has(next) and not blocks(tiles[next]):
+				out[next] = true
+				edge.append(next)
+	return out
 
 
 func _build_astar() -> void:

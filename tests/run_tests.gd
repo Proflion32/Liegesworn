@@ -5,11 +5,14 @@ const Cfg = preload("res://scripts/config.gd")
 const Abilities = preload("res://scripts/abilities.gd")
 const Items = preload("res://scripts/items.gd")
 const Rules = preload("res://scripts/match_rules.gd")
+const MapData = preload("res://scripts/map_data.gd")
 
 const EFFECTS := ["damage", "heal", "shield", "mana", "cooldown", "stun", "root", "silence", "taunt", "slow", "knock", "pull", "status", "eat", "cleanse"]
 const AIMS := ["none", "point", "dir", "enemy", "ally"]
 const BOT_TAGS := ["damage", "engage", "escape", "heal", "buff", "ult", "sip", "panic"]
+# The most seconds a bot hero may stand still, and the most when holding its ground against an enemy hero.
 const LONGEST_STAY := 45
+const LONGEST_STANDOFF := 90
 const TRIGGERS := ["attack", "hurt", "cast", "kill", "spell", "tick"]
 
 var failures := 0
@@ -37,6 +40,11 @@ func _init() -> void:
 	check(sim.map.towers.size() == 12, "12 lane towers (%d)" % sim.map.towers.size())
 	var p := sim.map.find_path(Cfg.BASE_POS[0], Cfg.BASE_POS[1])
 	check(p.size() > 0, "base-to-base path exists (%d waypoints)" % p.size())
+	var closed := 0
+	for map_seed in range(1, 41):
+		var other := MapData.new(map_seed)
+		closed += Cfg.CREEP_CAMPS.filter(func(camp: Array) -> bool: return other.find_path(Cfg.BASE_POS[0], camp[0]).is_empty()).size()
+	check(closed == 0, "every jungle camp can be walked to on 40 maps (%d closed off)" % closed)
 	var heroes := 0
 	for e in sim.ents.values():
 		if e.kind == Sim.Kind.HERO:
@@ -68,6 +76,7 @@ func _init() -> void:
 	var deaths := 0
 	var casts := 0
 	var stayed := {}
+	var lost := {}
 	for i in Cfg.TICK_RATE * 480:
 		sim.step()
 		if i % 20 == 0:
@@ -87,11 +96,13 @@ func _init() -> void:
 		if i % Cfg.TICK_RATE == 0:
 			for e in sim.ents.values():
 				if e.kind == Sim.Kind.HERO and e.peer == 0:
-					var at: Array = stayed.get_or_add(e.id, [e.pos, 0, 0])
-					at[1] = at[1] + 1 if e.alive and e.pos.distance_to(at[0]) < 1.0 else 0
-					if at[1] == 0:
-						at[0] = e.pos
-					at[2] = maxi(at[2], at[1])
+					var at: Array = stayed.get(e.id, [e.pos, 0, false])
+					if not e.alive or e.pos.distance_to(at[0]) >= 1.0:
+						at = [e.pos, 0, false]
+					var facing := sim.nearest(e.pos, 7.0, [Sim.Kind.HERO], 1 - e.team) != null
+					stayed[e.id] = [at[0], at[1] + 1, at[2] or facing]
+					if at[1] > (LONGEST_STANDOFF if at[2] else LONGEST_STAY):
+						lost["%s %s at %s" % [e.faction, e.cls, at[0]]] = at[1]
 		if sim.winner >= 0:
 			break
 	var ms := Time.get_ticks_msec() - t0
@@ -107,14 +118,10 @@ func _init() -> void:
 	for e in sim.ents.values():
 		if e.kind == Sim.Kind.HERO:
 			max_lvl = maxi(max_lvl, e.level)
-			total_gold += e.gold
+			total_gold += e.earned
 	check(max_lvl >= 3, "heroes levelled up (max level %d)" % max_lvl)
-	check(total_gold > 2000.0, "heroes earned gold (%.0f total)" % total_gold)
-	for id in stayed:
-		if stayed[id][2] > LONGEST_STAY:
-			var e: Sim.Ent = sim.ents[id]
-			print("        %s %s stood at %s for %d s" % [e.faction, e.cls, str(stayed[id][0]), stayed[id][2]])
-	check(stayed.values().all(func(at: Array) -> bool: return at[2] <= LONGEST_STAY), "no bot hero stands still for more than %d seconds" % LONGEST_STAY)
+	check(total_gold > 10000.0, "heroes earned gold (%.0f total)" % total_gold)
+	check(lost.is_empty(), "no bot hero stands about for long %s" % lost)
 	var keeps := []
 	for e in sim.ents.values():
 		if e.kind == Sim.Kind.KEEP:

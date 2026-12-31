@@ -17,6 +17,8 @@ const GROUP_AT := 600.0
 const GROUP_LANE_TIME := 150.0
 const DEFEND_RANGE := 30.0
 const WINNING_EDGE := 2
+# A creature this close would break off any recall.
+const CREEP_REACH := 5.0
 
 
 static func think(sim: Sim, e: Sim.Ent) -> void:
@@ -151,7 +153,7 @@ static func _retreat(sim: Sim, e: Sim.Ent, foes: Array, home: float, hp: float) 
 				return
 			if tag == "damage" and _in_reach(e, k, chaser) and Abilities.cast(sim, e, k, chaser.pos, chaser.id):
 				return
-	if chaser == null and home > 22.0 and sim.nearest_enemy(e, 9.0, true) == null:
+	if chaser == null and home > 22.0 and sim.nearest_enemy(e, 9.0, true) == null and sim.nearest(e.pos, CREEP_REACH, [Sim.Kind.CREEP], Cfg.CREEP_TEAM) == null:
 		if e.recall <= 0.0:
 			sim.start_recall(e)
 		return
@@ -279,6 +281,9 @@ static func _mind_tower(sim: Sim, e: Sim.Ent) -> bool:
 		if o.alive and o.kind in FIGHTERS and o.team == e.team and o.pos.distance_to(tower.pos) < tower.atk_range + 0.5:
 			cover += 1
 	if cover < 2:
+		# No use waiting for soldiers to hide behind while too hurt to follow them in.
+		if e.hp < e.max_hp * 0.5:
+			e.bot_retreat = true
 		_walk(e, tower.pos + (e.pos - tower.pos).normalized() * (tower.atk_range + 2.5))
 		return true
 	if sim.nearest_enemy(e, 6.0, false) == null:
