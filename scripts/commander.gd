@@ -340,7 +340,7 @@ func _paint_ghost() -> void:
 
 
 func blockers() -> Array:
-	var out := Sim.spawn_areas()
+	var out := Sim.kept_clear()
 	for v in game.world.visuals.values():
 		if v["alive"] and int(v["kind"]) in Sim.FIXED_KINDS:
 			out.append([_ground(v), Sim.footprint(v["kind"], v["sub"], v["radius"])])

@@ -8,6 +8,8 @@ const MOST_BARRACKS := 4
 const SHRINE_AT := 6.0
 const BATTLE := 10.0
 const CAMP_REACH := 45.0
+# How much further than the straight way the detour past a building has to be for it to be out of the workers' way.
+const MINE_ROOM := 6.0
 
 var sim
 var team := 0
@@ -107,6 +109,7 @@ func _build(key: String, workers: Array) -> void:
 
 func _find_spot(key: String) -> Vector2:
 	var base: Vector2 = Cfg.BASE_POS[team]
+	var mine := Cfg.mine_pos(team)
 	var toward := (Vector2(sim.map.w / 2.0, sim.map.h / 2.0) - base).normalized()
 	var blockers: Array = sim.obstacles()
 	var start := 6.0 if key != "tower" else 11.0
@@ -115,7 +118,7 @@ func _find_spot(key: String) -> Vector2:
 		for step in 16:
 			var a := (step * 0.5 + 0.25) * (1.0 if step % 2 == 0 else -1.0) * PI / 8.0
 			var p := base + toward.rotated(a) * r
-			if sim.can_place(sim.map, team, key, p, blockers):
+			if p.distance_to(base) + p.distance_to(mine) > Cfg.MINE_OFFSET + MINE_ROOM and sim.can_place(sim.map, team, key, p, blockers):
 				return p
 	return Vector2.INF
 

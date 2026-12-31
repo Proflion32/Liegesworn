@@ -44,6 +44,10 @@ func _init() -> void:
 	for map_seed in range(1, 41):
 		var other := MapData.new(map_seed)
 		closed += Cfg.CREEP_CAMPS.filter(func(camp: Array) -> bool: return other.find_path(Cfg.BASE_POS[0], camp[0]).is_empty()).size()
+	var shut := range(1, 41).filter(func(number: int) -> bool:
+		var map := Sim.new(number).map
+		return range(2).any(func(team: int) -> bool: return map.find_path(Cfg.BASE_POS[team], Cfg.mine_pos(team)).is_empty()))
+	check(shut.is_empty(), "both mines can be walked to on 40 maps %s" % [shut])
 	check(closed == 0, "every jungle camp can be walked to on 40 maps (%d closed off)" % closed)
 	var heroes := 0
 	for e in sim.ents.values():
@@ -164,6 +168,7 @@ func _init() -> void:
 				spot = p2
 	check(spot != Vector2.INF, "found a legal barracks spot")
 	check(not Sim.can_place(cs.map, 0, "barracks", Cfg.BASE_POS[1], cs.obstacles()), "cannot build in the enemy base")
+	check(not Sim.can_place(cs.map, 0, "supply", Cfg.BASE_POS[0].lerp(Cfg.mine_pos(0), 0.6), cs.obstacles()), "cannot build across the way to the mine")
 	cs.apply_command(1, {"t": "build", "s": "barracks", "x": spot.x, "y": spot.y, "ids": [workers[0]]})
 	var site: Array = cs.structs(0, "barracks")
 	check(site.size() == 1 and site[0].progress < 1.0, "barracks site placed")

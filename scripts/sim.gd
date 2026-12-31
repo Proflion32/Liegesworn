@@ -139,6 +139,7 @@ const ID_GAP := 1000
 const LOOK_EVERY := Cfg.TICK_RATE / 5
 const REPATH_EVERY := 2.0
 const STRIP := 2.0
+const MINE_ROAD := 1.0
 # How far apart heroes like to stand, and how much of the way there they shuffle each step.
 const HERO_ROOM := 1.7
 const HERO_EASE := 0.25
@@ -1095,7 +1096,8 @@ func _follow_path(e: Ent, goal: Vector2, dt: float) -> bool:
 		e.path_goal = goal
 		e.repath_timer = REPATH_EVERY
 		if e.path.is_empty():
-			return true
+			# No way there: it stays put until the next look.
+			e.path = PackedVector2Array([e.pos])
 	if e.path_i >= e.path.size():
 		return true
 	var wp := e.path[e.path_i]
@@ -1279,13 +1281,18 @@ static func hero_spawn(team: int) -> Vector2:
 	return Cfg.BASE_POS[team] + (Vector2(4.0, -4.0) if team == 0 else Vector2(-4.0, 4.0))
 
 
-# Nothing may be built where heroes come back to life.
-static func spawn_areas() -> Array:
-	return [[hero_spawn(0), Cfg.HERO_SPAWN_CLEAR], [hero_spawn(1), Cfg.HERO_SPAWN_CLEAR]]
+# Nothing may be built where heroes come back to life, or across the workers' way to the mine.
+static func kept_clear() -> Array:
+	var out := []
+	for team in 2:
+		out.append([hero_spawn(team), Cfg.HERO_SPAWN_CLEAR])
+		for share in [0.3, 0.5, 0.7]:
+			out.append([Cfg.BASE_POS[team].lerp(Cfg.mine_pos(team), share), MINE_ROAD])
+	return out
 
 
 func obstacles() -> Array:
-	var out := spawn_areas()
+	var out := kept_clear()
 	for e: Ent in ents.values():
 		if e.alive and e.kind in FIXED_KINDS:
 			out.append([e.pos, footprint(e.kind, e.sub, e.radius)])
