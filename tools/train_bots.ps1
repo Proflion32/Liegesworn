@@ -29,11 +29,11 @@ Remove-Item "$folder/main.zip"
 New-Item -ItemType Directory -Force "$game/tools" | Out-Null
 Copy-Item "$folder/Liegesworn-main/scripts" $game -Recurse -Force
 Copy-Item "$folder/Liegesworn-main/tools/*bot*.gd" "$game/tools" -Force
-Set-Content "$game/project.godot" "config_version=5`n[application]`nconfig/name=`"train`"`nrun/flush_stdout_on_print=true"
+Set-Content "$game/project.godot" "config_version=5`n[application]`nconfig/name=`"train`"`nrun/flush_stdout_on_print=true`n[debug]`nfile_logging/enable_file_logging.pc=false"
 
 # Two threads are left free, and everything else that runs comes first.
 $workers = [int]$env:NUMBER_OF_PROCESSORS - 2
-cmd /c start '""' /belownormal $godot --headless --path $game --log-file "$folder/train.log" -s tools/train_bots.gd -- "--out=$folder/bots.json" "--hours=$hours" "--workers=$workers"
+cmd /c start '""' /belownormal ($godot -replace '/', '\') --headless --path $game --log-file "$folder/train.log" -s tools/train_bots.gd '--' "--out=$folder/bots.json" "--hours=$hours" "--workers=$workers"
 Write-Host "Training on $workers threads for $hours hours."
 Write-Host "To see how it is going:  Get-Content $folder/train.log -Tail 20"
 Write-Host "To stop it early:        Stop-Process -Name Godot_v${version}_win64"

@@ -93,7 +93,7 @@ func _make_rough() -> String:
 	var steps := "const TICK_RATE := %d" % Cfg.TICK_RATE
 	assert(steps in config)
 	FileAccess.open(rough.path_join("scripts/config.gd"), FileAccess.WRITE).store_string(config.replace(steps, "const TICK_RATE := %d" % ROUGH_STEPS))
-	FileAccess.open(rough.path_join("project.godot"), FileAccess.WRITE).store_string("config_version=5\n[application]\nconfig/name=\"rough\"\n")
+	FileAccess.open(rough.path_join("project.godot"), FileAccess.WRITE).store_string("config_version=5\n[application]\nconfig/name=\"rough\"\n[debug]\nfile_logging/enable_file_logging.pc=false\n")
 	return rough
 
 
