@@ -43,9 +43,10 @@ const FLINCH := 0.2
 const THROWN := 3.0
 # How long blade and target stop dead when your hero's blow lands, in seconds.
 const HIT_STOP := 0.055
-const REVEAL_EVERY := 0.05
-# How much wider the scenery opens round a hero in a fight, and how many seconds after its last blow it stays open.
-const FIGHT_VIEW := 1.1
+const UNCOVER_EVERY := 0.1
+# How much room, in metres, is cleared round a unit, and round one in a fight until this many seconds after its last blow.
+const ROOM := 0.35
+const FIGHT_ROOM := 0.9
 const FIGHT_LASTS := 2.5
 # How much harder a hero's weapon knocks a body about than anything else does.
 const HERO_FORCE := 1.7
@@ -76,7 +77,7 @@ var _markers := []
 var _hover: MeshInstance3D
 var _hover_id := -1
 var sfx: Sfx
-var _reveal_in := 0.0
+var _uncover_in := 0.0
 var sound: BattleSound
 var ambience: Ambience
 var my_team := 0
@@ -290,7 +291,13 @@ func _building(team: int, kind: String) -> Node3D:
 	nature.paint(fit)
 	var root := _stand(fit, Models.bounds(fit).size.y)
 	root.get_node("Body").rotation.y = _face_centre(Cfg.BASE_POS[team])
+	_can_fade(root, fit)
 	return root
+
+
+func _can_fade(root: Node3D, model: Node3D) -> void:
+	var size := Models.bounds(model).size
+	nature.veil.add_standing(root, "building", minf(size.x, size.z) / 2.0, size.y)
 
 
 func _face_centre(at: Vector2) -> float:
@@ -347,7 +354,9 @@ func make_mine() -> Node3D:
 	if fit == null:
 		return _placeholder(Cfg.CREEP_TEAM, 2.6, 1.2, true)
 	nature.paint(fit)
-	return _stand(fit, 2.4)
+	var root := _stand(fit, 2.4)
+	_can_fade(root, fit)
+	return root
 
 
 func set_selection(ids: Array) -> void:
@@ -504,12 +513,12 @@ func _create_visual(id: int, kind: int, team: int, radius: float, hinfo: Array, 
 		"alive": true, "radius": radius, "height": height, "hp": 1.0, "max_hp": 1.0, "stun": false, "flags": 0,
 		"lunge": 0.0, "death_t": -1.0, "id": id, "cls": cls, "sub": sub, "progress": 1.0}
 	if v["rig"] != null:
-		_outline(node.get_node("Body"), team == my_team, HERO_RING if id == my_hero_id else Cfg.TEAM_COLORS[my_team].lightened(0.25))
+		_outline(node.get_node("Body"), team == my_team and kind != Sim.Kind.HERO, Cfg.TEAM_COLORS[my_team].lightened(0.25))
 	visuals[id] = v
 	return v
 
 
-# Lets a unit's own side see its shape through whatever hides it.
+# Lets a unit's own side see its shape through whatever hides it. Heroes need none: scenery fades before them (see _uncover).
 func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
@@ -529,38 +538,22 @@ func _outline(body: Node3D, seen_through: bool, color: Color) -> void:
 			mi.set_surface_override_material(i, own.get_meta(key))
 
 
-# Whether a building hides a spot on the map from a camera looking north. Only strangers get an opening: your own side
-# shows through as an outline.
-func _stands_before(building: Dictionary, at: Vector3) -> bool:
-	var off: Vector3 = building["node"].position - at
-	return off.z > float(building["radius"]) * 0.6 and off.z < float(building["radius"]) + float(building["height"]) * 0.7 and absf(off.x) < float(building["radius"]) * 0.9
-
-
-# Tells the scenery which units are standing behind it, nearest to the middle of the screen first.
-func _reveal(delta: float) -> void:
-	_reveal_in -= delta
+# Clears the view to heroes, to whoever is selected and to anyone in a fight.
+func _uncover(delta: float) -> void:
+	_uncover_in -= delta
 	var cam := get_viewport().get_camera_3d()
-	if _reveal_in > 0.0 or cam == null:
+	if _uncover_in > 0.0 or cam == null:
 		return
-	_reveal_in = REVEAL_EVERY
+	_uncover_in = UNCOVER_EVERY
 	var now := Time.get_ticks_msec() / 1000.0
-	var buildings := visuals.values().filter(func(v: Dictionary) -> bool: return v["alive"] and not v["kind"] in MOBILE)
-	var found := []
+	var units := []
 	for v in visuals.values():
 		if not v["alive"] or not v["kind"] in MOBILE:
 			continue
-		var at: Vector3 = v["node"].position
-		var fighting: bool = v["kind"] == Sim.Kind.HERO and now - float(v.get("fight_t", -INF)) < FIGHT_LASTS
-		v["view"] = move_toward(v.get("view", 0.0), float(fighting), REVEAL_EVERY * 3.0)
-		if nature.covered(at) or v["team"] != my_team and buildings.any(func(b: Dictionary) -> bool: return _stands_before(b, at)):
-			var off := cam.unproject_position(at).distance_to(get_viewport().get_visible_rect().size / 2.0)
-			found.append([off - (2000.0 if v["id"] == my_hero_id or selected.has(v["id"]) else 0.0), at, float(v["height"]), 1.0 + FIGHT_VIEW * float(v["view"])])
-	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var spots := PackedVector4Array()
-	for f in found.slice(0, Nature.REVEALED):
-		var middle: Vector3 = f[1] + Vector3(0, f[2] * 0.42, 0)
-		spots.append(Vector4(middle.x, middle.y, middle.z, f[2] * 0.56 * f[3]))
-	nature.reveal(spots)
+		var fighting: bool = now - float(v.get("fight_t", -INF)) < FIGHT_LASTS
+		if (fighting or v["kind"] == Sim.Kind.HERO or selected.has(v["id"])) and cam.is_position_in_frustum(v["node"].position):
+			units.append([v["node"].position, float(v["height"]), FIGHT_ROOM if fighting else ROOM])
+	nature.veil.uncover(units, cam.global_position)
 
 
 func _process(delta: float) -> void:
@@ -577,7 +570,7 @@ func _process(delta: float) -> void:
 			if scaffold != null:
 				scaffold.visible = built < 1.0
 	_update_markers(delta)
-	_reveal(delta)
+	_uncover(delta)
 
 
 func _move(v: Dictionary, delta: float) -> void:

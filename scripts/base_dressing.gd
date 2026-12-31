@@ -100,6 +100,8 @@ func _stand(model: String, off: Vector2, size: float, face: Face, outward := Vec
 	place.scale = Vector3.ONE * size
 	place.add_child(piece)
 	add_child(place)
+	var room := Models.bounds(piece).size * size
+	_nature.veil.add_standing(place, "building", minf(room.x, room.z) / 2.0, room.y)
 	if FLAME_AT.has(model):
 		var flame := _effects.fire(FIRE[_faction][1] * (1.7 if model == "bonfire" else 1.0), FIRE[_faction][0])
 		flame.position = Vector3(LAMP_OFF if model == "lantern-post" else 0.0, float(FLAME_AT[model]) / size, 0)

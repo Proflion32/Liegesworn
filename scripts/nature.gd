@@ -5,6 +5,7 @@ const MapData = preload("res://scripts/map_data.gd")
 const Models = preload("res://scripts/models.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const Shapes = preload("res://scripts/shapes.gd")
+const Veil = preload("res://scripts/veil.gd")
 const PAINTED := preload("res://shaders/painted.gdshader")
 const SHADE := preload("res://shaders/shade.gdshader")
 const GRASS := preload("res://shaders/grass.gdshader")
@@ -31,7 +32,6 @@ const LEAF_TINTS := {
 }
 # How far apart trunks stand, by kind.
 const SPACING := {"oak": 2.15, "pine": 1.55}
-const REVEALED := 24
 const CLEARED := 2.6
 # How many tiles of forest go on past the edge of the map.
 const BORDER := 12
@@ -41,10 +41,12 @@ const ANCIENT_OAK := Vector2(36, 48)
 # Samples a metre of the picture that tells how far each point is from the middle of a lane, and the most it can tell.
 const LANE_SAMPLES := 2
 const LANE_REACH := 4.0
-# How far the branches of a tree reach past its trunk.
-const CROWN := 1.3
+# Trees this many tiles or fewer on the camera's side of open ground are kept low, so that they hide less of it.
+const LOW_TILES := 3
+const LOW := 0.72
 
 var map: MapData
+var veil := Veil.new()
 var terrain_image: Image
 var _grass := []
 var _near := []
@@ -55,6 +57,7 @@ static var _painted_as := {}
 
 func _init(m: MapData) -> void:
 	map = m
+	add_child(veil)
 	_build_terrain()
 	_build_plants()
 	_build_grass()
@@ -70,24 +73,6 @@ func apply_graphics() -> void:
 		plants.visible = Graphics.PLANT_REACH[level] > 0.0
 	for plants in _far:
 		plants.visibility_range_begin = Graphics.PLANT_REACH[level]
-
-
-# Thins the scenery out in front of these units; each spot is a unit's middle and its size.
-func reveal(spots: PackedVector4Array) -> void:
-	var count := mini(spots.size(), REVEALED)
-	spots.resize(REVEALED)
-	for mat: ShaderMaterial in _painted_as.values():
-		mat.set_shader_parameter("revealed", spots)
-		mat.set_shader_parameter("revealed_count", count)
-
-
-# Whether trees or rocks stand between a spot on the map and a camera looking north, or beside it with their crowns over it.
-func covered(at: Vector3) -> bool:
-	for step in range(1, 4):
-		for side in [0.0, -CROWN, CROWN]:
-			if MapData.blocks(map.tile_at(int(at.x + side), int(at.z) + step)):
-				return true
-	return false
 
 
 # Gives a model the scenery shader in place of its own materials.
@@ -222,7 +207,7 @@ func _plant_spots() -> Dictionary:
 						gap = minf(gap, trunk.distance_to(at))
 					if gap > SPACING[key]:
 						trunks.append(at)
-						_plant(spots, key, at, rng, rng.randf_range(0.78, 1.18))
+						_plant(spots, key, at, rng, rng.randf_range(0.78, 1.18) * (LOW if within and _before_open_ground(x, y) else 1.0))
 					elif gap > 0.9 and within:
 						var roll := rng.randf()
 						_plant(spots, "bush" if roll < 0.72 else "stump" if roll < 0.8 else "mushrooms" if roll < 0.9 else "rocks", at, rng,
@@ -236,6 +221,10 @@ func _plant_spots() -> Dictionary:
 				MapData.T_BUSH when not _in_camp(at):
 					_plant(spots, "bush", at, rng, rng.randf_range(1.0, 1.35))
 	return spots
+
+
+func _before_open_ground(x: int, y: int) -> bool:
+	return range(1, LOW_TILES + 1).any(func(step: int) -> bool: return not MapData.blocks(map.tile_at(x, y - step)))
 
 
 static func _lane_distance(at: Vector2) -> float:
@@ -310,6 +299,8 @@ func place(parent: Node3D, key: String, where: Transform3D) -> void:
 	var meshes := _meshes(key)
 	if meshes.is_empty():
 		return
+	var root := Node3D.new()
+	parent.add_child(root)
 	for kind in ["near", "shadow"]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = meshes[kind]
@@ -319,7 +310,16 @@ func place(parent: Node3D, key: String, where: Transform3D) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		parent.add_child(mi)
+		root.add_child(mi)
+	var size: Vector3 = (where.basis * meshes["near"].get_aabb().size).abs()
+	root.position = Vector3(where.origin.x, 0, where.origin.z)
+	for mi in root.get_children():
+		mi.position -= root.position
+	veil.add_standing(root, _cover(key), maxf(size.x, size.z) / 2.0, size.y)
+
+
+static func _cover(key: String) -> String:
+	return "rock" if key in ["rocks", "boulder", "stump"] else "tree"
 
 
 func _build_plants() -> void:
@@ -329,8 +329,10 @@ func _build_plants() -> void:
 		if meshes.is_empty():
 			_primitive_plants(key, spots[key])
 			continue
-		var height: float = meshes["near"].get_aabb().end.y
+		var bounds: AABB = meshes["near"].get_aabb()
+		var height := bounds.end.y
 		var mat := _plant_material(key, meshes["near"])
+		var veiled := veil.veiled(mat, _cover(key))
 		var shade := Shapes.shader_material(SHADE, {"sway": PLANTS[key][1], "height": height})
 		var chunks := {}
 		for spot in spots[key]:
@@ -339,11 +341,28 @@ func _build_plants() -> void:
 		for chunk: Array in chunks.values():
 			var where := chunk.map(func(s: Array) -> Transform3D: return s[0])
 			var tints := chunk.map(func(s: Array) -> Color: return s[1])
+			var patches := []
 			for kind in ["near", "far", "shadow"]:
 				var mmi := _multimesh(meshes[kind], where, tints, shade if kind == "shadow" else mat, true)
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if kind == "shadow" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if kind != "shadow":
 					(_near if kind == "near" else _far).append(mmi)
+					patches.append(mmi.multimesh)
+			for i in chunk.size():
+				var plant := Veil.Plant.new()
+				var size: Vector3 = where[i].basis.get_scale()
+				plant.at = where[i].origin
+				plant.reach = bounds.size.x / 2.0 * size.x
+				plant.tall = height * size.y
+				plant.narrows = key
+				plant.where = where[i]
+				plant.tint = tints[i]
+				plant.patches = patches
+				plant.index = i
+				plant.meshes = meshes
+				plant.material = veiled
+				plant.parent = veil
+				veil.add_plant(plant)
 
 
 # Stand-ins for when the models have not been fetched.
