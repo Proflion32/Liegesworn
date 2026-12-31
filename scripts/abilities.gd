@@ -470,16 +470,7 @@ static func _apply(sim: Sim, ctx: Dictionary, t: Sim.Ent, eff: Dictionary) -> bo
 	var time := val(eff.get("time", 0.0), rank)
 	match kind:
 		"damage":
-			var amount: float = _flat(eff, src, rank) + val(eff.get("ad", 0.0), rank) * (src.dmg + src.mods.get("dmg", 0.0))
-			var share := _share(eff, t, rank)
-			amount += share if t.kind == Sim.Kind.HERO else minf(share, MAX_PERCENT_DAMAGE)
-			if eff.has("per"):
-				amount += stacks(t, eff["per"][0]) * val(eff["per"][1], rank)
-			if eff.has("self_per"):
-				amount += stacks(src, eff["self_per"][0]) * val(eff["self_per"][1], rank)
-			if t.kind in Sim.BUILDING_KINDS:
-				amount *= STRUCTURE_SHARE
-			sim.damage(t, amount, src.id, eff.get("kind", "magic"), Sim.Hit.PROC if ctx.get("proc", false) else Sim.Hit.SPELL)
+			sim.damage(t, amount(eff, src, t, rank), src.id, eff.get("kind", "magic"), Sim.Hit.PROC if ctx.get("proc", false) else Sim.Hit.SPELL)
 			return true
 		"heal":
 			sim.heal(t, _flat(eff, src, rank) + _share(eff, t, rank))
@@ -540,6 +531,18 @@ static func _apply(sim: Sim, ctx: Dictionary, t: Sim.Ent, eff: Dictionary) -> bo
 			t.stun = 0.0
 			_keep_status(t, func(s: Dictionary) -> bool: return s["src"] == t.id or not sim.ents.has(s["src"]) or sim.ents[s["src"]].team == t.team)
 	return false
+
+
+# The damage an effect deals to a target before armour.
+static func amount(eff: Dictionary, src: Sim.Ent, t: Sim.Ent, rank: int) -> float:
+	var out: float = _flat(eff, src, rank) + val(eff.get("ad", 0.0), rank) * (src.dmg + src.mods.get("dmg", 0.0))
+	var share := _share(eff, t, rank)
+	out += share if t.kind == Sim.Kind.HERO else minf(share, MAX_PERCENT_DAMAGE)
+	if eff.has("per"):
+		out += stacks(t, eff["per"][0]) * val(eff["per"][1], rank)
+	if eff.has("self_per"):
+		out += stacks(src, eff["self_per"][0]) * val(eff["self_per"][1], rank)
+	return out * STRUCTURE_SHARE if t.kind in Sim.BUILDING_KINDS else out
 
 
 # What an effect amounts to before anything about its target: a number of its own and a part of the caster's power.

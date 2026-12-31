@@ -68,6 +68,7 @@ func _init() -> void:
 	_items()
 	_factions()
 	_saves()
+	_bots()
 
 	print("== full bot match (8 simulated minutes)")
 	var t0 := Time.get_ticks_msec()
@@ -546,3 +547,23 @@ func _saves() -> void:
 		sim.step()
 		twin.step()
 	check(var_to_bytes(sim.snapshot()) == var_to_bytes(twin.snapshot()), "a match restored from its save plays out exactly the same")
+
+
+func _bots() -> void:
+	print("== bots")
+	var numbers := Sim.BotNumbers.standard()
+	check(Sim.BotNumbers.TRAINED.keys().all(func(key: String) -> bool: return Sim.BotNumbers.ALL.has(key)) and numbers.keys().all(func(key: String) -> bool:
+		return numbers[key] >= Sim.BotNumbers.ALL[key][1] and numbers[key] <= Sim.BotNumbers.ALL[key][2]), "bots play by numbers within their bounds")
+	var duel := _duel(9.0)
+	var sim: Sim = duel[0]
+	var a: Sim.Ent = duel[1]
+	var b: Sim.Ent = duel[2]
+	a.peer = 0
+	Sim.Abilities.run(sim, [{"do": "area", "at": "point", "radius": 1.5, "after": 1.2, "hit": [{"do": "damage", "amt": 900.0}]}],
+		{"src": b.id, "team": b.team, "code": 0, "rank": 1, "from": b.pos, "at": a.pos, "dir": Vector2.LEFT, "target": -1})
+	_wait(sim, 1.4)
+	check(a.hp == a.max_hp, "a bot walks out from under a blow it can see coming")
+	var levy := sim._add(Sim.Kind.LEVY, b.team, a.pos.lerp(b.pos, 0.5))
+	check(Sim.HeroAI._in_the_way(sim, a, b.pos, 0.6), "a bot sees that a soldier stands in the way of its shot")
+	levy.pos += Vector2(0, 3)
+	check(not Sim.HeroAI._in_the_way(sim, a, b.pos, 0.6), "a bot sees that the way is clear")

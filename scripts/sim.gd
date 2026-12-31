@@ -4,6 +4,7 @@ const Cfg = preload("res://scripts/config.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const CommanderAI = preload("res://scripts/commander_ai.gd")
 const HeroAI = preload("res://scripts/hero_ai.gd")
+const BotNumbers = preload("res://scripts/bot_numbers.gd")
 const Abilities = preload("res://scripts/abilities.gd")
 const Items = preload("res://scripts/items.gd")
 
@@ -132,9 +133,10 @@ const STATS := {"hp": "max_hp", "dmg": "dmg", "range": "atk_range", "atk_cd": "a
 	"splash": "splash", "vs_struct": "vs_struct"}
 # What a save holds besides the units, the map and the computer commanders.
 const SAVED := ["time", "tick", "next_id", "projectiles", "_next_projectile", "next_wave", "winner", "team_kills", "gold", "upgrades",
-	"commander_peer", "gold_mined", "camp_respawn", "factions", "pending", "zones", "next_zone"]
+	"commander_peer", "gold_mined", "camp_respawn", "factions", "pending", "zones", "next_zone", "bots"]
 const ID_GAP := 1000
 const LOOK_EVERY := 4
+const REPATH_EVERY := 2.0
 const STRIP := 2.0
 # How far apart heroes like to stand, and how much of the way there they shuffle each step.
 const HERO_ROOM := 1.7
@@ -159,6 +161,13 @@ var upgrades := [{"weapons": 0, "armor": 0}, {"weapons": 0, "armor": 0}]
 var commander_peer := [0, 0]
 var gold_mined := [0.0, 0.0]
 var _builders := {}
+# Who each team, creeps included, can be set against: gathered once a tick, or again when units come or go.
+var _rivals := [[], [], []]
+var _creeps := []
+var _rivals_of := Vector2i(-1, -1)
+var _heroes: Array[Array] = [[] as Array[Ent], [] as Array[Ent]]
+# What each side's bot heroes play by.
+var bots := [BotNumbers.standard(), BotNumbers.standard()]
 var _ai: Array = []
 var camp_respawn: Array = []
 var factions := Cfg.DEFAULT_FACTIONS.duplicate()
@@ -747,13 +756,44 @@ static func _is_tower(e: Ent) -> bool:
 	return e.kind == Kind.TOWER or (e.kind == Kind.STRUCT and e.sub == "tower")
 
 
+func rivals(team: int) -> Array:
+	_gather()
+	return _rivals[team]
+
+
+func creeps() -> Array:
+	_gather()
+	return _creeps
+
+
+func _gather() -> void:
+	var now := Vector2i(tick, ents.size())
+	if _rivals_of != now:
+		_rivals_of = now
+		_rivals = [[], [], []]
+		_creeps = []
+		for e: Ent in ents.values():
+			if e.kind == Kind.CREEP:
+				_creeps.append(e)
+			elif e.kind != Kind.MINE:
+				_rivals[1 - e.team].append(e)
+				_rivals[Cfg.CREEP_TEAM].append(e)
+
+
+func heroes(team: int) -> Array[Ent]:
+	if _heroes[0].is_empty():
+		for e: Ent in ents.values():
+			if e.kind == Kind.HERO:
+				_heroes[e.team].append(e)
+	return _heroes[team]
+
+
 func nearest_enemy(e: Ent, within: float, include_buildings: bool) -> Ent:
 	var best: Ent = null
 	var best_d := within
-	for o: Ent in ents.values():
-		if not o.alive or o.team == e.team or o.kind == Kind.MINE or o.kind == Kind.CREEP:
-			continue
-		if not include_buildings and o.kind in BUILDING_KINDS and e.kind in [Kind.HERO, Kind.SOLDIER, Kind.SUMMON]:
+	var skip_buildings := not include_buildings and e.kind in [Kind.HERO, Kind.SOLDIER, Kind.SUMMON]
+	for o: Ent in rivals(e.team):
+		if not o.alive or (skip_buildings and o.kind in BUILDING_KINDS):
 			continue
 		var d := e.pos.distance_to(o.pos) - o.radius
 		if d < best_d and not o.flags & Flag.IMMUNE and sees(e, o):
@@ -1038,7 +1078,7 @@ func _follow_path(e: Ent, goal: Vector2, dt: float) -> bool:
 			e.path = map.find_path(e.pos, goal)
 		e.path_i = 0
 		e.path_goal = goal
-		e.repath_timer = 0.75
+		e.repath_timer = REPATH_EVERY
 		if e.path.is_empty():
 			return true
 	if e.path_i >= e.path.size():

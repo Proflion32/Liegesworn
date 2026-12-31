@@ -39,9 +39,7 @@ func tile_at(x: int, y: int) -> int:
 
 
 func is_walkable(p: Vector2) -> bool:
-	var x := int(floor(p.x))
-	var y := int(floor(p.y))
-	return not blocks(tile_at(x, y)) and occupied[y * w + x] == 0
+	return p.x >= 0.0 and p.y >= 0.0 and p.x < w and p.y < h and not astar.is_point_solid(Vector2i(p))
 
 
 # Marks the cells under a building as blocked (or frees them), so paths go around it.
