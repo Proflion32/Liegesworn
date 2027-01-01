@@ -55,6 +55,7 @@ def wanted(src):
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/lod/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/final/projectiles/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/textures/terrain/*.png")]
+    files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/effects/**/*.*", recursive=True)]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/motion/*.glb")]
     files += [os.path.relpath(p, src) for p in glob.glob(f"{src}/anim/units/*/*.res")]

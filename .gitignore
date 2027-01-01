@@ -7,6 +7,6 @@ tools/asset-factory/dist/
 assets/
 *.uid
 *.import
-addons/godotsteam/
+addons/
 anim/*.glb
 anim/units/

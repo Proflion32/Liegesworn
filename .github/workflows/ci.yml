@@ -21,13 +21,11 @@ jobs:
           git clone -q --depth 1 --filter=blob:none --sparse -b assets \
             "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ../assets-src
           git -C ../assets-src sparse-checkout set final/rigged final/bastion final/horde \
-            final/covenant final/monsters final/env final/lod final/projectiles textures/terrain anim
+            final/covenant final/monsters final/env final/lod final/projectiles textures/terrain effects anim
           python3 tools/sync_assets.py ../assets-src
 
-      - name: Fetch GodotSteam
-        run: |
-          python3 tools/fetch_godotsteam.py
-          ls addons/godotsteam
+      - name: Fetch plug-ins
+        run: python3 tools/fetch_addons.py
 
       - name: Cache Godot
         id: cache

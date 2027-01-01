@@ -51,8 +51,8 @@ simulation (`scripts/hardware.gd`) against Steam's ping estimates to everyone el
 cannot be reached, the others go back to the pool. If the host leaves mid-match, the next best
 machine takes over from a save it is sent every second, behind a waiting screen (`scripts/succession.gd`). Ratings are kept on the player's own machine (`scripts/rank.gd`).
 
-Online play goes through Steam (the Spacewar test app, 480) with the GodotSteam plug-in, which the build
-fetches into `addons/godotsteam` (`python tools/fetch_godotsteam.py` when running from source); direct IP host/join
+Online play goes through Steam (the Spacewar test app, 480) with the GodotSteam plug-in. It and the
+Effekseer plug-in are fetched into `addons` (`python tools/fetch_addons.py` when running from source); direct IP host/join
 stays as a fallback. Ready-to-play Windows builds: they are on the repo's Releases page (unzip, run
 `Liegesworn.exe`). Run locally with Godot 4.5: open the folder in the editor and press Play, or
 `godot --headless --script res://tests/run_tests.gd` and `res://tests/matchmaking.gd` for the tests. `res://tests/balance.gd` plays bot matches between the
@@ -86,6 +86,9 @@ The bake turns weapons out of the body frame by frame and prints how much still 
 Music plays from `audio/music/` (generated with the music factory). `scripts/match_music.gd` reads the match around the player
 and picks calm (your faction's theme, `jungle` or `commander`, with rests in between), laning, fight or siege; `scripts/music.gd`
 fades between tracks at matched loudness and steps back under big moments.
+
+The biggest ultimates play Effekseer effects (`assets/effects`, from Effekseer's MIT-licensed samples), named by `show` in a
+hero's `look` and played by `scripts/spells.gd`. `tools/art/steel.py` puts worn steel on the weapons.
 
 Sound effects and ambience are cut and layered from CC0 recordings, listed file by file in `audio/sfx/CREDITS.txt` and
 `audio/ambience/CREDITS.txt`. `tools/audio/sfx.json` is the recipe: `python tools/audio/build_sfx.py <recordings> audio [sound ...]`

@@ -71,13 +71,13 @@ const ALL := {
 const OVER_A_MATCH := ["return_at", "rest_at", "dive_at", "cover", "siege", "clear_mana", "stray", "gather_at", "muster", "trip_gold", "guard",
 	"press_edge", "workers", "walls", "study_at", "march", "stand", "mix_melee", "mix_ranged", "mix_tank", "mix_support", "mix_elite", "mix_siege"]
 const TRAINED := {
-	"leave_at": 0.355, "return_at": 0.762, "rest_at": 0.399, "brave": 0.69, "in_it": 1.071, "finish": 0.883, "dive_at": 0.566,
-	"cover": 1.296, "siege": 0.6, "spell_worth": 0.096, "ult_worth": 0.284, "hold_worth": 0.105, "doubt": 0.747,
-	"clear_mana": 0.606, "heal_at": 0.704, "dodge_worth": 0.111, "focus": 0.275, "far_off": 0.409, "kite": 0.69, "chase": 7.688,
-	"stray": 7.765, "gather_at": 494.712, "muster": 0.678, "trip_gold": 1172.859, "guard": 27.715, "press_edge": 2.302,
-	"workers": 11.245, "walls": 0.628, "study_at": 3.135, "march": 10.684, "stand": 0.749, "mix_melee": 0.433, "mix_ranged": 0.597,
-	"mix_tank": 0.439, "mix_support": 0.292, "mix_elite": 0.415, "mix_siege": 0.225, "guard_tank": 0.629, "guard_melee": 0.65,
-	"guard_bruiser": 0.566, "guard_ranged": 0.199, "guard_mage": 0.281, "haste_worth": 0.936, "thrift": 0.67,
+	"leave_at": 0.352, "return_at": 0.69, "rest_at": 0.45, "brave": 0.637, "in_it": 0.0, "finish": 0.747, "dive_at": 0.48,
+	"cover": 1.2, "siege": 0.882, "spell_worth": 0.043, "ult_worth": 0.213, "hold_worth": 0.105, "doubt": 0.725,
+	"clear_mana": 0.706, "heal_at": 0.74, "dodge_worth": 0.169, "focus": 0.242, "far_off": 0.777, "kite": 0.66, "chase": 10.134,
+	"stray": 3.487, "gather_at": 240.0, "muster": 0.447, "trip_gold": 1399.48, "guard": 42.733, "press_edge": 1.504,
+	"workers": 7.574, "walls": 0.137, "study_at": 8.786, "march": 6.172, "stand": 1.055, "mix_melee": 0.397, "mix_ranged": 0.553,
+	"mix_tank": 0.721, "mix_support": 0.112, "mix_elite": 0.496, "mix_siege": 0.066, "guard_tank": 0.501, "guard_melee": 0.71,
+	"guard_bruiser": 0.5, "guard_ranged": 0.174, "guard_mage": 0.352, "haste_worth": 1.394, "thrift": 1.031,
 }
 
 

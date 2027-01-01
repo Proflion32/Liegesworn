@@ -72,6 +72,7 @@ func _init() -> void:
 	_items()
 	_factions()
 	_saves()
+	_mines()
 	_bots()
 
 	print("== full bot match (8 simulated minutes)")
@@ -572,3 +573,22 @@ func _bots() -> void:
 	check(Sim.HeroAI._in_the_way(sim, a, b.pos, 0.6), "a bot sees that a soldier stands in the way of its shot")
 	levy.pos += Vector2(0, 3)
 	check(not Sim.HeroAI._in_the_way(sim, a, b.pos, 0.6), "a bot sees that the way is clear")
+
+
+# With the same workers, both sides have to earn the same.
+func _mines() -> void:
+	var earned := [0.0, 0.0]
+	for number in range(1, 5):
+		var sim := Sim.new(number, [], ["bastion", "bastion"])
+		for id in sim.ents.keys():
+			if sim.ents[id].kind in [Sim.Kind.HERO, Sim.Kind.LEVY]:
+				sim.ents.erase(id)
+		sim._ai = [null, null]
+		sim.next_wave = INF
+		for e: Sim.Ent in sim.ents.values():
+			if e.kind == Sim.Kind.WORKER:
+				sim._set_task(e, "mine", sim.mine_of(e.team).id)
+		_wait(sim, 120.0)
+		for team in 2:
+			earned[team] += sim.gold_mined[team]
+	check(earned[1] > 0.0 and absf(earned[0] / earned[1] - 1.0) < 0.1, "both mines pay alike %s" % [earned])

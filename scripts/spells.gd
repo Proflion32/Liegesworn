@@ -10,6 +10,8 @@ const SLASH := preload("res://shaders/slash.gdshader")
 const BUBBLE := preload("res://shaders/bubble.gdshader")
 
 # What abilities look like. Every ability names two colours and a shape in its `look`; the simulation says where and when.
+# The great ones also play an Effekseer effect, named in `show`: `on` is the moment for it, "cast", "warn" (as an area is
+# announced), "land", "strike" (only areas that land at once) or "burst"; `scale` is for each metre of the area's size, and `secs` cuts it short.
 
 const FORMS := {"circle": 0.0, "line": 1.0, "cone": 2.0}
 const STYLES := {"ring": 0.0, "quake": 1.0, "axe": 1.0, "roots": 2.0, "star": 3.0, "wave": 4.0, "lantern": 5.0, "banner": 0.0, "pillar": 0.0, "smoke": 0.0,
@@ -22,6 +24,7 @@ const PLAIN := {"color": "#e8dfc8", "shape": "ring"}
 const LIFT := 0.09
 # How strongly the spells of others on the player's side show, so that a big fight stays readable.
 const QUIET := 0.45
+const SHOWS := "res://assets/effects/%s.efkefc"
 
 signal shook(at: Vector3, strength: float)
 
@@ -34,10 +37,17 @@ var _slash: ShaderMaterial
 var _bubble: ShaderMaterial
 var _aging := []
 var _zones := {}
+var _shows := {}
 
 
 func _init(effects: Effects) -> void:
 	_effects = effects
+	for faction in Cfg.FACTION_KEYS:
+		for cls in Cfg.CLASS_KEYS:
+			for ab: Dictionary in Cfg.hero(faction, cls)["abilities"]:
+				if ab["look"].has("show"):
+					var fx: String = ab["look"]["show"]["fx"]
+					_shows[fx] = load(SHOWS % fx)
 	_ground = Shapes.shader_material(GROUND)
 	_pillar = Shapes.shader_material(PILLAR)
 	_slash = Shapes.shader_material(SLASH)
@@ -95,6 +105,7 @@ func _cast(v: Dictionary, look: Dictionary, wind_up: float) -> void:
 	var tint := tints(look, strength)
 	_effects.motes(_middle(v), tint[0], int(14 * strength), 0.5, maxf(0.5, wind_up + 0.3))
 	_effects.light(_middle(v), tint[0], 2.8, 4.5, maxf(0.35, wind_up))
+	_show(look, "cast", v["target"], 1.0, strength)
 	if look["shape"] in ["ring", "banner"]:
 		_stand_pillar(v["target"], tint, 0.75, 2.6, 0.7)
 
@@ -104,8 +115,10 @@ func _area(by: Dictionary, look: Dictionary, shape: String, at: Vector3, dir: fl
 	if delay > 0.0:
 		var foe: bool = not by.is_empty() and by["team"] != my_team
 		var warning := _draw_on_ground([DANGER, Color(look["color"])] if foe else tints(look, strength), shape, at, dir, size, width, WARNING)
+		_show(look, "warn", at, size, strength)
 		_age(warning, delay, func(): _land(look, shape, at, dir, size, width, strength))
 	else:
+		_show(look, "strike", at, size, strength)
 		_land(look, shape, at, dir, size, width, strength)
 
 
@@ -115,6 +128,7 @@ func _land(look: Dictionary, shape: String, at: Vector3, dir: float, size: float
 	var kind: String = look["shape"]
 	var middle := at + (Vector3(cos(dir), 0, sin(dir)) * size * 0.5 if shape != "circle" else Vector3.ZERO)
 	_age(_draw_on_ground(tint, shape, at, dir, size, width, STYLES.get(kind, 0.0)), 1.2 if kind in ["quake", "axe", "roots"] else 0.7)
+	_show(look, "land", middle, size, strength)
 	_effects.light(middle + Vector3(0, 1.0, 0), tint[0], 4.5 * strength, size * 2.4, 0.4)
 	match kind:
 		"slash":
@@ -140,7 +154,24 @@ func _land(look: Dictionary, shape: String, at: Vector3, dir: float, size: float
 			_effects.sparks(middle + Vector3(0, 0.5, 0), tint[0], 12, size * 1.6, 0.4)
 
 
+func _show(look: Dictionary, moment: String, at: Vector3, size: float, strength: float) -> void:
+	var show: Dictionary = look.get("show", {})
+	if show.get("on", "") != moment:
+		return
+	var emitter := EffekseerEmitter3D.new()
+	emitter.effect = _shows[show["fx"]]
+	emitter.autofree = true
+	emitter.color = Color(show.get("tint", "#ffffff"), strength)
+	emitter.position = at + Vector3(0, show.get("high", 0.1), 0)
+	emitter.scale = Vector3.ONE * size * float(show["scale"])
+	add_child(emitter)
+	emitter.play()
+	if show.has("secs"):
+		emitter.create_tween().tween_callback(emitter.stop_root).set_delay(show["secs"])
+
+
 func _burst(at: Vector3, look: Dictionary) -> void:
+	_show(look, "burst", at, 1.0, 1.0)
 	var tint := tints(look)
 	_age(_draw_on_ground(tint, "circle", at, 0.0, 1.5, 0.0, 0.0), 0.45)
 	_effects.sparks(at + Vector3(0, 0.9, 0), tint[0], 18, 6.0, 0.4)

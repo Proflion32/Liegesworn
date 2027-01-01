@@ -66,7 +66,7 @@ const HEROES := {
 				"steps": [
 					{"do": "self", "hit": [{"do": "status", "id": "pyre", "time": 7.0, "stats": {"out": [0.14, 0.06], "lifesteal": [0.1, 0.04], "speed": 0.1}}]},
 					{"do": "zone", "follow": true, "radius": 2.4, "time": 7.0, "every": 0.5, "hit": [{"do": "damage", "amt": [13.0, 7.0], "ad": 0.05}]}],
-				"look": {"color": "#fb923c", "color2": "#facc15", "shape": "pillar", "icon": "pyre", "anim": "shout", "sound": "cast_fire"}},
+				"look": {"show": {"fx": "realistic/lava", "on": "cast", "scale": 0.32, "secs": 2.0}, "color": "#fb923c", "color2": "#facc15", "shape": "pillar", "icon": "pyre", "anim": "shout", "sound": "cast_fire"}},
 		],
 		"build": ["boots", "whetstone", "greatblade", "horn", "heart", "plate"]},
 	"ranged": {
@@ -101,7 +101,7 @@ const HEROES := {
 					{"do": "shot", "after": 0.3, "speed": 16.0, "range": 8.5, "width": 0.6, "count": 4, "spread": 42.0, "pierce": true, "hit": [{"do": "damage", "amt": [52.0, 28.0], "ad": 0.22, "kind": "physical"}]},
 					{"do": "shot", "after": 0.6, "speed": 16.0, "range": 8.5, "width": 0.6, "count": 5, "spread": 56.0, "pierce": true,
 						"hit": [{"do": "damage", "amt": [52.0, 28.0], "ad": 0.22, "kind": "physical"}, {"do": "status", "id": "scorched", "time": 3.0, "dot": {"amt": [20.0, 10.0]}}]}],
-				"look": {"color": "#fb923c", "color2": "#dc2626", "shape": "bolt", "icon": "volley", "anim": "attack", "sound": "cast_throw"}},
+				"look": {"show": {"fx": "realistic/fireburst", "on": "burst", "scale": 0.5, "high": 0.9}, "color": "#fb923c", "color2": "#dc2626", "shape": "bolt", "icon": "volley", "anim": "attack", "sound": "cast_throw"}},
 		],
 		"build": ["boots", "whetstone", "gloves", "horn", "greatblade", "cloak"]},
 	"bruiser": {
@@ -131,7 +131,7 @@ const HEROES := {
 				"steps": [{"do": "dash", "dist": 6.0, "speed": 9.0, "over": true, "end": [
 					{"do": "area", "radius": 2.6, "hit": [{"do": "damage", "amt": [170.0, 90.0], "ad": 0.7, "kind": "physical"}, {"do": "stun", "time": [1.0, 0.15]}]},
 					{"do": "area", "radius": 3.8, "after": 0.8, "hit": [{"do": "damage", "amt": [80.0, 45.0], "ad": 0.3, "kind": "physical"}, {"do": "slow", "pct": 0.4, "time": 1.5}]}]}],
-				"look": {"color": "#fb923c", "color2": "#57534e", "shape": "quake", "icon": "mountain", "anim": "leap", "sound": "cast_quake"}},
+				"look": {"show": {"fx": "realistic/lava", "on": "strike", "scale": 0.13, "secs": 2.0}, "color": "#fb923c", "color2": "#57534e", "shape": "quake", "icon": "mountain", "anim": "leap", "sound": "cast_quake"}},
 		],
 		"build": ["boots", "ironcap", "heart", "greatblade", "plate", "veil"]},
 	"mage": {

@@ -213,8 +213,8 @@ func _build_astar() -> void:
 
 
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
-	var a := _nearest_open(Vector2i(int(floor(from.x)), int(floor(from.y))))
-	var b := _nearest_open(Vector2i(int(floor(to.x)), int(floor(to.y))))
+	var a := _nearest_open(from, to)
+	var b := _nearest_open(to, from)
 	var out := PackedVector2Array()
 	if a == b:
 		out.append(to if is_walkable(to) else Vector2(b) + Vector2(0.5, 0.5))
@@ -249,17 +249,28 @@ func line_clear(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
-func _nearest_open(c: Vector2i) -> Vector2i:
-	c = Vector2i(clampi(c.x, 0, w - 1), clampi(c.y, 0, h - 1))
+# The open tile closest to a spot, and of those about as close the one on the side of `toward`.
+func _nearest_open(spot: Vector2, toward: Vector2) -> Vector2i:
+	var c := Vector2i(clampi(floori(spot.x), 0, w - 1), clampi(floori(spot.y), 0, h - 1))
 	if not astar.is_point_solid(c):
 		return c
+	var best := c
+	var least := INF
 	for r in range(1, 8):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var n := c + Vector2i(dx, dy)
-				if n.x >= 0 and n.y >= 0 and n.x < w and n.y < h and not astar.is_point_solid(n):
-					return n
-	return c
+				if maxi(absi(dx), absi(dy)) < r or not astar.is_in_boundsv(n) or astar.is_point_solid(n):
+					continue
+				var at := Vector2(n) + Vector2(0.5, 0.5)
+				var far := at.distance_to(spot) + 0.05 * at.distance_to(toward)
+				if far < least:
+					least = far
+					best = n
+		# The corners of this ring are further off than the sides of the next.
+		if least < r + 1.0:
+			break
+	return best
 
 
 func lane_waypoints_for(lane: String, team: int) -> PackedVector2Array:

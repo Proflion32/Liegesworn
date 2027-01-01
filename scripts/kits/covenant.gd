@@ -34,7 +34,7 @@ const HEROES := {
 					{"do": "area", "radius": 4.4, "hit": [{"do": "damage", "amt": [70.0, 45.0], "ap": 0.3, "kind": "magic"}, {"do": "pull", "dist": 1.6},
 						{"do": "slow", "pct": 0.35, "time": 1.3}]},
 					{"do": "area", "radius": 3.6, "after": 1.1, "hit": [{"do": "damage", "amt": [130.0, 70.0], "ap": 0.5, "kind": "magic"}, {"do": "stun", "time": [1.0, 0.15]}]}],
-				"look": {"color": "#fcd34d", "color2": "#8b5cf6", "shape": "pillar", "icon": "great_bell", "anim": "slam", "sound": "cast_bell"}},
+				"look": {"show": {"fx": "realistic/thunderclap", "on": "land", "scale": 0.17, "high": 0.8}, "color": "#fcd34d", "color2": "#8b5cf6", "shape": "pillar", "icon": "great_bell", "anim": "slam", "sound": "cast_bell"}},
 		],
 		"build": ["boots", "ironcap", "cloak", "plate", "veil", "heart"]},
 	"melee": {
@@ -161,7 +161,7 @@ const HEROES := {
 				"steps": [
 					{"do": "area", "at": "point", "radius": 3.3, "after": 0.7, "hit": [{"do": "damage", "amt": [120.0, 65.0], "ap": 0.5}, {"do": "root", "time": [1.0, 0.15]}]},
 					{"do": "zone", "at": "point", "radius": 3.3, "after": 0.7, "time": 3.0, "every": 0.5, "hit": [{"do": "damage", "amt": [18.0, 10.0], "ap": 0.09}]}],
-				"look": {"color": "#a5f3fc", "color2": "#6d28d9", "shape": "pillar", "icon": "drowned_moon", "anim": "shout", "sound": "cast_chime"}},
+				"look": {"show": {"fx": "toon/water", "on": "warn", "scale": 0.11, "secs": 1.5}, "color": "#a5f3fc", "color2": "#6d28d9", "shape": "pillar", "icon": "drowned_moon", "anim": "shout", "sound": "cast_chime"}},
 		],
 		"build": ["boots", "charm", "orb", "tome", "chalice", "veil"]},
 }
