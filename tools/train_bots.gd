@@ -114,14 +114,28 @@ func _train() -> void:
 					state["now"][k] = clampf(_to_share(keys[k], earlier["numbers"][keys[k]]), 0.0, 1.0)
 			state["best"] = state["now"].duplicate()
 	var rng := RandomNumberGenerator.new()
+	rng.randomize()
 	while Time.get_ticks_msec() < stop:
 		state["round"] += 1
-		rng.seed = int(state["round"])
 		_learn(state, keys, rng, rough)
-		if int(state["round"]) % CHECK_EVERY == 0:
+		var last := Time.get_ticks_msec() >= stop
+		if last or int(state["round"]) % CHECK_EVERY == 0:
 			_check(state, start)
 		state["numbers"] = _numbers(state["best"])
 		_write(_args["out"], state)
+		_report(state, last, maxf(0.0, (stop - Time.get_ticks_msec()) / 3600000.0))
+
+
+# Says in plain words how far the training is, in progress.txt beside the numbers.
+func _report(state: Dictionary, done: bool, left: float) -> void:
+	var lines := ["FINISHED" if done else "RUNNING, %.1f hours left" % left, "Rounds: %d" % state["round"]]
+	if state["history"].is_empty():
+		lines.append("Not checked yet: that happens every %d rounds and at the end." % CHECK_EVERY)
+	else:
+		var check: Dictionary = state["history"].back()
+		lines.append("At round %d, against the numbers it began with: %+.2f in fights and %+.2f in matches. Above 0 is better, about 1 a clear win." % [
+			check["round"], check["start"]["fights"][0], check["start"]["pushes"][0]])
+	FileAccess.open(_args["out"].get_base_dir().path_join("progress.txt"), FileAccess.WRITE).store_string("\n".join(lines) + "\n")
 
 
 func _learn(state: Dictionary, keys: Array, rng: RandomNumberGenerator, rough: String) -> void:
@@ -207,4 +221,8 @@ static func _read(path: String) -> Dictionary:
 
 
 static func _write(path: String, what: Dictionary) -> void:
-	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(what))
+	# Written beside and then put in place, so that being stopped halfway leaves the earlier file whole.
+	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
+	file.store_string(JSON.stringify(what))
+	file.close()
+	DirAccess.rename_absolute(path + ".new", path)

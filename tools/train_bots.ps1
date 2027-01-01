@@ -1,17 +1,18 @@
-# Trains the bots on this computer, in the background and without a window. Run it again to carry on after a stop:
+# Trains the bots on this Windows computer, in the background and without a window. See tools/TRAINING.md.
 #   irm https://raw.githubusercontent.com/Proflion32/Liegesworn/main/tools/train_bots.ps1 | iex
-# Everything, bots.json included, goes into the "liegesworn-training" folder in your user folder.
+# Set $hours first for another length than 10 hours.
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$hours = 10
+if (-not $hours) { $hours = 10 }
 $version = '4.5.1-stable'
 $folder = "$HOME/liegesworn-training" -replace '\\', '/'
 $godot = "$folder/Godot_v${version}_win64.exe"
 $game = "$folder/game"
 
 if (Get-Process -Name "Godot_v${version}_win64" -ErrorAction SilentlyContinue) {
-	Write-Host 'Godot is already running, so the training probably is too.'
+	Write-Host 'Already training.'
+	Get-Content "$folder/progress.txt" -ErrorAction SilentlyContinue
 	return
 }
 New-Item -ItemType Directory -Force $folder | Out-Null
@@ -31,9 +32,18 @@ Copy-Item "$folder/Liegesworn-main/scripts" $game -Recurse -Force
 Copy-Item "$folder/Liegesworn-main/tools/*bot*.gd" "$game/tools" -Force
 Set-Content "$game/project.godot" "config_version=5`n[application]`nconfig/name=`"train`"`nrun/flush_stdout_on_print=true`n[debug]`nfile_logging/enable_file_logging.pc=false"
 
+Remove-Item "$folder/progress.txt" -ErrorAction SilentlyContinue
+
 # Two threads are left free, and everything else that runs comes first.
 $workers = [int]$env:NUMBER_OF_PROCESSORS - 2
+if ($workers -lt 1) { $workers = 1 }
 cmd /c start '""' /belownormal ($godot -replace '/', '\') --headless --path $game --log-file "$folder/train.log" -s tools/train_bots.gd '--' "--out=$folder/bots.json" "--hours=$hours" "--workers=$workers"
+Start-Sleep 5
+if (-not (Get-Process -Name "Godot_v${version}_win64" -ErrorAction SilentlyContinue)) {
+	Write-Host "The training did not start. What Godot said is in $folder/train.log"
+	return
+}
 Write-Host "Training on $workers threads for $hours hours."
-Write-Host "To see how it is going:  Get-Content $folder/train.log -Tail 20"
-Write-Host "To stop it early:        Stop-Process -Name Godot_v${version}_win64"
+Write-Host "Progress:  Get-Content $folder/progress.txt"
+Write-Host "Stop:      Stop-Process -Name Godot_v${version}_win64"
+Write-Host "Result:    $folder/bots.json"
