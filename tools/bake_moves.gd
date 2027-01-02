@@ -46,6 +46,10 @@ func _bake(key: String, recipe: Dictionary, out: String) -> void:
 	rig.long_robe = recipe.get("long_robe", false)
 	rig.bulk = recipe.get("bulk", 0.0)
 	rig.berth = recipe.get("berth", 0.0)
+	rig.instead = recipe.get("instead", {})
+	rig.stretch = recipe.get("stretch", 1.0)
+	if recipe.has("elbow"):
+		rig.elbow = Vector3(recipe["elbow"][0], recipe["elbow"][1], recipe["elbow"][2])
 	rig.fists = recipe.get("fists", false)
 	var lib := AnimationLibrary.new()
 	var ready: Dictionary = recipe["ready"]

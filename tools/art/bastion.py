@@ -613,12 +613,12 @@ def warden(m):
     m.crop("peasant", 0.26)
     m.skirt(cloth("leather", "gold", 0.036, quilt=0.07), 0.38, 0.94, (0.2, 0.175), (0.07, 0.08), depth=0.03, kind="Skirt", span=(0.8, 2 * np.pi - 0.8))
     m.skirt(cloth("blue", "gold", 0.03, folds=3), 0.34, 0.93, (0.19, 0.155), (0.03, 0.08), depth=0.02, kind="Skirt", columns=2, span=(-0.3, 0.3))
-    m.cuirass(gilt(0.026, ridge=True), plate("aged", lames=3), bulge=0.05, width=0.03, lip=0.03, under=-0.004)
+    m.cuirass(gilt(0.026, ridge=True), plate("aged", lames=3), bulge=0.05, width=0.03, lip=0.03, under=-0.03)
     m.fauld(plate("aged", lames=3), drop=0.2, flare=0.1, thick=0.018)
     m.belt(leather("leather", buckle=True), 1.075, 0.065, 0.016)
     m.mantle(gilt(0.02), 0.085, 0.215, 0.03, 0.075, thick=0.018)
     for s in "lr":
-        m.pauldron(s, plate("blue", "gold", 0.028, low=True, flutes=5), (0.2, 0.17, 0.19), 3, plate("aged"), drop=0.062)
+        m.pauldron(s, plate("blue", "gold", 0.028, low=True, flutes=5), (0.19, 0.16, 0.18), 1, plate("aged"), drop=0.04)
         m.tasset(s, plate("blue", "gold", 0.016, lames=2), drop=0.2, wide=0.72, turn=0.45, lift=0.092)
     face = lambda v: 0.0 if v > 0.03 else 0.66
     m.dome([(0.004, 0.165), (0.06, 0.155), (0.1, 0.125), (0.122, 0.08), (0.13, 0.035), (0.132, 0.0), (0.132, -0.05), (0.136, -0.09), (0.146, -0.13)], gilt(0.012), face)
@@ -886,24 +886,29 @@ def polearm(m, below=0.75, above=0.95, head=((0, 0.02), (0.05, 0.07), (0.13, 0.0
 GRASP = -0.1
 
 
-def gate_shield(m, half=0.36, top=0.5, bottom=0.6):
-    """A tower shield like an oaken gate, its top cut into battlements, held by a bar that stands in the fist."""
-    bow = lambda x: 0.13 * (1 - x ** 2) - 0.05
+def gate_shield(m, half=0.36, top=0.4, bottom=0.68, aside=-0.13):
+    """A tower shield like an oaken gate, its top cut into battlements. The fist holds a bar `aside` of the middle and a
+    strap takes the forearm."""
+    bow = lambda x: 0.13 * (1 - x ** 2) - 0.03
     x = np.linspace(-1, 1, 21)
+    at = x * half - aside
     edge = top - 0.075 * (np.floor((x + 1) * 2.5 + 1e-6) % 2)
     low = -bottom + 0.16 * np.abs(x) ** 2.4
     s = np.linspace(0, 1, 16)[:, None]
     y = edge * (1 - s) + low * s
-    front = np.stack([np.broadcast_to(x * half, y.shape), y, np.broadcast_to(bow(x), y.shape)], -1)
+    front = np.stack([np.broadcast_to(at, y.shape), y, np.broadcast_to(bow(x), y.shape)], -1)
     m.lay(Sheet(forge.rounded(front, 0.03), wood("oak", 7, band="iron", frame=0.045), roll=0.03))
     m.lay(Sheet((front - [0, 0, 0.026])[:, ::-1], wood("oak", 7), scale=0.7))
-    for h, tall in ((0.27, 0.07), (-0.27, 0.07)):
-        across = lambda deep, k: np.stack([x * half * 0.97, np.full(21, h + tall / 2 * k), bow(x) + deep], 1)
+    for h in (0.17, -0.37):
+        across = lambda deep, k: np.stack([at * 0.97 - aside * 0.03, np.full(21, h + 0.035 * k), bow(x) + deep], 1)
         m.panel(np.stack([across(0.019, k) for k in np.linspace(1, -1, 4)]), metal("iron", rivets=0.1), 0.014, twin="strap")
         m.lay(Sheet(forge.rounded(np.stack([across(-0.042, k)[::-1] for k in np.linspace(0.8, -0.8, 4)]), 0.012), wood("oak", 1), scale=0.6, twin="batten"))
-    face = bow(0)
-    m.lathe([(0.001, 0.09), (0.05, 0.08), (0.085, 0.045), (0.1, 0.0), (0.125, -0.012), (0.13, -0.028)], metal("gold"), (0, 0.0, face + 0.03), 20, tilt=[[1, 0, 0], [0, 0, -1], [0, 1, 0]])
-    m.tube([(0, 0.17, face - 0.03), (0, 0.13, -0.07), (0, 0.08, GRASP), (0, -0.08, GRASP), (0, -0.13, -0.07), (0, -0.17, face - 0.03)], [0.016, 0.017, 0.02, 0.02, 0.017, 0.016], leather("leather"), 9)
+    m.lathe([(0.001, 0.09), (0.05, 0.08), (0.085, 0.045), (0.1, 0.0), (0.125, -0.012), (0.13, -0.028)], metal("gold"), (-aside, -0.1, bow(0) + 0.03), 20, tilt=[[1, 0, 0], [0, 0, -1], [0, 1, 0]])
+    face = lambda across: bow((across + aside) / half) - 0.03
+    m.tube([(0, 0.13, face(0)), (0, 0.1, -0.05), (0, 0.07, GRASP), (0, -0.07, GRASP), (0, -0.1, -0.05), (0, -0.13, face(0))], [0.016, 0.017, 0.02, 0.02, 0.017, 0.016], leather("leather"), 9)
+    a = np.linspace(0, np.pi, 11)
+    loop = np.stack([0 * a - aside * 1.75, 0.095 * np.cos(a), face(-aside * 1.75) - 0.215 * np.sin(a) ** 0.7], 1)
+    m.panel(np.stack([loop + [k, 0, 0] for k in np.linspace(-0.03, 0.03, 3)]), leather("leather"), 0.01, "leather")
 
 
 def warhammer(m, below=0.42, above=0.72, size=0.135):

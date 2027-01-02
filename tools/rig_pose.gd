@@ -21,6 +21,8 @@ const LOOSE_CURL := 18.0
 # are in arm lengths.
 const HOLDS := {
 	"guard": [Vector3(0.32, -0.7, -0.15), Vector3(-0.12, 0.08, 1.0)],
+	"hip": [Vector3(0.4, -1.02, -0.1), Vector3(0.06, 0.2, 1.0)],
+	"rising": [Vector3(0.4, -0.98, -0.08), Vector3(0.02, 0.5, 1.0)],
 	"high": [Vector3(0.42, 0.02, -0.1), Vector3(-0.12, -0.18, 1.0)],
 	"ready": [Vector3(0.45, -0.85, 0.3), Vector3(0.35, 0.75, 0.55)],
 	"port": [Vector3(0.3, -0.72, 0.3), Vector3(-0.55, 0.8, 0.2)],
@@ -38,14 +40,14 @@ const HOLDS := {
 	"maulleft": [Vector3(-0.05, -0.5, 0.45), Vector3(-0.75, -0.15, 0.65)],
 	"drumhead": [Vector3(0.62, -0.42, 0.72), Vector3(-0.85, -0.1, 0.52)],
 }
-# Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, and the way it faces.
+# Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, the way it faces, where
+# the elbow goes and how far the shield is shoved.
 const COVERS := {
-	"front": [Vector3(-0.62, -0.5, 0.62), Vector3(-0.3, 0.0, 1.0)],
-	"wall": [Vector3(-0.5, -0.62, 0.7), Vector3(-0.15, 0.05, 1.0)],
-	"high": [Vector3(-0.6, -0.3, 0.62), Vector3(-0.35, 0.15, 1.0)],
+	"front": [Vector3(-0.62, -0.5, 0.62), Vector3(-0.3, 0.0, 1.0), Vector3(-0.7, -1.0, 0.0), 0.35],
+	"wall": [Vector3(-0.5, -0.62, 0.7), Vector3(-0.15, 0.05, 1.0), Vector3(-0.7, -1.0, 0.0), 0.35],
+	"high": [Vector3(-0.6, -0.3, 0.62), Vector3(-0.35, 0.15, 1.0), Vector3(-0.7, -1.0, 0.0), 0.35],
+	"strapped": [Vector3(-0.12, -0.34, 0.66), Vector3(-0.35, 0.0, 1.0), Vector3(-1.0, -0.5, 0.0), 0.18],
 }
-# How far a shield is shoved, in arm lengths.
-const SHOVE := 0.35
 const THRUST_REACH := 0.85
 # How far apart two hands sit on a shaft, in arm lengths.
 const SPREAD := 0.52
@@ -90,6 +92,11 @@ var long_robe := false
 var bulk := 0.0
 # How much further out wide armour makes the unit hold its weapon, in arm lengths.
 var berth := 0.0
+# Where the elbow of an arm that grips a shaft goes, as out, up, forward, and how much of a full thrust the arm makes.
+var elbow := Vector3(0.6, -1.0, -0.3)
+var stretch := 1.0
+# The holds of HOLDS this unit uses in place of others.
+var instead := {}
 # Whether an empty hand is a fist.
 var fists := false
 
@@ -195,7 +202,7 @@ func adjust(pose: Dictionary, spec: Dictionary) -> Dictionary:
 		var e: Array = turns[bone]
 		pose[bone] = pose[bone] * Quaternion.from_euler(Vector3(e[0], e[1], e[2]) * PI / 180.0)
 	if spec.has("hold"):
-		var h: Array = HOLDS[spec["hold"]]
+		var h: Array = HOLDS[instead.get(spec["hold"], spec["hold"])]
 		pose["hold"] = [h[0] + Vector3.RIGHT * berth, h[1], 0.0]
 	if spec.has("free"):
 		pose["free"] = [Vector3(spec["free"][0], spec["free"][1], spec["free"][2])]
@@ -354,8 +361,8 @@ func _cover(at: Vector3, facing: Vector3, shove: float) -> void:
 	var out := (_axes() * facing).normalized()
 	var up := (Vector3.UP - out * out.y).normalized()
 	var hand := Basis(-up, out.cross(up), -out)
-	var centre := between + (_axes() * at + out * shove * SHOVE) * _arm_length("Left")
-	_reach("Left", centre - hand * (_grips["Left"] as Vector3), _axes() * Vector3(-0.7, -1.0, 0.0), hand)
+	var centre: Vector3 = between + (_axes() * at + out * shove * COVERS[cover][3]) * _arm_length("Left")
+	_reach("Left", centre - hand * (_grips["Left"] as Vector3), _axes() * (COVERS[cover][2] as Vector3), hand)
 
 
 # Holds the load of the right hand between both palms, as far as `weight` asks.
@@ -392,7 +399,7 @@ func _hold(rear: Vector3, dir: Vector3, thrust: float) -> void:
 	var reach := _arm_length("Right")
 	var between := _chest()
 	var shaft := (_axes() * dir).normalized()
-	var at := between + _axes() * rear * reach + shaft * thrust * reach * THRUST_REACH
+	var at := between + _axes() * rear * reach + shaft * thrust * stretch * reach * THRUST_REACH
 	_grasp("Right", at, shaft)
 
 
@@ -418,7 +425,7 @@ func _second_hand() -> void:
 # Closes `side`'s fist on a shaft at `point`, the thumb towards the weapon's head and the wrist as straight as it goes.
 func _grasp(side: String, point: Vector3, shaft: Vector3) -> void:
 	var out := 1.0 if side == "Right" else -1.0
-	var pole := _axes() * Vector3(out * 0.6, -1.0, -0.3)
+	var pole := _axes() * Vector3(out * elbow.x, elbow.y, elbow.z)
 	var fingers := (point - _at(side + "UpperArm")).normalized()
 	for i in 3:
 		var hand := _hand_basis(fingers, shaft * out)
