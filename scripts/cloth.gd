@@ -4,7 +4,7 @@ extends SpringBoneSimulator3D
 # <part><column>_<link>, so Cape1_0 heads the second column of a cape.
 
 # Stiffness, drag, gravity and thickness of each part.
-const PARTS := {"Cape": [1.2, 0.6, 0.5, 0.03], "Robe": [2.2, 0.55, 0.6, 0.025], "RobeLong": [7.0, 0.6, 0.6, 0.04],
+const PARTS := {"Cape": [1.2, 0.6, 0.5, 0.03], "CapePlate": [2.0, 0.75, 1.0, 0.13], "Robe": [2.2, 0.55, 0.6, 0.025], "RobeLong": [7.0, 0.6, 0.6, 0.04],
 	"Skirt": [2.2, 0.55, 0.6, 0.065], "Hair": [1.2, 0.4, 0.5, 0.02]}
 # Capsules that follow the body: bone, the bone at the far end, radius.
 const LIMBS := [["LeftUpperLeg", "LeftLowerLeg", 0.105], ["RightUpperLeg", "RightLowerLeg", 0.105],
@@ -51,7 +51,7 @@ func _hang(skeleton: Skeleton3D, chains: Array) -> void:
 	back.position_offset = Vector3(0, 0, BACK[1])
 	back.rotation_offset = Quaternion(Vector3.UP, Vector3.FORWARD)
 	for i in chains.size():
-		if chains[i][1] != "Cape":
+		if not chains[i][1].begins_with("Cape"):
 			set_exclude_collision_count(i, 1)
 			set_exclude_collision_path(i, 0, get_path_to(back))
 	var ground := SpringBoneCollisionPlane3D.new()

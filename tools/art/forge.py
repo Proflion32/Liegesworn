@@ -13,7 +13,7 @@ from meshes import face_normals, rgb, unit, vertex_normals
 
 # Shadow, body, light and glint of each material; painted light moves along the row.
 RAMPS = {
-    "steel": ("#384258", "#8c99ad", "#d6dee8", "#ffffff"), "dark": ("#1b2136", "#45536f", "#8c9dba", "#eaf2fc"),
+    "aged": ("#1c2333", "#66748b", "#b4c0d0", "#f6faff"), "steel": ("#384258", "#8c99ad", "#d6dee8", "#ffffff"), "dark": ("#1b2136", "#45536f", "#8c9dba", "#eaf2fc"),
     "gold": ("#6f3a16", "#c48428", "#f3c659", "#fff6c4"), "bronze": ("#4d2a18", "#96602f", "#cf9a58", "#ffe2ae"),
     "iron": ("#24272f", "#535a67", "#8b95a3", "#dfe7ee"), "blue": ("#152450", "#2653ad", "#4b8ae6", "#a9d4ff"),
     "navy": ("#121a36", "#253a70", "#40609f", "#8fb0dc"), "cream": ("#8d7a68", "#d9ccb2", "#f6eed9", "#ffffff"),
@@ -26,7 +26,7 @@ RAMPS = {
     "glow": ("#ffb03a", "#ffd970", "#fff0b0", "#ffffff"), "ember": ("#b8300c", "#ff7a1e", "#ffc04a", "#fff2b0"),
     "bone": ("#6e6250", "#c2b394", "#e8ddc0", "#ffffff"), "leaf": ("#24401c", "#4f7d2e", "#86b548", "#d6ee90"),
 }
-METAL = {"blue": (0.55, 0.0), "steel": (0.5, 0.25), "dark": (0.5, 0.25), "gold": (0.45, 0.35), "bronze": (0.5, 0.3), "iron": (0.55, 0.25), "mail": (0.65, 0.15)}
+METAL = {"blue": (0.55, 0.0), "aged": (0.42, 0.5), "steel": (0.5, 0.25), "dark": (0.5, 0.25), "gold": (0.45, 0.35), "bronze": (0.5, 0.3), "iron": (0.55, 0.25), "mail": (0.65, 0.15)}
 LIT = {"glow", "ember"}
 
 
@@ -131,6 +131,70 @@ def metal(name="steel", trim=None, band=0.018, ridge=False, lames=0, rivets=0.0,
             c.fill(trim, border < band)
         if rivets:
             dots(c, rivets, (band if trim else 0) + 0.016, "gold" if trim == "gold" else name, border=border)
+    return paint
+
+
+def plate(name="aged", trim=None, band=0.018, ridge=False, lames=0, rivets=0.0, low=False, wear=1.0, flutes=0):
+    """Battle-worn plate for heroes: light painted in from above and the front, a raised border with a dark seam inside
+    it, grime in the seams and towards the hem, chipped edges and a few dents and scratches. `flutes` is how many raised
+    lines run down the plate; `low` is as for metal()."""
+    def paint(c):
+        small = c.fine
+        border = np.minimum(c.hem, c.side) if low else c.rim
+        front = np.abs(c.nrm[..., 2])
+        glance = np.clip(0.3 * c.nrm[..., 0] + 0.5 * c.nrm[..., 1] + 0.81 * front, 0, 1)
+        c.value = 0.35 + 0.16 * front + 0.22 * c.nrm[..., 1] + 0.34 * glance ** 7 + 0.16 * (0.5 - c.t)
+        c.value = c.value + 0.06 * c.noise(0.02, 0.05) + 0.03 * c.noise(0.0025, 0.03)
+        for _ in range(int(c.width * c.length * 24 * wear)):
+            size = c.rng.uniform(0.012, 0.022) * small
+            x, y = c.rng.uniform(-0.5, 0.5) * c.width, c.rng.uniform(0.1, 0.9) * c.length
+            dent = np.exp(-((c.u - x) ** 2 + (c.v - y) ** 2) / size ** 2)
+            c.value = c.value + 0.16 * dent * np.clip((c.v - y) / size, -1, 1)
+            c.height = c.height - 0.0012 * dent
+        if ridge:
+            c.value = c.value + 0.3 * np.exp(-(c.u / 0.0045) ** 2) + 0.1 * np.exp(-((c.u + 0.022) / 0.018) ** 2) - 0.2 * np.exp(-((c.u - 0.02) / 0.016) ** 2)
+        seam = np.zeros(c.shape)
+        if flutes:
+            gap = c.width / flutes
+            off = (c.u + gap / 2) % gap - gap / 2
+            fade = step(0.004, 0.03, border - (band if trim else 0))
+            c.value = c.value + fade * (0.26 * np.exp(-(off / 0.0032) ** 2) - 0.26 * np.exp(-((off - 0.008) / 0.0055) ** 2))
+            c.height = c.height + 0.0035 * fade * np.exp(-(off / 0.005) ** 2)
+        if lames:
+            at = c.t * lames
+            lip = (at - np.floor(at)) * c.length / lames
+            left = c.length / lames - lip
+            inner = np.floor(at) < lames - 1
+            seam = (at > 1) * np.exp(-(lip / 0.011) ** 2)
+            c.value = c.value + inner * 0.4 * np.exp(-((left - 0.004) / 0.003) ** 2) - 0.3 * seam
+            c.height = c.height + 0.01 * (at - np.floor(at))
+        inset = (band if trim else 0.011 * small) + 0.002
+        groove = np.exp(-((border - inset) / (0.0035 * small)) ** 2)
+        c.value = c.value - 0.34 * groove + 0.2 * np.exp(-((border - inset - 0.0075 * small) / (0.003 * small)) ** 2)
+        c.height = c.height + 0.004 * (1 - step(inset - 0.004 * small, inset, border))
+        rough = c.noise(0.006, 0.006)
+        chipped = np.clip((rough + 0.9 - c.rim / (0.005 * small)) * 2.5, 0, 1)
+        c.value = c.value + 0.42 * chipped
+        if c.facet.min() < 1:
+            c.value = c.value + 0.3 * np.clip((rough + 0.8 - c.facet / (0.004 * small)) * 2.5, 0, 1)
+        for _ in range(int(c.width * c.length * 90 * wear)):
+            x, y = c.rng.uniform(-0.5, 0.5) * c.width, c.rng.uniform(0, 1) * c.length
+            a, long = c.rng.normal(0.9, 0.5), c.rng.uniform(0.01, 0.035)
+            along, across = (c.u - x) * np.cos(a) + (c.v - y) * np.sin(a), -(c.u - x) * np.sin(a) + (c.v - y) * np.cos(a)
+            keep = np.clip(1 - np.abs(along) / long, 0, 1)
+            thin = max(0.0007, c.pixel * 0.45)
+            c.value = c.value + keep * (0.14 * np.exp(-(across / thin) ** 2) - 0.07 * np.exp(-((across - 1.8 * thin) / thin) ** 2))
+        c.fill(name)
+        grime = np.clip(0.55 * groove + 0.6 * seam + 0.5 * step(0.55, 1.0, c.t) * np.clip(0.5 + c.noise(0.025, 0.02), 0, 1), 0, 0.75)
+        c.rgb = c.rgb * (1 - grime[..., None] * (1 - rgb("#8a6f5c")))
+        bare = np.clip(chipped - 0.35, 0, 1) if name != "aged" else np.zeros(c.shape)
+        c.rgb = c.rgb + bare[..., None] * (ramp("aged", c.value) - c.rgb)
+        c.rough, c.metal = c.rough + 0.25 * grime + 0.06 * rough, np.maximum(c.metal, 0.4) * (1 - 0.6 * grime)
+        if trim:
+            c.value = 0.34 + 0.2 * c.nrm[..., 1] + 0.22 * glance ** 5 + 0.3 * np.exp(-((border - band * 0.4) / (band * 0.2)) ** 2) + 0.3 * chipped + 0.1 * rough
+            c.fill(trim, border < band)
+        if rivets:
+            dots(c, rivets, (band if trim else 0) + 0.02, trim or name, border=border)
     return paint
 
 
@@ -458,7 +522,7 @@ def nearest_weights(points, pos, joints, weights, count, smooth=6):
     return top, w / w.sum(1, keepdims=True)
 
 
-def pack_islands(sizes, side, gap=3):
+def pack_islands(sizes, side, gap=8):
     """Shelves of islands, tallest first, at the finest scale that fits. Returns boxes in pixels."""
     order = sorted(range(len(sizes)), key=lambda i: -sizes[i][1])
     scale = side / np.sqrt(sum(w * h for w, h in sizes))
@@ -492,7 +556,7 @@ def atlas(sheets, side):
         sheet.paint(c)
         up, across = np.gradient(gaussian_filter(c.height, 0.7), sheet.size[1] / h, sheet.size[0] / w)
         bump = unit(np.stack([-across, up, np.ones(c.shape)], -1)) * 0.5 + 0.5
-        pad = 2
+        pad = 4
         spot = np.s_[y - pad:y + h + pad, x - pad:x + w + pad]
         for picture, layer in ((colour, c.rgb), (normal, bump), (surface, np.stack([np.ones(c.shape), c.rough, c.metal], -1)), (glow, c.rgb * c.lit[..., None])):
             picture[spot] = np.pad(layer, ((pad, pad), (pad, pad), (0, 0)), mode="edge")

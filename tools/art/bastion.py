@@ -13,7 +13,7 @@ from scipy.ndimage import distance_transform_edt
 
 import build_weapons
 import forge
-from forge import Field, Shapes, Sheet, cloth, leather, metal, plain, rings, rounded, strands, unit, wood
+from forge import Field, Shapes, Sheet, cloth, leather, metal, plain, plate, rings, rounded, strands, unit, wood
 
 ATLAS = 1024
 SIZES = {"forge": ATLAS, "glove": 128, "ranger": 512, "peasant": 512, "shoes": 256, "body_male": 512, "body_female": 512}
@@ -180,22 +180,24 @@ class Suit(Shapes):
 
     AROUND = np.linspace(-np.pi, np.pi, 40, endpoint=False)
 
-    def cuirass(self, paint, belly=None, bulge=0.03, waist=1.13, chest=1.205, dip=0.07, width=0.0):
-        """Breast and back plate with arm holes, over a belly plate."""
+    def cuirass(self, paint, belly=None, bulge=0.03, waist=1.13, chest=1.205, dip=0.07, width=0.0, lip=0.0, under=0.03):
+        """Breast and back plate with arm holes, over a belly plate that runs `under` it; `lip` turns
+        its lower edge out."""
         k = self.ceiling
         body = self.torso()
         side = np.abs(np.sin(self.AROUND))
         front = np.cos(self.AROUND) > 0
         y = lambda v: self.height(np.asarray(v) * k / 1.52)
+        hem = chest - 0.035 * np.clip(np.cos(self.AROUND), 0, 1) ** 6
         if belly:
-            self.shell(body, y(chest + 0.03), y(waist - 0.1), self.AROUND, belly, 0.012, closed=True,
+            self.shell(body, y(hem + under), y(waist - 0.1), self.AROUND, belly, 0.012, closed=True,
                        weigh=self.between("spine_01", "spine_02", 1.08 * k / 1.52, 1.2 * k / 1.52))
         top = y(1.45 - dip * side ** 3 - 0.012 * ~front)
 
         def lift(s, a):
             breast = np.exp(-((s - 0.42) / 0.3) ** 2)
-            return 0.018 + breast * (bulge * np.clip(np.cos(a), 0, 1) ** 0.7 + bulge * 0.45 * np.clip(-np.cos(a), 0, 1)) + width * np.abs(np.sin(a)) * breast
-        self.shell(body, top, y(chest - 0.035 * np.clip(np.cos(self.AROUND), 0, 1) ** 6), self.AROUND, paint, lift, 14, 0.018, True, bone="spine_03")
+            return 0.018 + breast * (bulge * np.clip(np.cos(a), 0, 1) ** 0.7 + bulge * 0.45 * np.clip(-np.cos(a), 0, 1)) + width * np.abs(np.sin(a)) * breast + lip * s ** 5
+        self.shell(body, top, y(hem), self.AROUND, paint, lift, 14, 0.018, True, bone="spine_03")
 
     def fauld(self, paint, top=1.07, drop=0.17, flare=0.05, thick=0.014):
         """A short skirt of plate from the waist."""
@@ -365,8 +367,9 @@ class Suit(Shapes):
                                   (wide[1] + flare[1] * t ** 0.7) * fold * np.cos(turns) + z - back * t * (np.cos(turns) < 0)], 1))
         self.drape(kind, "pelvis", rows, paint, columns, links, closed, cloth(lining))
 
-    def cape(self, paint, length=0.95, span=(-0.19, 0.19), flare=0.12, lining="navy", columns=4, links=4, folds=5.0, sweep=0.08, points=0.0, gap=0.03):
-        """A cape that lies over the shoulders from its clasps and falls clear of the back plate."""
+    def cape(self, paint, length=0.95, span=(-0.19, 0.19), flare=0.12, lining="navy", columns=4, links=4, folds=5.0, sweep=0.08, points=0.0, gap=0.03, kind="Cape", corners=0.0):
+        """A cape that lies over the shoulders from its clasps and falls clear of the back plate. "CapePlate" is the kind
+        worn over a plated skirt, which hangs further off the body."""
         body = self.torso()
         s = np.linspace(-1, 1, 29)
         x = (span[0] + span[1]) / 2 + s * (span[1] - span[0]) / 2
@@ -380,9 +383,9 @@ class Suit(Shapes):
         for t in np.linspace(0, 1, 21):
             over = forge.step(0, 0.13, t)
             z = body.origin[2] * (1 - over) - (reach + gap) * over - sweep * t ** 1.3 + (0.034 * np.cos(s * np.pi * folds) + 0.09 * s ** 2) * t ** 0.7
-            y = crown - 0.03 * over - length * max(t - 0.07, 0) / 0.93 - points * t * np.abs(np.sin(s * np.pi * 3))
+            y = crown - 0.03 * over - corners * s ** 4 * (1 - t) - length * max(t - 0.07, 0) / 0.93 - points * t * np.abs(np.sin(s * np.pi * 3))
             rows.append(np.stack([x + s * flare * t, y, z], 1))
-        self.drape("Cape", "spine_03", rows, paint, columns, links, False, cloth(lining, folds=int(folds), depth=0.08))
+        self.drape(kind, "spine_03", rows, paint, columns, links, False, cloth(lining, folds=int(folds), depth=0.08))
 
     def dome(self, profile, paint, opening=None, thick=0.012, squash=1.18, back=0.0, bone="Head", turns=34, scale=1.0):
         """A helm from (radius, height) rows, top down; `opening(height)` is half the angle left open for the face."""
@@ -537,6 +540,24 @@ class Suit(Shapes):
             if p.tile in tiles:
                 p.pos = p.pos - unit(p.nrm) * by
 
+    def tuck(self, tile, above, by):
+        """Draws the legs of boots in towards the shin where greaves cover them."""
+        for p in self.h.pieces:
+            if p.tile == tile:
+                for side in SIDES:
+                    low, high = self.h.at("foot_" + side), self.h.at("calf_" + side)
+                    mine = (p.pos[:, 0] * SIDES[side] > 0) & (p.pos[:, 1] > above)
+                    share = np.clip((p.pos[mine, 1:2] - low[1]) / (high[1] - low[1]), 0, 1)
+                    shin = low[[0, 2]] * (1 - share) + high[[0, 2]] * share
+                    draw = by * forge.step(above, above + 0.05, p.pos[mine, 1:2])
+                    p.pos[np.ix_(mine, [0, 2])] += (shin - p.pos[np.ix_(mine, [0, 2])]) * draw
+
+    def crop(self, tile, reach):
+        """Cuts sleeves off `reach` metres from the middle, where plates cover the arm."""
+        for p in self.h.pieces:
+            if p.tile == tile:
+                p.keep(np.abs(p.pos[:, 0]) < reach)
+
     def finish(self):
         layers, boxes = forge.atlas(self.sheets, ATLAS)
         self.h.spec["forged"] = pictures(layers if layers[3].any() else layers[:3])
@@ -546,7 +567,7 @@ class Suit(Shapes):
             self.h.pieces.append(build_humans.Piece(pos, nrm, uv * [w, h] + [x, y], joints, weights, tris, "forge"))
 
 
-def limbs(m, steel="steel", trim="gold", band=0.013, feet=True, heavy=1.0, cuisse=True, elbows=True):
+def limbs(m, steel="steel", trim="gold", band=0.013, feet=True, heavy=1.0, cuisse=True, elbows=True, metal=metal):
     """Full plate on arms and legs."""
     edged = lambda **k: metal(steel, trim, band, **k)
     m.shrink(("peasant", "ranger"), 0.006)
@@ -562,16 +583,19 @@ def limbs(m, steel="steel", trim="gold", band=0.013, feet=True, heavy=1.0, cuiss
 
 
 def captain(m):
-    gilt = lambda band=0.018, **k: metal("steel", "gold", band, **k)
-    limbs(m)
-    m.cuirass(metal("blue", "gold", 0.024, ridge=True), metal("steel", lames=3), width=0.012)
-    m.skirt(cloth("blue", "gold", 0.034, folds=5), 0.46, 1.06, (0.185, 0.165), (0.08, 0.1), depth=0.05, kind="Skirt")
-    m.fauld(gilt(0.016), drop=0.1, flare=0.03)
+    gilt = lambda band=0.018, **k: plate("aged", "gold", band, **k)
+    limbs(m, "aged", metal=plate)
+    m.shrink(("peasant", "ranger"), 0.016)
+    m.tuck("shoes", 0.07, 0.5)
+    m.crop("peasant", 0.23)
+    m.cuirass(plate("blue", "gold", 0.024, ridge=True, flutes=16), plate("aged", lames=3), width=0.012, lip=0.026, under=-0.004)
+    m.skirt(cloth("blue", "gold", 0.046, folds=5), 0.46, 1.06, (0.185, 0.165), (0.08, 0.1), depth=0.05, kind="Skirt")
+    m.fauld(gilt(0.016, flutes=22), drop=0.1, flare=0.03)
     m.belt(leather("leather", buckle=True), 1.075, 0.05, 0.03)
     m.mantle(gilt(0.014), 0.078, 0.18, 0.024, 0.05)
-    m.pauldron("r", gilt(low=True), (0.16, 0.145, 0.155), 3, metal("steel"), wing=0.06)
-    m.pauldron("l", gilt(low=True), (0.128, 0.118, 0.13), 2, metal("steel"))
-    m.cape(cloth("blue", "gold", 0.034, folds=5), 1.05, (-0.24, 0.27), 0.18, columns=6)
+    m.pauldron("r", gilt(low=True, flutes=5), (0.16, 0.145, 0.155), 3, plate("aged"), wing=0.06)
+    m.pauldron("l", gilt(low=True, flutes=5), (0.128, 0.118, 0.13), 2, plate("aged"))
+    m.cape(cloth("blue", "gold", 0.046, folds=5), 1.05, (-0.19, 0.2), 0.25, columns=6, links=5, sweep=0.2, gap=0.055, kind="CapePlate", corners=0.07)
     face = lambda v: 0.0 if v > 0.035 else 0.62 if v > -0.03 else 0.7
     m.dome([(0.004, 0.172), (0.05, 0.163), (0.09, 0.135), (0.116, 0.09), (0.126, 0.045), (0.127, 0.0), (0.125, -0.05), (0.12, -0.09), (0.116, -0.125)],
            gilt(0.012), face)
