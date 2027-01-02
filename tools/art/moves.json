@@ -97,7 +97,6 @@
     "bulk": 0.06,
     "berth": 0.26,
     "instead": {"guard": "hip", "high": "rising"},
-    "elbow": [0.85, -0.85, 0],
     "stretch": 0.5,
     "acts": {"Guard": "wall"},
     "death": "slump"
@@ -112,11 +111,14 @@
     "death": "spun"
   },
   "bastion/knight": {
-    "idle": {"clip": "Idle", "hold": "shoulder"},
-    "ready": {"clip": "Sword_Idle", "hold": "ready", "lean": -12, "turn": {"Head": [-14, 0, 0]}},
-    "run": {"clip": "Jog_Fwd", "hold": "shoulder", "speed": 0.85, "lean": 6},
+    "idle": {"clip": "Idle", "hold": "yoked"},
+    "ready": {"clip": "Sword_Idle", "hold": "poised", "lean": -12, "turn": {"Head": [-14, 0, 0]}},
+    "run": {"clip": "Jog_Fwd", "hold": "jogged", "speed": 0.85, "lean": 6},
     "attacks": ["fell", "haul"],
     "two_handed": true,
+    "padding": 0.11,
+    "bulk": 0.07,
+    "instead": {"shoulder": "hoisted", "low": "swept", "couched": "rammed", "ready": "poised"},
     "acts": {"Leap": "shoulder", "Shout": "stoke"},
     "death": "keel"
   },

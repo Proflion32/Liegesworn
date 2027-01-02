@@ -633,24 +633,28 @@ def warden(m):
 
 
 def knight(m):
-    gilt = lambda band=0.02, **k: metal("dark", "gold", band, **k)
-    surcoat = cloth("cream", "blue", 0.05, folds=2)
-    limbs(m, "dark", heavy=1.3)
-    m.tunic(cloth("cream"), 1.45, 0.96, 0.034, 0.07, 0.02)
+    gilt = lambda band=0.02, **k: plate("dark", "gold", band, **k)
+    surcoat = cloth("cream", "blue", 0.05, folds=4)
+    limbs(m, "dark", heavy=1.3, metal=plate)
+    m.shrink(("peasant", "ranger"), 0.02)
+    m.tuck("shoes", 0.07, 0.5)
+    m.crop("peasant", 0.27)
     for middle, wide in ((0.0, 0.66), (np.pi, 0.8)):
-        m.skirt(surcoat, 0.68, 1.03, (0.235, 0.215), (0.05, 0.12), 6, 4, 4, span=(middle - wide, middle + wide), lining="linen", kind="Skirt")
-    m.belt(leather("leather", buckle=True), 1.085, 0.075, 0.02)
-    m.mantle(gilt(0.018), 0.09, 0.2, 0.03, 0.09, thick=0.018)
+        m.skirt(surcoat, 0.52, 0.91, (0.2, 0.165), (0.06, 0.13), 6, 4, 4, span=(middle - wide, middle + wide), lining="linen", kind="SkirtPlate")
+    m.cuirass(gilt(0.026, ridge=True), plate("dark", lames=3), bulge=0.05, width=0.03, lip=0.03, under=-0.03)
+    m.fauld(plate("dark", lames=3), drop=0.17, flare=0.085, thick=0.018)
+    m.belt(leather("leather", buckle=True), 1.085, 0.075, 0.018)
+    m.mantle(gilt(0.018), 0.085, 0.215, 0.03, 0.08, thick=0.018)
     for s in "lr":
-        m.pauldron(s, metal("cream", "gold", 0.026, low=True), (0.205, 0.18, 0.2), 3, metal("dark"), wing=0.12, drop=0.066)
-        m.tasset(s, gilt(0.016, lames=3), drop=0.29, wide=0.62, turn=1.05, lift=0.06)
+        m.pauldron(s, plate("cream", "gold", 0.026, low=True, flutes=5), (0.2, 0.17, 0.19), 1, plate("dark"), drop=0.042)
+        m.tasset(s, gilt(0.016, lames=3), drop=0.27, wide=0.66, turn=1.05, lift=0.085)
     m.dome([(0.001, 0.152), (0.07, 0.15), (0.118, 0.142), (0.13, 0.128), (0.137, 0.06), (0.139, 0.0), (0.136, -0.07), (0.13, -0.13), (0.126, -0.16)], gilt(0.014), squash=1.2)
     strip = lambda wide, heights, reach, paint, thick: m.panel(
         [[m.head + np.array([reach * np.sin(a), y, reach * 1.2 * np.cos(a)]) * m.scale for a in np.linspace(-wide, wide, 17)] for y in heights], paint, thick, bone="Head")
-    strip(1.25, (0.052, 0.036, 0.0, -0.016), 0.143, metal("gold"), 0.012)
+    strip(1.25, (0.052, 0.036, 0.0, -0.016), 0.143, plate("gold"), 0.012)
     strip(1.0, (0.03, 0.018, 0.006), 0.149, plain("black", -0.35), 0.004)
-    strip(0.07, (-0.012, -0.08, -0.15), 0.145, metal("dark"), 0.014)
-    m.lathe([(0.12, 0.158), (0.136, 0.156), (0.142, 0.14), (0.142, 0.118), (0.138, 0.112)], metal("gold"), m.head, 28, 1.2, open=(True, True), bone="Head")
+    strip(0.09, (-0.012, -0.08, -0.15), 0.146, plate("gold"), 0.014)
+    m.lathe([(0.108, 0.144), (0.126, 0.157), (0.142, 0.15), (0.144, 0.13), (0.138, 0.112)], plate("gold"), m.head, 28, 1.2, open=(True, True), bone="Head")
 
 
 def archer(m):

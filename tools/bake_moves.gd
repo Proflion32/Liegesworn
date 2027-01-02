@@ -48,8 +48,6 @@ func _bake(key: String, recipe: Dictionary, out: String) -> void:
 	rig.berth = recipe.get("berth", 0.0)
 	rig.instead = recipe.get("instead", {})
 	rig.stretch = recipe.get("stretch", 1.0)
-	if recipe.has("elbow"):
-		rig.elbow = Vector3(recipe["elbow"][0], recipe["elbow"][1], recipe["elbow"][2])
 	rig.fists = recipe.get("fists", false)
 	var lib := AnimationLibrary.new()
 	var ready: Dictionary = recipe["ready"]
@@ -129,8 +127,7 @@ func _strike(rig: Rig, name: String, rest: Dictionary) -> Array:
 		if s.has("thrust"):
 			pose["hold"][2] = float(s["thrust"]) * _jab(t)
 		if s.has("to"):
-			for i in 2:
-				pose["hold"][i] = lerp(pose["hold"][i], Rig.HOLDS[s["to"]][i], maxf(0.0, _jab(t)))
+			pose["hold"] = rig.swing(pose["hold"], s["to"], maxf(0.0, _jab(t)))
 		if s.has("shove") and pose.has("cover"):
 			pose["cover"][2] = maxf(0.0, _jab(t))
 		if pose.has("aim"):

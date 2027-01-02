@@ -18,11 +18,11 @@ const HELD_CURL := 70.0
 const LOOSE_CURL := 18.0
 
 # Where the rear hand goes and where the weapon points, as right, up, forward from between the shoulders. Positions
-# are in arm lengths.
+# are in arm lengths. A third entry says where the elbow goes, as out, up, forward, in place of ELBOW.
 const HOLDS := {
 	"guard": [Vector3(0.32, -0.7, -0.15), Vector3(-0.12, 0.08, 1.0)],
-	"hip": [Vector3(0.4, -1.02, -0.1), Vector3(0.06, 0.2, 1.0)],
-	"rising": [Vector3(0.4, -0.98, -0.08), Vector3(0.02, 0.5, 1.0)],
+	"hip": [Vector3(0.4, -1.02, -0.1), Vector3(0.06, 0.2, 1.0), Vector3(0.85, -0.85, 0.0)],
+	"rising": [Vector3(0.4, -0.98, -0.08), Vector3(0.02, 0.5, 1.0), Vector3(0.85, -0.85, 0.0)],
 	"high": [Vector3(0.42, 0.02, -0.1), Vector3(-0.12, -0.18, 1.0)],
 	"ready": [Vector3(0.45, -0.85, 0.3), Vector3(0.35, 0.75, 0.55)],
 	"port": [Vector3(0.3, -0.72, 0.3), Vector3(-0.55, 0.8, 0.2)],
@@ -30,6 +30,12 @@ const HOLDS := {
 	"aloft": [Vector3(0.42, 0.3, 0.42), Vector3(0.0, 1.0, 0.15)],
 	"level": [Vector3(0.3, -0.25, 0.7), Vector3(-0.1, 0.25, 1.0)],
 	"shoulder": [Vector3(0.3, -0.42, 0.42), Vector3(0.12, 0.8, -0.62)],
+	"yoked": [Vector3(0.3, -0.35, 0.55), Vector3(0.43, 0.82, -0.11), Vector3(0.52, -0.82, -0.25)],
+	"jogged": [Vector3(0.25, -0.15, 0.5), Vector3(0.6, 0.55, 0.02), Vector3(0.1, 0.0, -0.4)],
+	"poised": [Vector3(0.42, -0.79, 0.43), Vector3(0.3, 0.83, 0.44), Vector3(0.79, -0.71, -0.12)],
+	"hoisted": [Vector3(0.54, -0.06, 0.44), Vector3(0.6, 0.61, -0.47), Vector3(0.21, -0.31, -0.8)],
+	"swept": [Vector3(-0.08, -0.87, 0.31), Vector3(0.22, 0.34, 0.7), Vector3(-0.47, 1.04, -0.45)],
+	"rammed": [Vector3(0.37, -0.75, 0.23), Vector3(-0.08, 0.41, 0.42), Vector3(0.8, -0.83, -0.22)],
 	"couched": [Vector3(0.36, -0.55, -0.15), Vector3(-0.08, 0.0, 1.0)],
 	"low": [Vector3(0.28, -0.75, 0.2), Vector3(-0.5, -0.12, 0.85)],
 	"drum": [Vector3(0.7, -0.35, 0.62), Vector3(-0.6, 0.62, 0.5)],
@@ -40,6 +46,9 @@ const HOLDS := {
 	"maulleft": [Vector3(-0.05, -0.5, 0.45), Vector3(-0.75, -0.15, 0.65)],
 	"drumhead": [Vector3(0.62, -0.42, 0.72), Vector3(-0.85, -0.1, 0.52)],
 }
+const ELBOW := Vector3(0.6, -1.0, -0.3)
+# Rounds of turning the hand to follow the forearm and the forearm to follow the hand.
+const GRASP_STEPS := 8
 # Where a shield is carried, as right, up, forward from between the shoulders in arm lengths, the way it faces, where
 # the elbow goes and how far the shield is shoved.
 const COVERS := {
@@ -92,8 +101,7 @@ var long_robe := false
 var bulk := 0.0
 # How much further out wide armour makes the unit hold its weapon, in arm lengths.
 var berth := 0.0
-# Where the elbow of an arm that grips a shaft goes, as out, up, forward, and how much of a full thrust the arm makes.
-var elbow := Vector3(0.6, -1.0, -0.3)
+# How much of a full thrust the arm makes.
 var stretch := 1.0
 # The holds of HOLDS this unit uses in place of others.
 var instead := {}
@@ -108,6 +116,8 @@ var _pleats := {}
 # Strapped plates that make part of a limb's turn: each bone with the limb it follows and its share.
 var _follows := {}
 var _tally := []
+# Where the elbows go in the pose at hand, for the second hand to follow.
+var _elbow := ELBOW
 
 
 func _init(skel: Skeleton3D, weapons: Array) -> void:
@@ -191,6 +201,18 @@ func settle(a: Dictionary, rest: Dictionary, weight: float) -> Dictionary:
 	return out
 
 
+# The entry of HOLDS this unit uses for `name`.
+func hold(name: String) -> Array:
+	return HOLDS[instead.get(name, name)]
+
+
+# The hold `part` of the way from `from` to the one called `to`.
+func swing(from: Array, to: String, part: float) -> Array:
+	var h := hold(to)
+	var elbow: Vector3 = h[2] if h.size() > 2 else ELBOW
+	return [lerp(from[0], h[0], part), lerp(from[1], h[1], part), from[2], lerp(from[3], elbow, part)]
+
+
 # Applies a recipe's posture: "lean" bends the back forward, "turn" adds degrees to single bones, "hold" places the
 # weapon, "free" the empty hand, and "point" only turns the hand to aim it.
 func adjust(pose: Dictionary, spec: Dictionary) -> Dictionary:
@@ -202,8 +224,8 @@ func adjust(pose: Dictionary, spec: Dictionary) -> Dictionary:
 		var e: Array = turns[bone]
 		pose[bone] = pose[bone] * Quaternion.from_euler(Vector3(e[0], e[1], e[2]) * PI / 180.0)
 	if spec.has("hold"):
-		var h: Array = HOLDS[instead.get(spec["hold"], spec["hold"])]
-		pose["hold"] = [h[0] + Vector3.RIGHT * berth, h[1], 0.0]
+		var h := hold(spec["hold"])
+		pose["hold"] = [h[0] + Vector3.RIGHT * berth, h[1], 0.0, h[2] if h.size() > 2 else ELBOW]
 	if spec.has("free"):
 		pose["free"] = [Vector3(spec["free"][0], spec["free"][1], spec["free"][2])]
 	if spec.has("point"):
@@ -317,6 +339,7 @@ func stride(anim: Animation) -> float:
 
 
 func _pose(pose: Dictionary) -> void:
+	_elbow = ELBOW
 	skeleton.set_bone_pose_position(skeleton.find_bone("Hips"), pose["hips"])
 	for bone in pose:
 		if pose[bone] is Quaternion:
@@ -327,7 +350,7 @@ func _pose(pose: Dictionary) -> void:
 		var forearm := (_at("RightHand") - _at("RightLowerArm")).normalized()
 		_set_basis(skeleton.find_bone("RightHand"), _hand_basis(forearm, _axes() * (pose["point"] as Vector3)))
 	elif pose.has("hold"):
-		_hold(pose["hold"][0], pose["hold"][1], pose["hold"][2])
+		_hold(pose["hold"][0], pose["hold"][1], pose["hold"][2], pose["hold"][3])
 	if pose.has("heft"):
 		_heft(pose["heft"][0], pose["heft"][1])
 	if pose.has("free"):
@@ -395,12 +418,13 @@ func _chest() -> Vector3:
 	return (_at("LeftUpperArm") + _at("RightUpperArm")) / 2.0
 
 
-func _hold(rear: Vector3, dir: Vector3, thrust: float) -> void:
+func _hold(rear: Vector3, dir: Vector3, thrust: float, elbow: Vector3) -> void:
+	_elbow = elbow
 	var reach := _arm_length("Right")
 	var between := _chest()
 	var shaft := (_axes() * dir).normalized()
 	var at := between + _axes() * rear * reach + shaft * thrust * stretch * reach * THRUST_REACH
-	_grasp("Right", at, shaft)
+	_grasp("Right", at, shaft, elbow)
 
 
 # Puts the left hand on the shaft beside the right one, unless the swing has carried it out of reach.
@@ -419,18 +443,19 @@ func _second_hand() -> void:
 	var weight := 1.0 - smoothstep(1.02, 1.3, shoulder.distance_to(best) / reach)
 	if weight <= 0.0:
 		return
-	_ease_arm("Left", weight, func() -> void: _grasp("Left", best, shaft))
+	_ease_arm("Left", weight, func() -> void: _grasp("Left", best, shaft, _elbow))
 
 
 # Closes `side`'s fist on a shaft at `point`, the thumb towards the weapon's head and the wrist as straight as it goes.
-func _grasp(side: String, point: Vector3, shaft: Vector3) -> void:
+func _grasp(side: String, point: Vector3, shaft: Vector3, elbow: Vector3) -> void:
 	var out := 1.0 if side == "Right" else -1.0
 	var pole := _axes() * Vector3(out * elbow.x, elbow.y, elbow.z)
 	var fingers := (point - _at(side + "UpperArm")).normalized()
-	for i in 3:
+	for i in GRASP_STEPS:
 		var hand := _hand_basis(fingers, shaft * out)
 		_reach(side, point - hand * (_grips[side] as Vector3), pole, hand)
-		fingers = (_at(side + "Hand") - _at(side + "LowerArm")).normalized()
+		var forearm := (_at(side + "Hand") - _at(side + "LowerArm")).normalized()
+		fingers = fingers.lerp(forearm, 0.5).normalized()
 
 
 # A hand's X runs along its thumb on the right and away from it on the left, its Y along the fingers.
