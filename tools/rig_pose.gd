@@ -88,6 +88,8 @@ var padding := 0.0
 var long_robe := false
 # Extra room kept round the chest and head for furs, helmets and horns.
 var bulk := 0.0
+# How much further out wide armour makes the unit hold its weapon, in arm lengths.
+var berth := 0.0
 # Whether an empty hand is a fist.
 var fists := false
 
@@ -194,7 +196,7 @@ func adjust(pose: Dictionary, spec: Dictionary) -> Dictionary:
 		pose[bone] = pose[bone] * Quaternion.from_euler(Vector3(e[0], e[1], e[2]) * PI / 180.0)
 	if spec.has("hold"):
 		var h: Array = HOLDS[spec["hold"]]
-		pose["hold"] = [h[0], h[1], 0.0]
+		pose["hold"] = [h[0] + Vector3.RIGHT * berth, h[1], 0.0]
 	if spec.has("free"):
 		pose["free"] = [Vector3(spec["free"][0], spec["free"][1], spec["free"][2])]
 	if spec.has("point"):

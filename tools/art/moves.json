@@ -93,7 +93,9 @@
     "run": {"clip": "Jog_Fwd", "arms": "Idle_Shield", "arms_weight": 0.75, "hold": "guard", "speed": 0.9},
     "cover": "front",
     "attacks": ["thrust", "bash", "overthrust"],
-    "padding": 0.04,
+    "padding": 0.11,
+    "bulk": 0.06,
+    "berth": 0.26,
     "acts": {"Guard": "wall"},
     "death": "slump"
   },
